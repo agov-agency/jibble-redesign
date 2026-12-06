@@ -168,7 +168,7 @@ Every statement carries one of three tags.
 | **In code** | Implemented in HTML/CSS and under review in the browser. |
 | **Approved in code** | Its code is the maintained implementation, with decision notes alongside it. |
 
-✅ Today every component is **Reference**; nothing is implemented yet. A component missing from Figma can go straight to **In code**.
+✅ Updated 2026-12-06: the components in `shared/` (`shell.css`, `components.css`, the shared scripts) are **In code**, used by Dashboard, Timesheets and Time off, and shown with their states at `/system/`. A component whose section here carries ✅ decision notes is **Approved in code**; its code is the source of truth and this file follows it. Components that exist only in Figma stay **Reference**. A component missing from Figma can go straight to **In code**.
 
 **How the system grows.** New tokens, components and states are added when a screen needs them, never by migrating the Figma library upfront. ✅ The initial migration decisions for the first candidate surfaces (Dashboard, Timesheets) are recorded in SECTION-C-PROPOSALS.md. That file is a historical record, not a whitelist. ✅
 
@@ -258,6 +258,8 @@ Any of these can be added later if a screen needs it.
 
 ✅ **Minimum font size: 12px.** No text in the product goes below 12px: labels, chips, badges, chart axes, ruler ticks and third-party UI overrides included. A smaller size is used only when the user explicitly asks for it on a specific element. Figma values under 12px (for example 10px or 11px) are raised to 12px in code. (User decision, 2026-11-26.)
 
+✅ **Type scale tokens in code** (`shared/tokens.css`, 2026-12-04, used by all screens): `--text-xs` 12/16, `--text-sm` 14/18 (`--leading-sm-loose` 20), `--text-md` 16/20, `--text-lg` 20/32, `--text-xl` 24/28, `--text-2xl` 28/32, `--text-3xl` 48/48; weights `--weight-light` 300, `--weight-regular` 400, `--weight-medium` 500. The 12px floor holds. The frontmatter text styles remain the Figma reference.
+
 ❓ Line height 12 on 12px text (Label 2) leaves no leading. It is the Figma value and is recorded as is, but wrapping or multi-line use needs checking in code.
 
 ### Hierarchy ✅
@@ -265,7 +267,7 @@ Any of these can be added later if a screen needs it.
 - **Numbers 1** (400, 28/28): large stat figures.
 - **Numbers 2** (400, 16/16): secondary figures.
 - **Title 1 / 2** (400, 16/20 and 14/20): card and section titles.
-- **Title 3** (Median 600, 12/16): small emphasized titles.
+- **Title 3** (Median 600, 12/16; in code `--weight-medium` 500, the only medium weight): small emphasized titles.
 - **Body 1** (400, 14/20; `body-1-slim` 300): table and list text.
 - **Body 2** (400, 12/16; `body-2-slim` 300): secondary text.
 - **Label 1 / 2** (400, 14/18 and 12/12; `label-1-slim` and `label-2-slim` 300): controls, chips, table headers, label/value rows.
@@ -327,20 +329,29 @@ The list view fits after steps 1 and 2. The detail view needs all three, with on
 How a given screen applies these rules (its columns, floors and stacking points) is in its surface brief. The Timesheets list and Time entries view are in `timesheets.md`.
 
 ### Spacing
-✅ Only one spacing variable (`space-sm`, 8px) is bound in the concept. Common fixed values: 16px card padding, 40px between card sections, 24px content padding. ❓ No full spacing scale exists. 🧪 Build one in code from these values when the first components are implemented; don't invent it upfront.
+✅ Only one spacing variable (`space-sm`, 8px) is bound in the concept. Common fixed values: 16px card padding, 40px between card sections, 24px content padding. ✅ A spacing scale now exists in code (`shared/tokens.css`, user-approved 2026-12-04), built from the values pages already use: `--space-0` 0, `-0-5` 2, `-1` 4, `-1-5` 6, `-2` 8, `-2-5` 10, `-3` 12, `-3-5` 14, `-4` 16, `-5` 20, `-6` 24, `-8` 32, `-10` 40, `-12` 48, `-14` 56 (px). All screens now use it for gap, padding and margin where a token equals the value. Layout primitives driven by `--gap` are in `shared/layout.css`: `.l-stack`, `.l-cluster`, `.l-grid`, `.l-sidebar`, `.l-split`, `.l-center`, `.l-page`, `.l-container`. Loaded by dashboard, timesheets and time off. ✅ Simple stacks and clusters use them (2026-12-06): Dashboard `.content`, `.clockwrap`; Timesheets `.accs`, `.info`; Time off `.scope-row`, `.half-row`, `.day-list`. Named grids (`grid-template-areas`), sticky rails, two-value gaps and fixed column splits stay page CSS. Audit and next steps: `DESIGN-SYSTEM-PLAN.md`.
 
 ## Elevation & Depth
 
 Mostly flat: tonal layering and hairline borders. ✅ The one defined shadow is **Dropdown shadow**: `0 0 3px #0000000D, 0 8px 24px #0000000A`, used on menus and popovers.
+
+✅ Elevation tokens in code (`shared/tokens.css`, 2026-12-04, used by all screens): `--shadow-raised` (selected tab or segment), `--shadow-pop` (popovers over content), `--shadow-panel` (drawers, side panels). Ink alphas `--ink-a4`, `-a8`, `-a12`, `-a25` and `--scrim` (= `--ink-a25`) replace literal `#0707xxxx` values. Z-index layers, low to high: `--z-raised` 1, `--z-dropdown-local` 5, `--z-menu` 10, `--z-topbar` 20, `--z-sidebar` 30, `--z-popover` 40, `--z-overlay` 60, `--z-scrim` 70, `--z-drawer` 80, `--z-toast` 90, `--z-tooltip` 95.
 
 **The Flat-By-Default Rule.** 🧪 Surfaces are flat at rest; shadow appears only on floating layers.
 
 ## Shapes
 
 - ✅ One radius variable: `generic-border-radius` = 4px. Used on cards, tracks and bars.
-- ✅ Fully round icon buttons: radius 20 on 20px and 28px ghost icon buttons.
+- ✅ Fully round icon buttons: radius 20 on 20px and 28px ghost icon buttons. In code: fully round, so `--radius-pill` (or `--radius-round` for circles), not 20px.
 - 🧪 From screenshots: pill-shaped tabs and filters, circular pagination buttons, and some cards rounder than 4px. ❓ These radii were not read per component.
 - ✅ Avatars are circular. Sizes: 32, 40, 48, 72.
+- ✅ Radius scale in code (`shared/tokens.css`, 2026-12-04): `--radius-xs` 2px (thin bars, lines and tiny markers: timeline segments and splits, tab underlines, checkbox dash, chart tooltip swatch), `--radius-sm` (= `--radius`, 4px), `--radius-md` 6px, `--radius-lg` 8px, `--radius-xl` (= `--radius-card`, 12px), `--radius-round` 50%. `--radius` and `--radius-card` stay the canonical names.
+- ✅ Any fully round element (radius = half its height: calendar day range ends, chips, date picker arrows, small count pills) uses `--radius-pill`, never a computed half-height number such as 17px or 9px.
+
+### Motion
+✅ Tokens in `shared/tokens.css` (2026-12-04): durations `--dur-instant` 100ms (press, checkbox fill), `--dur-fast` 150ms (hover, border, color, hover reveals of row actions and sort icons, menu close), `--dur-base` 180ms (menus and popovers in, chevron and accordion rotation), `--dur-slow` 240ms (drawers, panels, toast in, page enter, shortcut button and date picker footer reveal, with opacity at `--dur-fast`), `--dur-chart` 500ms (chart bars and data growing in; dashboard charts use it); easings `--ease-standard`, `--ease-out` (menus), `--ease-emphasized` (panels, reveals), `--ease-in` (exits). Exits are shorter than entrances. ✅ Every transition duration uses a token. Delays (the second time value, for example the sidebar label fade at .06s/.08s) are not durations and may stay raw; `npm run lint:tokens` skips them.
+
+✅ `shared/motion.css` holds the `ds-*` keyframes and utilities `.m-fade`, `.m-pop`, `.m-panel`, `.m-rise`, `.m-pulse`, `.m-press` (add `.is-closing` before hiding). Movement is opt-in under `prefers-reduced-motion: no-preference`; under reduced motion only opacity remains. Loaded by dashboard, timesheets and time off; pages' own keyframes still exist and the utilities are not yet adopted.
 
 ## Components
 
@@ -369,9 +380,16 @@ Reusable components, independent of the screen they first appeared on. **Status 
 
 ❓ Hover-only controls have no equivalent on touch screens. Mobile is a later phase, but tablet use of the web app is unaddressed.
 
+✅ **Disabled (all buttons and fields)**, one block at the end of `shared/components.css` ("Disabled (all buttons)"). No transform or filter when disabled.
+- Filled (`.btn--ink`, `--green`, `--positive`, `.round-btn--go`, `--stop`, `--break`, `--member`): `--disabled` fill, `--ink-subtle` text.
+- Outlined (`.btn--outlined`, `.round-btn--ghost`, `--outline`, `--warn`, `.filter__btn`): surface fill, `--surface-200` border, `--hover-key` text.
+- Text-only (`.btn--danger-text`, `.icon-btn`, `.filter__btn--add`): `--hover-key` text.
+- Fields: `.field input/select/textarea:disabled` use the `--disabled` fill and `--ink-subtle`; `.field:has(:disabled) .field__label` turns `--ink-subtle`.
+
 ### Buttons
 - ✅ Types: Outlined (text, icon, left-icon), Ghost (text, icon), Filled (text, icon), plus the Tracker Button (Clock in, Resume, Members Board).
 - ✅ Positive: `.btn--positive` (`shared/components.css`), filled `--green-text` with white text (AA), for Approve actions.
+- ✅ Clock in (`.btn--green`, `.round-btn--go`) keeps the brand `--green` fill with white text, 3.2:1. That is below AA 4.5:1 and is a deliberate brand exception (user decision 2026-12-06); do not reuse it for other actions. Other green actions use `.btn--positive`.
 - ✅ Shortcut buttons (the label follows the period: Today, This week, This month) are outlined `btn--outlined btn--36`, not link buttons. They slide in with the `.reveal` wrapper (`.is-hidden` collapses it) and respect reduced motion.
 - ✅ Reopen is an outlined button with a history icon. In the Approvals table, row actions are icon-only 36px squares (`.btn--icon` in `timesheets/timesheets.css`): Approve is `btn--positive btn--icon` (check), Reopen is `btn--outlined btn--icon` (history), each with `aria-label` and `title`.
 - ✅ Primary add actions (Add manual time, Add time off on this day) are `btn btn--ink btn--36` with a 16px plus icon. Secondary actions beside them, such as Change history, are `btn btn--outlined btn--36`.
@@ -514,9 +532,9 @@ Gaps:
 - **Months:** title "2022", a 3×4 grid of month names.
 - **Years:** title "2020 – 2029", a 3×4 grid showing one decade.
 - **Header:** two 16px chevrons (Left, Right) with the title between, 253px wide, Title/T2 (14/20) in Ink. The chevrons step a month, a year or a decade. The title steps up one view (days → months → years). Picking a year opens its months, picking a month opens its days.
-- **Card:** 308px wide (Figma 280px; cells are 4px larger by your decision), white, 1px Support 250 border, Dropdown shadow, 15px padding (276px content; header and grid 16px apart). Radius 4 like the other menus.
+- **Card:** 308px wide (Figma 280px; cells are 4px larger by your decision), white, 1px Support 250 border, Dropdown shadow (in code `--shadow-pop`), 15px padding (276px content; header and grid 16px apart). Radius 4 like the other menus.
 - **Cell states:** default (Ink Slim 300; 14/18 on day, month and year cells by your decision, Figma shows 12/16), hover (Support 150 fill, radius 4), today (orange text), selected (Key/Primary 550 `#FC6300` fill, white text), outside the month (Figma Key 400 `#949495`; code uses Ink muted `#707074` so the 12px text keeps 4.5:1). Day cells are 36×36 (Figma 32×32). Month and year cells are about 92×36.
-- **Footer pill** (`629:503770`): Button/B1 (14/18) Ink on white, 1px Support 250 border, radius 20, padding 4 12 6, centred 16px below the grid. No fill at rest or on hover; hover darkens the border to `#DADAD8`. In the concept it reads "Go to current week".
+- **Footer pill** (`629:503770`): Button/B1 (14/18) Ink on white, 1px Support 250 border, radius 20 in Figma (`--radius-pill` in code), padding 4 12 6, centred 16px below the grid. No fill at rest or on hover; hover darkens the border to `#DADAD8`. In the concept it reads "Go to current week".
 
 Decided in code:
 - **Today on white uses `#C24C00`,** the deeper orange step (see Decisions recorded), so the text keeps 4.5:1.
@@ -555,7 +573,7 @@ Decided in code:
 - ✅ **In code (2026-11-18):** `.menu .field-search--menu` in `shared/shell.css`, on Dashboard and Timesheets filter menus. The remove button (`.field-search__clear`, `#i-x-circle`) appears only when there is text; it clears the search, shows the whole list again and keeps focus in the field. Its hover turns it Ink.
 - 🧪 The Support 450 placeholder is about 1.6:1 on white, below the 4.5:1 that WCAG asks of text. Kept to match Figma; the leading icon and the menu's context carry the meaning.
 
-**Search behaviour follows the text field Input** (`625:503609`, type Left_icon). ✅ Read from Figma and decided by you on 2026-11-18. In code it is in `shared/shell.css` and applies to `.search` and `.field-search`. The in-menu search is the exception: it follows Dropdown / Search above (no border box, no hover, Ink icon in every state).
+**Search behaviour follows the text field Input** (`625:503609`, type Left_icon). ✅ Read from Figma and decided by you on 2026-11-18. In code it is in `shared/shell.css` and applies to `.field-search` (with `.field-search__clear`). Dashboard member search uses it too (the local `.search` is removed; `.rail__search` only sets placement). ✅ `shared/components.css` hides the native WebKit search cancel button on every `.field-search input`. Page search fields carry the shared clear button (`<button class="field-search__clear" data-field-clear hidden>`, `#i-x-circle`, 16px). `shared/menu-search.js` handles it by delegation: it shows while the field has text; click or Escape empties the field, fires `input` so the page refilters, and keeps focus in the field. Code that empties the field itself calls `window.fieldSearchSync(input)`. The Dashboard rail keeps an equivalent handler (`#memberSearchClear`); menu searches keep their `data-sclear` handlers. The in-menu search is the exception: it follows Dropdown / Search above (no border box, no hover, Ink icon in every state).
 
 | State | Border | Leading icon | Text |
 |---|---|---|---|
@@ -572,8 +590,8 @@ Decided in code:
 
 🧪 Behaviour for code:
 - The search filters the list as you type.
-- Escape clears the search first, then closes the panel.
-- The clear button is a real `<button>` with an accessible name and returns focus to the input.
+- ✅ Escape clears the search first (when it has text), then closes the panel (approved 2026-12-06, all search fields).
+- ✅ The clear button is a real `<button>` with an accessible name and returns focus to the input (approved 2026-12-06, all page search fields).
 - An empty result shows a "No results" row rather than an empty panel.
 
 ### Fields in code (2026-11-18)
@@ -581,8 +599,9 @@ Decided in code:
 
 | Where | Element | Follows |
 |---|---|---|
-| Dashboard, Who's in/out | Member search (`.search`) | Search field |
-| Timesheets, list | Search (`.field-search`) | Search field |
+| Dashboard, Who's in/out | Member search (`.field-search`) | Search field |
+| Timesheets, list | Search `#search` (`.field-search`, `data-field-clear`) | Search field |
+| Time off, requests and balances | Search `#reqSearch`, `#balSearch` (`.field-search`, `data-field-clear`) | Search field |
 | Timesheets, filter menus and member picker | In-menu search (`.field-search--menu`) | Dropdown / Search |
 | Dashboard, Locations, Groups and Schedules filters | In-menu search (`.field-search--menu`), count chip (`.menu__meta`) | Dropdown / Search, List Item |
 | Timesheets, member detail | Timezone select (`.field-select`) | Dropdown field |
@@ -646,7 +665,11 @@ Measurements are in SECTION-C-PROPOSALS.md, section 5.
 ### Shared small parts
 ✅ Avatar (image, initials, icon), tooltip, divider, online dot, scroll bar, progress bar, search field and input atoms.
 
-**Icons.** ✅ Remix Icon line glyphs, not inline SVG. Build them with `riIcon(id, cls)` from `shared/icons.js`, which returns `<i class="i ri-…" aria-hidden="true">` from a lookup of short ids (`clock`, `search`, `chevron-down`). Sizes in `shared/tokens.css`: `i.i` is 20px, `i.i-16` is 16px. `remixicon.css` is loaded on Dashboard, Timesheets and Time off. Figma icon names (`icon / search`) map to these glyphs.
+**Icons.** ✅ One inline SVG sprite in `shared/icons.js` (60 `i-*` symbols, injected as the first element of `<body>`, id `ds-icons`). Use `<svg class="i" aria-hidden="true"><use href="#i-name"/></svg>`. Sizes in `shared/tokens.css`: `i` is 20px, `i-16` is 16px. Pages do not carry their own sprites. Where earlier variants conflicted (`i-pause`, `i-moon`, `i-history`), the Timesheets and Time off drawing is the one kept. Figma icon names (`icon / search`) map to these symbols.
+
+**Tooltip.** ✅ Shared `.tooltip` (padding 6px 10px, `--z-tooltip`). Dashboard chart tooltip uses it with the modifier `.tooltip--chart` (`dashboard/dashboard.css`): medium-weight title, series rows with a 6px color swatch, text `--on-dark-2`.
+
+**Tags.** ✅ Status labels (`.tag` and its variants, including request statuses `.tag--pending`, `.tag--approved`, `.tag--rejected`, `.tag--cancelled`; and timesheet period approval statuses `.tag--st-open`, `-progress`, `-approved`, `-reopened`, no dot, since a dot marks only live states; moved from `timesheets.css` on 2026-12-06) live in `shared/shell.css` ("Tags: status labels"), not `components.css`, and stay there. All three product pages now load `shared/components.css`. Screens do not redefine them. `.count-pill--warn` is in `shared/components.css`.
 
 ## Do's and Don'ts
 
@@ -655,6 +678,8 @@ Measurements are in SECTION-C-PROPOSALS.md, section 5.
 - **Do** use placeholder or clearly illustrative data only. ✅ (PRODUCT.md)
 - **Do** design a missing component directly in code, following these foundations. Don't wait for Figma. ✅ (PRODUCT.md, Design Workflow)
 - **Do** record each component decision alongside its code, and update this file when a component reaches Approved in code. ✅
+- **Do** add new icons to `shared/icons.js`; never inline a sprite or `<symbol>` in a page. ✅
+- **Do** use a token for any value that has one. `npm run lint:tokens` (`tools/lint-tokens.mjs`) fails on CSS outside `shared/tokens.css` that uses a raw value equal to a token, and warns on raw values with no token. `calc()` arithmetic is exempt, and `#000` or `#fff` inside `color-mix()` is allowed. A line carrying `/* ds-allow: <reason> */` (reason required) is skipped by the linter, for geometry or optical one-offs such as sidebar collapse, panel widths and control-height padding. It checks scripts too (`.js`/`.jsx`: inline `style="…"`, React style keys, quoted hex colors), so chart and template styles use tokens or CSS classes. ✅
 - **Do** add tokens and components when a screen needs them, and put reusable parts here rather than in one screen. ✅
 - **Do** reference tokens by their Figma names while Figma is still the reference, so design and code stay traceable. 🧪
 - **Do** extend the concept's visual language consistently when a new component or state is needed (Overview, How to extend it). ✅
@@ -709,6 +734,8 @@ New in code with Timesheets (gaps designed from the concept language):
 - **Entry row type chip.** Outlined: Clock in green, Break yellow, Clock out grey. Platform and flag icons carry tooltips.
 - **Account and organization menu.** 272px, shared by both pages through `shared/account.js`. Arrow keys move through it, Escape closes it and returns focus, and it stays inside the viewport.
 - **Selected state.** The current page is an orange outline on primary-25.
+
+Design system foundations (2026-12-04, approved by user in chat): additive token groups in `shared/tokens.css`, new `shared/motion.css` and `shared/layout.css`, and a living reference page at `/system/` (`system/index.html`, `system.css`, `system.js`) that reads tokens live. Existing tokens are unchanged. Step 5 (approved by user in chat): about 840 raw values in `shared/shell.css`, `shared/components.css` and the dashboard, timesheets and time off CSS were replaced with exact-equal tokens (font-size, weight, z-index, spacing, radius, durations, easings, four shadows, scrim), with computed styles verified identical. Those three pages now load `shared/motion.css` and `shared/layout.css`; simple stacks and clusters use the layout primitives (2026-12-06); page keyframes `pulse`, `grow`, `growx` stay local because no shared keyframe matches them. Raw values with no matching token remain as warnings, and the open decisions are listed in `DESIGN-SYSTEM-PLAN.md`. Plan: `DESIGN-SYSTEM-PLAN.md`.
 
 Decisions recorded:
 - ✅ **Initials avatars are coloured.** Each avatar gets one of the eight Activities & Projects colours, picked by a hash of its initials so the same person always gets the same colour (`shared/avatar-colors.js` sets `data-c` 0-7 on `.avatar`; `shared/shell.css` maps each to a 16% tint of the colour on white as background and a 70% mix with black as text).

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jibble - Design system</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="../shared/tokens.css">
+<link rel="stylesheet" href="../shared/motion.css">
+<link rel="stylesheet" href="../shared/layout.css">
+<link rel="stylesheet" href="../shared/shell.css">
+<link rel="stylesheet" href="../shared/components.css">
+<link rel="stylesheet" href="system.css">
+</head>
+<body>
+
+<script src="../shared/icons.js"></script>
+
+<div class="ds-app">
+  <aside class="ds-side">
+    <a class="ds-brand" href="#/primitives">Jibble <span>Design system</span></a>
+    <nav class="ds-pages" id="pages" aria-label="Design system pages"></nav>
+    <div class="ds-side__foot">
+      <button class="btn btn--outlined btn--36 ds-edit-btn" type="button" id="editTokens" aria-controls="tokenEditor" aria-expanded="false"><svg class="i i-16" aria-hidden="true"><use href="#i-pencil"/></svg>Edit tokens<span class="count-pill count-pill--warn" data-count hidden></span></button>
+      <label class="ds-pref"><span>Preview</span>
+        <span class="field"><select id="previewSel" aria-label="Preview background">
+          <option value="plain">Plain</option>
+          <option value="page">Page</option>
+        </select></span>
+      </label>
+      <nav class="ds-side__links" aria-label="Product screens">
+        <a class="link-btn" href="../dashboard/">Dashboard</a>
+        <a class="link-btn" href="../timesheets/">Timesheets</a>
+        <a class="link-btn" href="../timeoff/">Time off</a>
+      </nav>
+    </div>
+  </aside>
+
+  <main class="ds-main" id="main" tabindex="-1"></main>
+
+  <nav class="ds-toc" id="toc" aria-label="On this page"></nav>
+</div>
+
+<!-- Live drawer for the Components page -->
+<div class="scrim" id="demoScrim" hidden></div>
+<aside class="drawer" id="demoDrawer" role="dialog" aria-modal="true" aria-labelledby="demoDrawerTitle" hidden>
+  <header class="drawer__head">
+    <h2 class="drawer__title" id="demoDrawerTitle">Add time off</h2>
+    <button class="round-btn drawer__close" type="button" data-close-drawer aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="drawer__body">
+    <label class="field"><span class="field__label">Member</span><input type="text" value="Anna Koval"></label>
+    <div class="pair">
+      <label class="field"><span class="field__label">From</span><input type="text" value="8 Dec 2026"></label>
+      <label class="field"><span class="field__label">To</span><input type="text" value="12 Dec 2026"></label>
+    </div>
+    <label class="field"><span class="field__label">Note <span class="field__aside">Optional</span></span><textarea placeholder="Add a note"></textarea></label>
+  </div>
+  <footer class="drawer__foot">
+    <button class="btn btn--outlined btn--36" type="button" data-close-drawer>Cancel</button>
+    <button class="btn btn--ink btn--36" type="button" data-close-drawer>Save</button>
+  </footer>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script type="module" src="system.js"></script>
+</body>
+</html>

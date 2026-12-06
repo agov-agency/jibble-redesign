@@ -2,10 +2,12 @@ import { copyFileSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import dsTokensPlugin from "./tools/ds-tokens-plugin.js";
 
 // Classic (non-module) <script src> tags are not bundled by Vite, so copy them to dist as-is.
 const CLASSIC_SCRIPTS = [
   "shared/account.js",
+  "shared/icons.js",
   "shared/avatar-colors.js",
   "shared/clock-panel.js",
   "shared/top-clock.js",
@@ -31,7 +33,7 @@ const copyClassicScripts = () => ({
 });
 
 export default defineConfig({
-  plugins: [react(), copyClassicScripts()],
+  plugins: [react(), copyClassicScripts(), dsTokensPlugin({ file: "shared/tokens.css" })],
   server: { open: "/dashboard/" },
   optimizeDeps: { exclude: ["maplibre-gl"] }, // keep its worker import resolvable
   build: {
@@ -40,6 +42,7 @@ export default defineConfig({
         dashboard: resolve(import.meta.dirname, "dashboard/index.html"),
         timesheets: resolve(import.meta.dirname, "timesheets/index.html"),
         timeoff: resolve(import.meta.dirname, "timeoff/index.html"),
+        system: resolve(import.meta.dirname, "system/index.html"),
       },
     },
   },

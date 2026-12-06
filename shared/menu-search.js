@@ -34,3 +34,22 @@ window.menuSearch = function (menu, query) {
   appeared.forEach(el => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay: 40, easing: "ease-out", fill: "backwards" }));
   return shown;
 };
+
+/* Clear button for page search fields: <label class="field-search"> … <input type="search"> <button data-field-clear class="field-search__clear" hidden>.
+   Shown while the field has text; click or Escape empties it, fires "input" so the page refilters, and keeps focus in the field.
+   Pages that empty the field in code call window.fieldSearchSync(input) afterwards. */
+(function () {
+  const btnOf = input => input.closest(".field-search")?.querySelector("[data-field-clear]");
+  const sync = input => { const b = input && btnOf(input); if (b) b.hidden = !input.value; };
+  const clear = input => { input.value = ""; input.dispatchEvent(new Event("input", { bubbles: true })); sync(input); input.focus(); };
+  window.fieldSearchSync = sync;
+  document.addEventListener("input", e => { if (e.target.matches?.(".field-search input")) sync(e.target); });
+  document.addEventListener("click", e => {
+    const b = e.target.closest?.("[data-field-clear]"); if (!b) return;
+    e.preventDefault(); const i = b.closest(".field-search").querySelector("input"); if (i) clear(i);
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape" || !e.target.matches?.(".field-search input") || !btnOf(e.target) || !e.target.value) return;
+    e.preventDefault(); e.stopPropagation(); clear(e.target);
+  });
+})();

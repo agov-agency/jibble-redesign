@@ -270,7 +270,7 @@
     const ev = eventsOn(k, inScope()), hol = S.HOLIDAYS[k];
     $("#dayTitle").textContent = S.fmtDate(k);
     $("#dayBody").innerHTML = (hol ? `<p class="day-hol">Public holiday: ${esc(hol)}</p>` : "")
-      + (ev.length ? `<ul class="day-list">${ev.map(r => `<li>${evBtn(r, true)}</li>`).join("")}</ul>` : `<p class="panel-note">No one is off.</p>`);
+      + (ev.length ? `<ul class="day-list l-stack">${ev.map(r => `<li>${evBtn(r, true)}</li>`).join("")}</ul>` : `<p class="panel-note">No one is off.</p>`);
     $("#dayAdd").dataset.day = k;
     showDrawer($("#dayDrawer"), ".ev");
   }
@@ -344,7 +344,7 @@
     renderRequests(); $(`#polMenu [data-pol="${id}"]`).focus();
   });
   $("#memberChip").addEventListener("click", () => { state.member = null; renderRequests(); $("#reqSearch").focus(); });
-  $("#reqClear").addEventListener("click", () => { state.q = ""; $("#reqSearch").value = ""; state.pol.clear(); state.member = null; renderRequests(); $("#reqSearch").focus(); });
+  $("#reqClear").addEventListener("click", () => { state.q = ""; $("#reqSearch").value = ""; fieldSearchSync($("#reqSearch")); state.pol.clear(); state.member = null; renderRequests(); $("#reqSearch").focus(); });
   $("#reqBody").addEventListener("click", e => {
     const tr = e.target.closest("tr[data-rid]"); if (!tr) return;
     const act = e.target.closest("[data-act]")?.dataset.act;
@@ -440,7 +440,7 @@
     if (e.target.closest("[data-amend]")) openAmend(tr.dataset.p);
     else if (e.target.closest("[data-reqs]")) {
       state.member = state.balM; state.pol = new Set([tr.dataset.p]); state.stat = new Set(); state.when = state.year === THIS_YEAR ? "year" : "all";
-      state.q = ""; $("#reqSearch").value = "";
+      state.q = ""; $("#reqSearch").value = ""; fieldSearchSync($("#reqSearch"));
       location.hash = "#/requests";
     }
   });

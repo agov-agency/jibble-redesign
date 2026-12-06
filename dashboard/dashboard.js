@@ -340,7 +340,7 @@
   // ---------- Render: rail ----------
   function placeRailList() {
     const rail = $(".rail"), list = $("#memberList");
-    rail.style.setProperty("--rail-list-top", `${$(".search").offsetTop + $(".search").offsetHeight + 4}px`);
+    rail.style.setProperty("--rail-list-top", `${$(".rail__search").offsetTop + $(".rail__search").offsetHeight + 4}px`);
   }
   // Keep the sticky rail pinned: near the end of the page it shrinks instead of being pushed up.
   function fitRail() {
@@ -565,7 +565,7 @@
     const btn = $(btnSel), menu = $(menuSel);
     const draw = () => {
       menu.innerHTML = list.filter(o => o.id !== "none" || stateKey === "project").map(o =>
-        `<button class="menu__opt" role="option" data-id="${o.id}" aria-selected="${state[stateKey] === o.id}"><span class="chip__dot" style="width:8px;height:8px;border-radius:50%;background:${o.color}"></span>${esc(o.name)}${icon("check", "i i-16 tick")}</button>`).join("");
+        `<button class="menu__opt" role="option" data-id="${o.id}" aria-selected="${state[stateKey] === o.id}"><span class="chip__dot" style="width:8px;height:8px;border-radius:var(--radius-round);background:${o.color}"></span>${esc(o.name)}${icon("check", "i i-16 tick")}</button>`).join("");
       $(labelSel).textContent = list.find(o => o.id === state[stateKey])?.name ?? "No activity";
     };
     draw();

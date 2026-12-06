@@ -1,0 +1,34 @@
+/* Motion patterns. Tokens (--dur-*, --ease-*) live in tokens.css.
+   Rules:
+   - Hover / color / border: var(--dur-fast) var(--ease-standard).
+   - Something appears: enter with --ease-out (small) or --ease-emphasized (panels). Exits are shorter and use --ease-in.
+   - Press feedback: scale(.98) for buttons, scale(.96) for round buttons, var(--dur-instant).
+   - Every movement is opt-in under prefers-reduced-motion: no-preference; reduced motion keeps only opacity. */
+
+@keyframes ds-fade-in { from { opacity: 0; } }
+@keyframes ds-fade-out { to { opacity: 0; } }
+@keyframes ds-pop-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+@keyframes ds-pop-out { to { opacity: 0; transform: translateY(-4px) scale(.98); } }
+@keyframes ds-slide-in-right { from { opacity: 0; transform: translateX(24px); } }
+@keyframes ds-slide-out-right { to { opacity: 0; transform: translateX(24px); } }
+@keyframes ds-rise-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes ds-pulse { 50% { opacity: .45; } }
+
+/* Utilities. Add the class when the element is shown; add .is-closing before hiding it. */
+.m-fade { animation: ds-fade-in var(--dur-base) var(--ease-standard) both; }
+.m-fade.is-closing { animation: ds-fade-out var(--dur-fast) var(--ease-in) forwards; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .m-pop { animation: ds-pop-in var(--dur-base) var(--ease-out) both; transform-origin: top left; }
+  .m-pop.is-closing { animation: ds-pop-out var(--dur-fast) var(--ease-in) forwards; }
+  .m-panel { animation: ds-slide-in-right var(--dur-slow) var(--ease-emphasized) both; }
+  .m-panel.is-closing { animation: ds-slide-out-right var(--dur-slow) var(--ease-emphasized) forwards; }
+  .m-rise { animation: ds-rise-in var(--dur-slow) var(--ease-emphasized) both; }
+  .m-pulse { animation: ds-pulse 1.6s var(--ease-standard) infinite; }
+  .m-press { transition: transform var(--dur-instant) var(--ease-standard); }
+  .m-press:active { transform: scale(.98); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-pop, .m-panel, .m-rise { animation: ds-fade-in var(--dur-fast) linear both; }
+  .m-pop.is-closing, .m-panel.is-closing { animation: ds-fade-out var(--dur-fast) linear forwards; }
+}

@@ -39,7 +39,8 @@ const PLOT_H = 220;
 const MARGIN = { top: 8, left: 44, bottom: 28 };
 const SEG_GAP = 2;
 const MIN_SEG_H = 2;
-const tickText = { fontSize: 12, fontWeight: 300, fontFamily: "inherit", fill: "var(--ink-muted)" };
+// Axis label type and colour live in dashboard.css (.chart__tick), so they follow the tokens.
+const tickText = { className: "chart__tick" };
 
 // Centred above the point, kept inside the viewport and below the top bar.
 function ChartTip({ x, y, children }) {
@@ -53,7 +54,7 @@ function ChartTip({ x, y, children }) {
     setPos({ left, top });
   }, [x, y, children]);
   return (
-    <div ref={ref} className="tooltip" role="tooltip"
+    <div ref={ref} className="tooltip tooltip--chart" role="tooltip"
       style={pos ?? { left: 0, top: 0, visibility: "hidden" }}>{children}</div>
   );
 }
@@ -115,7 +116,7 @@ function HoursChart({ width, cols, ticks, top, period, version }) {
           <AxisBottom scale={x} top={PLOT_H} hideAxisLine hideTicks tickValues={x.domain()}
             tickFormat={i => (dense && i % 2 ? "" : cols[i].label)}
             tickLabelProps={i => ({ ...tickText, textAnchor: "middle", dy: "0.5em",
-              ...(cols[i]?.today ? { fill: "var(--ink)", fontWeight: 400 } : {}) })} />
+              ...(cols[i]?.today ? { className: "chart__tick is-today" } : {}) })} />
         </Group>
       </svg>
 
@@ -162,9 +163,11 @@ const BAR_H = 28;
 const ROW_H = BAR_H + 6 + 12 + 14; // bar, gap, hours line, row gap
 const PAD = 14;
 const PCT_ROOM = 78;
-const labelFont = { fontSize: "14px", fontFamily: "Inter, sans-serif" };
+// Used only to measure label width; read from the same token the label is drawn with (.bar__label).
+const labelFont = () => { const cs = getComputedStyle(document.documentElement); return { fontSize: cs.getPropertyValue("--text-sm").trim(), fontFamily: getComputedStyle(document.body).fontFamily }; };
 
 function BreakdownBars({ width, rows, total, version }) {
+  const font = labelFont();
   const x = scaleLinear({ domain: [0, rows[0].hrs], range: [0, width] });
   const y = scaleBand({ domain: rows.map(r => r.id), range: [0, rows.length * ROW_H] });
   const maxLabel = width - PCT_ROOM - PAD;
@@ -173,7 +176,7 @@ function BreakdownBars({ width, rows, total, version }) {
       <defs><clipPath id={`lbl-${version}-${width}`}><rect x={PAD} width={maxLabel} height={BAR_H} /></clipPath></defs>
       {rows.map((r, i) => {
         const pct = (r.hrs / total) * 100;
-        const labelW = Math.min(getStringWidth(r.name, labelFont) ?? 0, maxLabel);
+        const labelW = Math.min(getStringWidth(r.name, font) ?? 0, maxLabel);
         // Every fill is at least as wide as its label, so the name always sits inside its colour.
         const fillW = Math.min(width, Math.max(x(r.hrs), labelW + 28));
         const clipId = `fill-${version}-${width}-${r.id}`;

@@ -969,7 +969,7 @@
   }
   function buildPicker(btnSel, menuSel, list, stateKey) {
     const btn = $(btnSel), menu = $(menuSel);
-    const draw = () => { menu.innerHTML = list.map(o => `<button class="menu__opt" role="option" data-id="${o.id}" aria-selected="${state[stateKey] === o.id}"><span style="width:8px;height:8px;border-radius:50%;background:${o.color};flex:none"></span>${esc(o.name)}${icon("check", "i i-16 tick")}</button>`).join(""); };
+    const draw = () => { menu.innerHTML = list.map(o => `<button class="menu__opt" role="option" data-id="${o.id}" aria-selected="${state[stateKey] === o.id}"><span style="width:8px;height:8px;border-radius:var(--radius-round);background:${o.color};flex:none"></span>${esc(o.name)}${icon("check", "i i-16 tick")}</button>`).join(""); };
     draw();
     btn.addEventListener("click", () => { draw(); toggleMenu(btn, menu); });
     menu.addEventListener("click", e => { const o = e.target.closest("[data-id]"); if (!o) return; state[stateKey] = o.dataset.id; closeMenus(true); renderTopClock(); });
@@ -1366,7 +1366,7 @@
       <td class="c-check">${box(`data-apsel="${m.id}"${apPick(st) ? "" : " disabled"}`, AP.sel.has(m.id), apPick(st) ? `Select ${m.name}` : `${m.name}: ${AP_STATUS[st]}, nothing to approve or reopen`)}</td>
       <th scope="row" class="c-member"><a class="mem" href="#/details/${m.id}/${day1}">${avatar(m)}<span class="mem__text"><span class="mem__name">${esc(m.name)}</span><span class="mem__role">${esc(m.pos)}</span></span></a></th>
       <td>${v(t.tracked)}</td><td>${v(t.regular)}</td><td>${v(t.ot)}</td><td>${v(t.off)}</td>
-      <td><span class="tag tag--st tag--st-${st}">${AP_STATUS[st]}</span></td>
+      <td><span class="tag tag--st-${st}">${AP_STATUS[st]}</span></td>
       <td class="c-act">${apCan(st) ? `<button class="btn btn--positive btn--icon" data-approve="${m.id}" aria-label="Approve ${esc(m.name)}" title="Approve">${icon("check", "i i-16")}</button>` : st === "approved" ? `<button class="btn btn--outlined btn--icon" data-reopen="${m.id}" aria-label="Reopen ${esc(m.name)}" title="Reopen">${icon("history", "i i-16")}</button>` : ""}</td></tr>`).join("");
     $("#apGrid").classList.toggle("is-nocheck", !act.length);
     $("#apEmpty").hidden = list.length > 0; $("#apGridWrap").hidden = !list.length;
@@ -1510,7 +1510,7 @@
   function clearAll() {
     Object.values(state.filters).forEach(s => s.clear());
     state.hourFilters = { tracked: null, payroll: null }; state.extra = []; AP.statuses.clear();
-    state.search = ""; $("#search").value = ""; state.page = 1;
+    state.search = ""; $("#search").value = ""; fieldSearchSync($("#search")); state.page = 1;
     renderList(); renderFilters();
   }
   $("#clearAll").addEventListener("click", () => { clearAll(); $("#search").focus(); });

@@ -102,7 +102,7 @@
     const btn = $(btnSel), menu = $(menuSel);
     const draw = () => {
       menu.innerHTML = list.filter(o => o.id !== "none" || key === "project").map(o =>
-        `<button class="menu__opt" role="option" data-id="${o.id}" aria-selected="${state[key] === o.id}"><span class="chip__dot" style="width:8px;height:8px;border-radius:50%;background:${o.color}"></span>${o.name}</button>`).join("");
+        `<button class="menu__opt" role="option" data-id="${o.id}" aria-selected="${state[key] === o.id}"><span class="chip__dot" style="width:8px;height:8px;border-radius:var(--radius-round);background:${o.color}"></span>${o.name}</button>`).join("");
     };
     btn.addEventListener("click", e => {
       e.stopPropagation();

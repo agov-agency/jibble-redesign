@@ -1,16 +1,15 @@
 /* Shared app shell and controls: sidebar, top bar, tabs, clock control, buttons, segmented control, filter menus. Figma concept language. Used by Dashboard and Timesheets. */
 
 /* ---------- Shell ---------- */
-.app { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); min-height: 100vh; background: var(--surface-150); }
+.app { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); min-height: 100vh; background: var(--surface); }
 .app.is-collapsed { --sidebar-w: 64px; }
 
 .sidebar {
   position: sticky; top: 0; z-index: var(--z-sidebar); height: 100vh; margin: 0;
   display: flex; flex-direction: column;
-  background: var(--surface);
+  background: var(--surface-200);
   padding: 0 var(--space-2) var(--space-3);
   overflow: hidden auto;
-  border-right: 1px solid var(--surface-250);
 }
 .sidebar__head { position: relative; display: flex; align-items: center; padding: 0 var(--space-4) 0 var(--space-6); height: var(--topbar-h); margin: 0 -8px var(--space-2); }
 .sidebar__collapse { position: absolute; top: 0; bottom: 0; right: 16px; margin: auto 0; }
@@ -21,30 +20,49 @@
 .logo { display: inline-flex; align-items: flex-end; gap: var(--space-1); color: var(--ink); text-decoration: none; border-radius: var(--radius); }
 .logo__mark { display: block; width: 20px; height: 20px; flex: none; }
 .logo__word { display: block; width: 60.3054px; height: 18px; flex: none; }
-.nav { display: flex; flex-direction: column; gap: var(--space-0-5); }
+.nav { position: relative; display: flex; flex-direction: column; gap: var(--space-0-5); }
 .nav__item {
   display: flex; align-items: center; gap: var(--space-3);
-  min-height: 36px; padding: var(--space-2) var(--space-4); border-radius: var(--radius-lg);
+  min-height: 36px; padding: var(--space-2) var(--space-4);
+  /* Right inset equals the gap between items, so a hover next to the current tab keeps an even gap above and to the right. */
+  margin-right: calc(var(--space-0-5) - var(--space-2)); border-radius: var(--radius-lg);
   color: var(--ink-750); text-decoration: none; white-space: nowrap;
   transition: background-color var(--dur-fast), color var(--dur-fast);
 }
-.nav__item .i { color: var(--ink-650); flex: none; }
+.nav__item .i { color: var(--ink-750); flex: none; }
 .nav__item:hover { background: var(--surface-250); color: var(--ink); }
-.nav__item.is-current { background: var(--surface-200); color: var(--ink); }
-.nav__item.is-current .i { color: var(--primary); }
-.nav__group {
-  display: flex; align-items: center; justify-content: space-between;
-  margin: var(--space-5) 0 var(--space-1); padding: var(--space-1) var(--space-4); border-radius: var(--radius);
+.nav__item.is-current { background: var(--surface); color: var(--ink); }
+.nav__item.is-current .i { color: var(--ink); }
+/* Current item is a tab that runs into the white main area: square right edge, inverted corners above and below.
+   Without JS the item paints it itself; shared/nav-pill.js moves the fill into .nav__pill (.nav.has-pill) so it can glide between pages. */
+.nav__item.is-current { position: relative; z-index: 1; margin-right: calc(-1 * var(--space-2)); border-radius: var(--radius-lg) 0 0 var(--radius-lg); }
+.nav:not(.has-pill) .nav__item.is-current::before,
+.nav:not(.has-pill) .nav__item.is-current::after,
+.nav__pill::before,
+.nav__pill::after { content: ""; position: absolute; right: 0; width: var(--radius-lg); height: var(--radius-lg); pointer-events: none; }
+.nav:not(.has-pill) .nav__item.is-current::before,
+.nav__pill::before { bottom: 100%; background: radial-gradient(circle at 0 0, transparent calc(var(--radius-lg) - .5px), var(--surface) var(--radius-lg)); }
+.nav:not(.has-pill) .nav__item.is-current::after,
+.nav__pill::after { top: 100%; background: radial-gradient(circle at 0 100%, transparent calc(var(--radius-lg) - .5px), var(--surface) var(--radius-lg)); }
+.nav.has-pill .nav__item.is-current { background: transparent; }
+.nav__pill {
+  position: absolute; z-index: 0; top: 0; left: 0; right: calc(-1 * var(--space-2)); height: 0;
+  background: var(--surface); border-radius: var(--radius-lg) 0 0 var(--radius-lg); pointer-events: none;
+  will-change: translate; /* own layer, so the glide stays on the compositor while the page renders */
+}
+/* While the pill glides, every item sits above it so labels stay readable. */
+.nav.is-gliding .nav__item { position: relative; z-index: 1; }
+.nav__label {
+  margin: var(--space-5) 0 var(--space-1); padding: var(--space-1) var(--space-4);
   font-size: var(--text-xs); line-height: 16px; color: var(--ink-muted); white-space: nowrap;
 }
-.nav__group span { overflow: hidden; max-width: 12em; }
-.nav__group .i { flex: none; transition: transform var(--dur-base); }
-.nav__group[aria-expanded="false"] .i { transform: rotate(-90deg); }
+.nav__label:first-child { margin-top: 0; }
+.nav__label:not(:first-child) { position: relative; }
+.nav__label span { display: block; overflow: hidden; max-width: 12em; }
 .nav__sub { display: flex; flex-direction: column; gap: var(--space-0-5); }
-.nav__sub[hidden] { display: none; }
 .sidebar__foot { margin-top: auto; padding-top: var(--space-4); display: flex; flex-direction: column; gap: var(--space-0-5); }
 .pick--profile { position: relative; margin-top: var(--space-1-5); padding-top: var(--space-2); }
-.pick--profile::before { content: ""; position: absolute; top: 0; left: 12px; right: 12px; height: 1px; background: var(--surface-250); }
+.pick--profile::before { content: ""; position: absolute; top: 0; left: 12px; right: 12px; height: 1px; background: var(--ink-a8); }
 .profile { display: flex; align-items: center; gap: var(--space-2-5); width: 100%; padding: var(--space-1-5) var(--space-2); border: 0; border-radius: var(--radius-lg); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .profile:hover { background: var(--surface-250); }
 .profile__txt { min-width: 0; overflow: hidden; white-space: nowrap; }
@@ -56,11 +74,12 @@
 /* Collapsed rail: everything stays in the flow so it can animate; labels fade, icons land on the 64px centre line. */
 .app.is-collapsed .logo__word { width: 0; opacity: 0; }
 .app.is-collapsed .nav__item span,
-.app.is-collapsed .nav__group span { opacity: 0; }
-.app.is-collapsed .nav__group span { max-width: 0; }
+.app.is-collapsed .nav__label span { opacity: 0; }
+.app.is-collapsed .nav__label span { max-width: 0; }
 .app.is-collapsed .sidebar__head { padding: 0 0 0 22px; } /* ds-allow: centres the 20px logo mark in the collapsed rail */
 .app.is-collapsed .nav__item { padding: var(--space-2) 14px; } /* ds-allow: centres the 20px icon in the collapsed rail */
-.app.is-collapsed .nav__group { margin-top: var(--space-3); }
+.app.is-collapsed .nav__label:not(:first-child) { margin-top: var(--space-3); }
+.app.is-collapsed .nav__label:not(:first-child)::before { content: ""; position: absolute; top: calc(var(--space-3) / -2); left: 12px; right: 12px; height: 1px; background: var(--ink-a8); }
 .app.is-collapsed .sidebar__collapse { right: 18px; opacity: 0; pointer-events: none; }
 .app.is-collapsed .sidebar__head:hover .sidebar__collapse,
 .app.is-collapsed .sidebar__collapse:focus-visible { opacity: 1; pointer-events: auto; }
@@ -72,16 +91,16 @@
 .app.is-ready { transition: grid-template-columns var(--dur-slow) var(--ease-out); }
 .app.is-ready .sidebar__head,
 .app.is-ready .nav__item,
-.app.is-ready .nav__group { transition: padding var(--dur-slow) var(--ease-out), margin var(--dur-slow) var(--ease-out), background-color var(--dur-fast), color var(--dur-fast); }
+.app.is-ready .nav__label { transition: padding var(--dur-slow) var(--ease-out), margin var(--dur-slow) var(--ease-out), background-color var(--dur-fast), color var(--dur-fast); }
 .app.is-ready .logo__word { transition: width var(--dur-slow) var(--ease-out), opacity var(--dur-base) .06s; }
 .app.is-ready .logo__mark { transition: opacity var(--dur-fast); }
 .app.is-ready .sidebar__collapse { transition: right var(--dur-slow) var(--ease-out), opacity var(--dur-fast), color var(--dur-fast); }
 /* Expanding: labels fade in once there's room. Collapsing: they fade out first. */
 .app.is-ready .nav__item span { transition: opacity var(--dur-base) .08s; }
-.app.is-ready .nav__group span { transition: opacity var(--dur-base) .08s, max-width var(--dur-slow) var(--ease-out); }
+.app.is-ready .nav__label span { transition: opacity var(--dur-base) .08s, max-width var(--dur-slow) var(--ease-out); }
 .app.is-ready.is-collapsed .logo__word { transition: width var(--dur-slow) var(--ease-out), opacity var(--dur-instant); }
 .app.is-ready.is-collapsed .nav__item span { transition: opacity var(--dur-instant); }
-.app.is-ready.is-collapsed .nav__group span { transition: opacity var(--dur-instant), max-width var(--dur-slow) var(--ease-out); }
+.app.is-ready.is-collapsed .nav__label span { transition: opacity var(--dur-instant), max-width var(--dur-slow) var(--ease-out); }
 
 .main { min-width: 0; display: flex; flex-direction: column; }
 

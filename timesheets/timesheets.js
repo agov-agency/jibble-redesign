@@ -1604,18 +1604,19 @@
   // ---------- Wire up: shell ----------
   buildPicker("#activityBtn", "#activityMenu", ACTIVITIES, "activity");
   buildPicker("#projectBtn", "#projectMenu", PROJECTS, "project");
-  $("#settingsToggle").addEventListener("click", e => {
-    const b = e.currentTarget, open = b.getAttribute("aria-expanded") !== "true";
-    b.setAttribute("aria-expanded", open); $("#settingsList").hidden = !open;
-  });
-  $("#collapseBtn").addEventListener("click", e => {
-    const app = $("#app"), collapsed = !app.classList.contains("is-collapsed");
-    app.classList.toggle("is-collapsed", collapsed);
-    e.currentTarget.setAttribute("aria-expanded", !collapsed);
-    e.currentTarget.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar");
-    e.currentTarget.title = e.currentTarget.getAttribute("aria-label");
-    sizeColumns(); updateScrollCue();
-  });
+  const app = $("#app"), cb = $("#collapseBtn");
+  const setCollapsed = c => {
+    app.classList.toggle("is-collapsed", c);
+    cb.setAttribute("aria-expanded", !c);
+    cb.setAttribute("aria-label", c ? "Expand sidebar" : "Collapse sidebar"); cb.title = cb.getAttribute("aria-label");
+    document.querySelectorAll(".nav__item").forEach(a => { a.title = c ? a.textContent.trim() : ""; });
+    try { localStorage.setItem("jb-sidebar-collapsed", JSON.stringify(c)); } catch { /* storage unavailable */ }
+  };
+  let savedCollapsed = false; // shared with Dashboard and Time off
+  try { savedCollapsed = JSON.parse(localStorage.getItem("jb-sidebar-collapsed")) === true; } catch { /* storage unavailable */ }
+  setCollapsed(savedCollapsed);
+  sizeColumns(); updateScrollCue();
+  cb.addEventListener("click", () => { setCollapsed(!app.classList.contains("is-collapsed")); sizeColumns(); updateScrollCue(); });
   $("#app").addEventListener("transitionend", e => {
     if (e.target === e.currentTarget && e.propertyName === "grid-template-columns") { sizeColumns(); updateScrollCue(); }
   });

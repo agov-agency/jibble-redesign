@@ -683,15 +683,14 @@
     cb.setAttribute("aria-expanded", !c);
     cb.setAttribute("aria-label", c ? "Expand sidebar" : "Collapse sidebar"); cb.title = cb.getAttribute("aria-label");
     document.querySelectorAll(".nav__item").forEach(a => { a.title = c ? a.textContent.trim() : ""; });
-    store.set("collapsed", c);
+    try { localStorage.setItem("jb-sidebar-collapsed", JSON.stringify(c)); } catch { /* storage unavailable */ }
   };
   cb.addEventListener("click", () => setCollapsed(!app.classList.contains("is-collapsed")));
-  setCollapsed(store.get("collapsed", false));
+  // Shared across pages so the sidebar keeps its state when you move between them (old dashboard-only key as fallback).
+  let savedCollapsed = store.get("collapsed", false);
+  try { const v = localStorage.getItem("jb-sidebar-collapsed"); if (v != null) savedCollapsed = JSON.parse(v); } catch { /* storage unavailable */ }
+  setCollapsed(savedCollapsed);
   requestAnimationFrame(() => requestAnimationFrame(() => app.classList.add("is-ready")));
-  $("#settingsToggle").addEventListener("click", e => {
-    const open = e.currentTarget.getAttribute("aria-expanded") === "true";
-    e.currentTarget.setAttribute("aria-expanded", !open); $("#settingsList").hidden = open;
-  });
 
   buildFilters();
   buildPicker("#activityBtn", "#activityMenu", ACTIVITIES, "activity", "#activityLabel");

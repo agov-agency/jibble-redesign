@@ -32,8 +32,9 @@
     </div>
 
     <nav class="nav" aria-label="Primary">
+      <p class="nav__label"><span>Main</span></p>
       <a class="nav__item" href="../dashboard/index.html"><svg class="i" aria-hidden="true"><use href="#i-dashboard"/></svg><span>Dashboard</span></a>
-      <a class="nav__item is-current" href="#/overview" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><span>Timesheets</span></a>
+      <a class="nav__item is-current" href="#/overview" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-clock-fill"/></svg><span>Timesheets</span></a>
       <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg><span>Live locations</span></a>
       <a class="nav__item" href="../timeoff/index.html"><svg class="i" aria-hidden="true"><use href="#i-case"/></svg><span>Time off</span></a>
       <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-report"/></svg><span>Reports</span></a>
@@ -41,10 +42,8 @@
       <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg><span>Productivity</span></a>
       <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-spark"/></svg><span>Jibble AI</span></a>
 
-      <button class="nav__group" id="settingsToggle" aria-expanded="true" aria-controls="settingsList">
-        <span>Settings</span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg>
-      </button>
-      <div class="nav__sub" id="settingsList">
+      <p class="nav__label"><span>Settings</span></p>
+      <div class="nav__sub">
         <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-people"/></svg><span>People</span></a>
         <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-timetrack"/></svg><span>Time tracking</span></a>
         <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg><span>Work schedules</span></a>
@@ -354,6 +353,7 @@
 <script src="../shared/clock-panel.js"></script>
 <script src="../shared/time-off-store.js"></script>
 <script src="timesheets.js"></script>
+<script src="../shared/nav-pill.js"></script>
 <script src="../shared/account.js"></script>
 </body>
 </html>

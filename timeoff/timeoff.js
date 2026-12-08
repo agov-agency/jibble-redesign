@@ -617,17 +617,18 @@
   addEventListener("storage", e => { if (e.key === "jb-timeoff-v1") location.reload(); });
 
   // ---------- Shell: sidebar ----------
-  $("#settingsToggle").addEventListener("click", e => {
-    const b = e.currentTarget, open = b.getAttribute("aria-expanded") !== "true";
-    b.setAttribute("aria-expanded", open); $("#settingsList").hidden = !open;
-  });
-  $("#collapseBtn").addEventListener("click", e => {
-    const app = $("#app"), collapsed = !app.classList.contains("is-collapsed");
-    app.classList.toggle("is-collapsed", collapsed);
-    e.currentTarget.setAttribute("aria-expanded", !collapsed);
-    e.currentTarget.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar");
-    e.currentTarget.title = e.currentTarget.getAttribute("aria-label");
-  });
+  const app = $("#app"), cb = $("#collapseBtn");
+  const setCollapsed = c => {
+    app.classList.toggle("is-collapsed", c);
+    cb.setAttribute("aria-expanded", !c);
+    cb.setAttribute("aria-label", c ? "Expand sidebar" : "Collapse sidebar"); cb.title = cb.getAttribute("aria-label");
+    document.querySelectorAll(".nav__item").forEach(a => { a.title = c ? a.textContent.trim() : ""; });
+    try { localStorage.setItem("jb-sidebar-collapsed", JSON.stringify(c)); } catch { /* storage unavailable */ }
+  };
+  let savedCollapsed = false; // shared with Dashboard and Time off
+  try { savedCollapsed = JSON.parse(localStorage.getItem("jb-sidebar-collapsed")) === true; } catch { /* storage unavailable */ }
+  setCollapsed(savedCollapsed);
+  cb.addEventListener("click", () => setCollapsed(!app.classList.contains("is-collapsed")));
   requestAnimationFrame(() => requestAnimationFrame(() => $("#app").classList.add("is-ready")));
 
   // ---------- Shell: top-bar clock (same controls as the other pages, kept simple here) ----------

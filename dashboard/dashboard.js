@@ -249,7 +249,7 @@
     const resume = lastResume();
     const btns = {
       out: `<button class="btn btn--outlined btn--lg resume" data-act="resume" title="${esc(resume.label)}" aria-label="${esc(resume.label)}">${resume.html}</button>
-            <button class="btn btn--green btn--lg" data-act="in">${icon("play", "i")} Clock in</button>`,
+            <button class="btn btn--green btn--lg is-pulsing" data-act="in">${icon("play", "i")} Clock in</button>`,
       in: `<button class="btn btn--green btn--lg" data-act="switch">${icon("tag", "i")} Switch activity</button>
            <button class="btn clock-break btn--lg" data-act="break">${icon("coffee", "i")} Start break</button>
            <button class="btn clock-stop btn--lg" data-act="out">${icon("stop", "i")} Clock out</button>`,
@@ -265,7 +265,7 @@
     topResume.setAttribute("aria-label", resume.label);
 
     const top = $("#topClockBtn");
-    top.className = "round-btn " + (st === "in" ? "round-btn--stop" : "round-btn--go");
+    top.className = "round-btn " + (st === "in" ? "round-btn--stop" : "round-btn--go is-pulsing");
     top.setAttribute("aria-label", st === "in" ? "Clock out" : st === "break" ? "End break" : "Clock in");
     top.title = top.getAttribute("aria-label");
     top.innerHTML = icon(st === "in" ? "stop" : "play");

@@ -49,7 +49,7 @@
     document.body.dataset.clock = st;
     $("#clockCtl").dataset.clock = st;
     const top = $("#topClockBtn");
-    top.className = "round-btn " + (st === "in" ? "round-btn--stop" : "round-btn--go");
+    top.className = "round-btn " + (st === "in" ? "round-btn--stop" : "round-btn--go is-pulsing");
     top.innerHTML = icon(st === "in" ? "stop" : "play");
     top.setAttribute("aria-label", st === "in" ? "Clock out" : st === "break" ? "End break" : "Clock in");
     top.title = top.getAttribute("aria-label");

@@ -81,7 +81,7 @@ code { font-family: ui-monospace, monospace; font-size: var(--text-xs); line-hei
 .ds-comp__states { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-4); padding-left: var(--space-5); border-left: 1px solid var(--surface-250); color: var(--ink-650); }
 .ds-comp__states .check { gap: var(--space-2); font-size: var(--text-xs); line-height: var(--leading-xs); }
 .ds-comp__sizes { margin-left: auto; }
-.ds-comp__sizes .seg__opt { padding: var(--space-0-5) var(--space-3); font-size: var(--text-xs); line-height: var(--leading-xs); }
+.ds-comp__sizes .seg__opt { height: auto; padding: var(--space-0-5) var(--space-3); font-size: var(--text-xs); line-height: var(--leading-xs); }
 .ds-comp__note { margin: var(--space-3) 0 0; max-width: 72ch; color: var(--ink-650); font-size: var(--text-xs); line-height: var(--leading-xs); font-weight: var(--weight-light); text-wrap: pretty; }
 
 /* Specimen grid: columns = variants, rows = compositions */
@@ -207,3 +207,10 @@ code { font-family: ui-monospace, monospace; font-size: var(--text-xs); line-hei
   .ds-editing .ds-app { grid-template-columns: 248px minmax(0, 1fr); padding-right: 504px; } /* ds-allow: room for the 480px token editor plus its 12px offset and gap */
   .ds-editing .ds-toc { display: none; }
 }
+
+/* App sidebar example: the real .sidebar, boxed instead of sticky full-height. */
+.ds-sidebar-demo { display: flex; align-items: flex-start; gap: var(--space-6); }
+.ds-sidebar-demo__app { display: block; min-height: 0; width: var(--sidebar-w); background: var(--surface); border-radius: var(--radius-card); overflow: hidden; box-shadow: var(--shadow-raised); }
+.ds-sidebar-demo__app.is-ready { transition: width var(--dur-slow) var(--ease-out); }
+.ds-sidebar-demo .sidebar { position: relative; height: auto; padding-right: var(--space-2); }
+.ds-pulse-demo { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-3); }

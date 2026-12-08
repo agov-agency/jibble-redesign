@@ -29,7 +29,7 @@
         <button class="round-btn round-btn--stop" id="runStop" aria-label="Clock out" title="Clock out"><svg class="i" aria-hidden="true"><use href="#i-stop"/></svg></button>
       </div>
       <button class="resume resume-top" id="topResumeBtn" hidden></button>
-      <button class="round-btn round-btn--go" id="topClockBtn" aria-label="Clock in"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
+      <button class="round-btn round-btn--go is-pulsing" id="topClockBtn" aria-label="Clock in"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
       <button class="round-btn round-btn--member" id="boardBtn" aria-label="Clock in for other members" title="Clock in for other members"><svg class="i i--16" aria-hidden="true"><use href="#i-member-board"/></svg></button>
   `;
   // Profile lives at the bottom of the sidebar.

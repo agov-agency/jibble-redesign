@@ -11,8 +11,8 @@
   padding: 0 var(--space-2) var(--space-3);
   overflow: hidden auto;
 }
-.sidebar__head { position: relative; display: flex; align-items: center; padding: 0 var(--space-4) 0 var(--space-6); height: var(--topbar-h); margin: 0 -8px var(--space-2); }
-.sidebar__collapse { position: absolute; top: 0; bottom: 0; right: 16px; margin: auto 0; }
+.sidebar__head { position: relative; display: flex; align-items: center; padding: 0 var(--space-4) 0 var(--space-6); height: var(--topbar-h); margin: 0 calc(-1 * var(--space-2)) var(--space-2); }
+.sidebar__collapse { position: absolute; top: 0; bottom: 0; right: var(--space-4); margin: auto 0; }
 .sidebar__collapse .i { transition: transform var(--dur-slow) var(--ease-out); }
 .sidebar__collapse { opacity: 0; pointer-events: none; }
 .sidebar:hover .sidebar__collapse,
@@ -20,22 +20,22 @@
 .logo { display: inline-flex; align-items: flex-end; gap: var(--space-1); color: var(--ink); text-decoration: none; border-radius: var(--radius); }
 .logo__mark { display: block; width: 20px; height: 20px; flex: none; }
 .logo__word { display: block; width: 60.3054px; height: 18px; flex: none; }
-.nav { position: relative; display: flex; flex-direction: column; gap: var(--space-0-5); }
+.nav { position: relative; --gap: var(--space-0-5); } /* .l-stack */
 .nav__item {
   display: flex; align-items: center; gap: var(--space-3);
-  min-height: 36px; padding: var(--space-2) var(--space-4);
+  min-height: 38px; padding: var(--space-2) var(--space-4);
   /* Right inset equals the gap between items, so a hover next to the current tab keeps an even gap above and to the right. */
   margin-right: calc(var(--space-0-5) - var(--space-2)); border-radius: var(--radius-lg);
   color: var(--ink-750); text-decoration: none; white-space: nowrap;
   transition: background-color var(--dur-fast), color var(--dur-fast);
 }
 .nav__item .i { color: var(--ink-750); flex: none; }
-.nav__item:hover { background: var(--surface-250); color: var(--ink); }
-.nav__item.is-current { background: var(--surface); color: var(--ink); }
+.nav__item:not(.is-current):hover { background: color-mix(in srgb, var(--surface) 50%, transparent); color: var(--ink); } /* 50% white on the gray rail; the current page has no hover */
+.nav__item.is-current { background: var(--surface); color: var(--ink); cursor: default; }
 .nav__item.is-current .i { color: var(--ink); }
 /* Current item is a tab that runs into the white main area: square right edge, inverted corners above and below.
    Without JS the item paints it itself; shared/nav-pill.js moves the fill into .nav__pill (.nav.has-pill) so it can glide between pages. */
-.nav__item.is-current { position: relative; z-index: 1; margin-right: calc(-1 * var(--space-2)); border-radius: var(--radius-lg) 0 0 var(--radius-lg); }
+.nav__item.is-current { position: relative; z-index: var(--z-raised); margin-right: calc(-1 * var(--space-2)); border-radius: var(--radius-lg) 0 0 var(--radius-lg); }
 .nav:not(.has-pill) .nav__item.is-current::before,
 .nav:not(.has-pill) .nav__item.is-current::after,
 .nav__pill::before,
@@ -51,23 +51,23 @@
   will-change: translate; /* own layer, so the glide stays on the compositor while the page renders */
 }
 /* While the pill glides, every item sits above it so labels stay readable. */
-.nav.is-gliding .nav__item { position: relative; z-index: 1; }
+.nav.is-gliding .nav__item { position: relative; z-index: var(--z-raised); }
 .nav__label {
   margin: var(--space-5) 0 var(--space-1); padding: var(--space-1) var(--space-4);
-  font-size: var(--text-xs); line-height: 16px; color: var(--ink-muted); white-space: nowrap;
+  font-size: var(--text-xs); line-height: var(--leading-xs); color: var(--ink-muted); white-space: nowrap;
 }
 .nav__label:first-child { margin-top: 0; }
 .nav__label:not(:first-child) { position: relative; }
 .nav__label span { display: block; overflow: hidden; max-width: 12em; }
-.nav__sub { display: flex; flex-direction: column; gap: var(--space-0-5); }
-.sidebar__foot { margin-top: auto; padding-top: var(--space-4); display: flex; flex-direction: column; gap: var(--space-0-5); }
+.nav__sub { --gap: var(--space-0-5); } /* .l-stack */
+.sidebar__foot { margin-top: auto; padding-top: var(--space-4); --gap: var(--space-0-5); } /* .l-stack */
 .pick--profile { position: relative; margin-top: var(--space-1-5); padding-top: var(--space-2); }
-.pick--profile::before { content: ""; position: absolute; top: 0; left: 12px; right: 12px; height: 1px; background: var(--ink-a8); }
+.pick--profile::before { content: ""; position: absolute; top: 0; left: var(--space-3); right: var(--space-3); height: 1px; background: var(--ink-a8); }
 .profile { display: flex; align-items: center; gap: var(--space-2-5); width: 100%; padding: var(--space-1-5) var(--space-2); border: 0; border-radius: var(--radius-lg); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
-.profile:hover { background: var(--surface-250); }
+.profile:hover { background: color-mix(in srgb, var(--surface) 50%, transparent); }
 .profile__txt { min-width: 0; overflow: hidden; white-space: nowrap; }
-.profile__name { display: block; line-height: 18px; }
-.profile__sub { display: block; font-size: var(--text-xs); line-height: 16px; font-weight: var(--weight-light); color: var(--ink-650); }
+.profile__name { display: block; line-height: var(--leading-sm); }
+.profile__sub { display: block; font-size: var(--text-xs); line-height: var(--leading-xs); font-weight: var(--weight-light); color: var(--ink-650); }
 .app.is-collapsed .profile { padding: var(--space-1-5) var(--space-2); }
 .app.is-collapsed .profile__txt { display: none; }
 
@@ -77,10 +77,13 @@
 .app.is-collapsed .nav__label span { opacity: 0; }
 .app.is-collapsed .nav__label span { max-width: 0; }
 .app.is-collapsed .sidebar__head { padding: 0 0 0 22px; } /* ds-allow: centres the 20px logo mark in the collapsed rail */
-.app.is-collapsed .nav__item { padding: var(--space-2) 14px; } /* ds-allow: centres the 20px icon in the collapsed rail */
+.app.is-collapsed .nav__item { padding: var(--space-2) var(--space-3-5); } /* centres the 20px icon in the collapsed rail */
 .app.is-collapsed .nav__label:not(:first-child) { margin-top: var(--space-3); }
-.app.is-collapsed .nav__label:not(:first-child)::before { content: ""; position: absolute; top: calc(var(--space-3) / -2); left: 12px; right: 12px; height: 1px; background: var(--ink-a8); }
-.app.is-collapsed .sidebar__collapse { right: 18px; opacity: 0; pointer-events: none; }
+/* Collapsed rail: a divider takes the hidden label's place, centred between the two lists
+   (label centre shifted by half the margin difference: (margin-bottom - margin-top) / 2). */
+.nav__label:not(:first-child)::before { content: ""; position: absolute; top: calc(50% + (var(--space-1) - var(--space-3)) / 2); left: var(--space-3); right: var(--space-3); height: 1px; background: var(--ink-a8); opacity: 0; pointer-events: none; }
+.app.is-collapsed .nav__label:not(:first-child)::before { opacity: 1; }
+.app.is-collapsed .sidebar__collapse { right: 18px; opacity: 0; pointer-events: none; } /* ds-allow: centres the collapse button in the 64px rail; no 18px space token */
 .app.is-collapsed .sidebar__head:hover .sidebar__collapse,
 .app.is-collapsed .sidebar__collapse:focus-visible { opacity: 1; pointer-events: auto; }
 .app.is-collapsed .sidebar__head:hover .logo__mark,
@@ -101,6 +104,9 @@
 .app.is-ready.is-collapsed .logo__word { transition: width var(--dur-slow) var(--ease-out), opacity var(--dur-instant); }
 .app.is-ready.is-collapsed .nav__item span { transition: opacity var(--dur-instant); }
 .app.is-ready.is-collapsed .nav__label span { transition: opacity var(--dur-instant), max-width var(--dur-slow) var(--ease-out); }
+/* Divider: fades in only once the rail has finished collapsing; leaves at once when expanding. */
+.app.is-ready .nav__label::before { transition: opacity var(--dur-instant) var(--ease-standard); }
+.app.is-ready.is-collapsed .nav__label::before { transition: opacity var(--dur-fast) var(--ease-standard) var(--dur-slow); }
 
 .main { min-width: 0; display: flex; flex-direction: column; }
 
@@ -117,14 +123,14 @@
 .topbar__last { font-size: var(--text-xs); line-height: 16px; color: var(--ink-muted); white-space: nowrap; }
 
 /* Tabs (concept top-bar tabs: grey track, white selected) */
-.tabs { display: inline-flex; padding: var(--space-1); gap: 0; background: var(--surface-250); border-radius: var(--radius-lg); flex: none; }
+.tabs { display: inline-flex; padding: var(--space-0-5); gap: 0; background: var(--surface-150); border-radius: var(--radius-md); flex: none; }
 .tabs__tab {
-  padding: var(--space-1-5) var(--space-4); border-radius: var(--radius-md); white-space: nowrap;
-  color: var(--ink-650); line-height: 20px;
+  display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: var(--space-1-5) var(--space-4); border-radius: var(--radius-sm); white-space: nowrap;
+  color: var(--ink-650); line-height: var(--leading-sm);
   transition: background-color var(--dur-fast), color var(--dur-fast);
 }
 .tabs__tab:hover { color: var(--ink); background: var(--surface-200); }
-.tabs__tab[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-raised); }
+.tabs__tab[aria-selected="true"] { background: var(--surface); color: var(--ink); }
 
 /* Time clock control */
 .clockctl {
@@ -193,6 +199,16 @@
 .round-btn:active { transform: scale(.96); }
 .round-btn--go { background: var(--green); color: var(--surface); }
 .round-btn--go:hover { background: var(--green-hover); }
+/* .is-pulsing: a Green Tint halo breathes around a green .btn or .round-btn to invite the tap (Clock in only).
+   A box-shadow, so it follows the button's own shape (circle or pill) and sits behind its fill. */
+.is-pulsing { box-shadow: 0 0 0 6px var(--green-tint); }
+@media (prefers-reduced-motion: no-preference) {
+  .is-pulsing { animation: pulse-halo 1.6s ease-in-out infinite alternate; }
+}
+@keyframes pulse-halo {
+  from { box-shadow: 0 0 0 3px var(--green-tint); }
+  to { box-shadow: 0 0 0 9px var(--green-tint); }
+}
 .round-btn--stop { background: var(--red); color: var(--surface); }
 .round-btn--stop:hover { background: var(--red-hover); }
 .round-btn--ghost { color: var(--green); border: 1px solid var(--surface-250); }
@@ -263,10 +279,10 @@
   .topbar__last { display: none; }
 }
 
-.seg { display: inline-flex; padding: var(--space-1); background: var(--surface-250); border-radius: var(--radius-lg); }
-.seg__opt { padding: var(--space-1) var(--space-3-5); border-radius: var(--radius-md); color: var(--ink-650); line-height: 20px; transition: background-color var(--dur-fast), color var(--dur-fast); }
+.seg { display: inline-flex; padding: var(--space-0-5); background: var(--surface-150); border-radius: var(--radius-md); }
+.seg__opt { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: var(--space-1-5) var(--space-4); border-radius: var(--radius-sm); color: var(--ink-650); line-height: var(--leading-sm); transition: background-color var(--dur-fast), color var(--dur-fast); }
 .seg__opt:hover { color: var(--ink); background: var(--surface-200); }
-.seg__opt[aria-checked="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-raised); }
+.seg__opt[aria-checked="true"] { background: var(--surface); color: var(--ink); }
 .seg--full { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
 .seg--full .seg__opt { text-align: center; padding: var(--space-1-5) var(--space-2); }
 .seg[hidden] { display: none; }

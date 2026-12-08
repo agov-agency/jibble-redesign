@@ -932,7 +932,7 @@
     $("#clockCtl").dataset.clock = st;
     document.body.dataset.clock = st;
     const btn = $("#topClockBtn");
-    btn.className = `round-btn ${st === "in" ? "round-btn--stop" : "round-btn--go"}`;
+    btn.className = `round-btn ${st === "in" ? "round-btn--stop" : "round-btn--go is-pulsing"}`;
     btn.innerHTML = icon(st === "in" ? "stop" : "play");
     btn.setAttribute("aria-label", st === "in" ? "Clock out" : st === "break" ? "End break" : "Clock in");
     btn.title = btn.getAttribute("aria-label");

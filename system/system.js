@@ -95,6 +95,13 @@ const SPECS = {
     cell: (c, _r, ctx) => `<button class="round-btn ${c.cls} ${ctx.cls}" type="button" aria-label="${c.a}"${dis(ctx)}>${icon(c.i, ctx.size === "36" ? 16 : 20)}</button>`,
     note: "Icon only, always with <code>aria-label</code>. Disabled: filled variants take the Disabled fill and Ink subtle icon; outlined ones a Surface 200 border and hover-key icon.",
   },
+  "pulsing-button": {
+    title: "Pulsing button",
+    free: () => `<div class="ds-pulse-demo">
+      <button class="round-btn round-btn--go is-pulsing" type="button" aria-label="Clock in">${icon("play", 20)}</button>
+      <button class="btn btn--green btn--lg is-pulsing" type="button">${icon("play")} Clock in</button></div>`,
+    note: "<code>.is-pulsing</code> on a green <code>.round-btn--go</code> or <code>.btn--green</code>: a Green Tint halo breathes 3–9px around the button (1.6s, alternate) and follows its shape. Clock in only, one per view area. Still under reduced motion.",
+  },
   "icon-button": {
     title: "Icon button",
     states: ["Disabled"],
@@ -236,6 +243,44 @@ const SPECS = {
     free: () => `<div class="menu ds-static" role="listbox" aria-label="Period" style="width: 240px"><p class="menu__title">Period</p><button class="menu__opt" role="option">Daily Timesheets</button><button class="menu__opt" role="option" aria-selected="true">Weekly Timesheets ${icon("check")}</button><button class="menu__opt" role="option">Monthly Timesheets</button></div>`,
     note: "Opened by a filter button or dropdown field (<code>shared/dropdown.js</code>).",
   },
+  sidebar: {
+    title: "App sidebar",
+    bare: true,
+    note: "Live: click an item to move the current tab, use the collapse button to switch to the 64px rail. Gray rail (<code>--surface-200</code>) on the white page. <code>.nav</code>, <code>.nav__sub</code> and <code>.sidebar__foot</code> are <code>.l-stack</code> with <code>--gap: var(--space-0-5)</code>; items are at least 38px tall. <code>.nav__label</code> section titles are static; in the collapsed rail the label after the first becomes a divider centred between the lists, fading in once the collapse ends. Current item: a white tab (<code>.nav__pill</code>) that runs to the rail edge with inverted corners, filled icon (<code>#i-name-fill</code>) in <code>--ink</code>, no hover, default cursor. Others: <code>--ink-750</code>, hover 50% white inset by the item gap. The tab glides between items with <code>--ease-spring</code> over <code>--dur-glide</code>, a light vertical stretch, and the icon fill fading on the same curve (<code>shared/nav-pill.js</code>, <code>window.jbNavPill.mount(nav).select(item)</code>). On app pages it glides across page loads, and the collapsed state is shared across pages (<code>jb-sidebar-collapsed</code>).",
+    free: () => {
+      const item = (ic, label, cur) => `<a class="nav__item${cur ? " is-current" : ""}" href="#/components/sidebar"${cur ? ' aria-current="page"' : ""}><svg class="i" aria-hidden="true"><use href="#i-${ic}${cur ? "-fill" : ""}"/></svg><span>${label}</span></a>`;
+      return `<div class="ds-free"><div class="ds-sidebar-demo"><div class="app ds-sidebar-demo__app" data-sidebar-demo><aside class="sidebar" aria-label="Sidebar example">
+        <div class="sidebar__head"><a class="logo" href="#/components/sidebar" aria-label="Jibble home"><img class="logo__mark" src="../shared/assets/jibble-mark.svg" alt="" width="20" height="20"><img class="logo__word" src="../shared/assets/jibble-wordmark.svg" alt="Jibble" width="60.3054" height="18"></a>
+          <button class="icon-btn sidebar__collapse" type="button" data-sidebar-collapse aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar">${icon("collapse", 20)}</button></div>
+        <nav class="nav l-stack" aria-label="Example navigation" data-nav-demo>
+          <p class="nav__label"><span>Main</span></p>
+          ${item("dashboard", "Dashboard", true)}${item("clock", "Timesheets")}${item("pin", "Live locations")}${item("case", "Time off")}${item("report", "Reports")}
+          <p class="nav__label"><span>Settings</span></p>
+          <div class="nav__sub l-stack">${item("people", "People")}${item("calendar", "Work schedules")}${item("org", "Organization")}</div>
+        </nav>
+        <div class="sidebar__foot l-stack">${item("download", "Get the app")}</div>
+      </aside></div></div></div>`;
+    },
+    mount: (sec) => {
+      const app = sec.querySelector("[data-sidebar-demo]");
+      const nav = app && app.querySelector("[data-nav-demo]");
+      const pill = nav && window.jbNavPill ? window.jbNavPill.mount(nav) : null;
+      if (!pill) return;
+      app.addEventListener("click", (e) => {
+        const a = e.target.closest(".nav__item");
+        if (a) { e.preventDefault(); if (nav.contains(a)) pill.select(a); return; }
+        if (e.target.closest(".logo")) { e.preventDefault(); return; }
+        const cb = e.target.closest("[data-sidebar-collapse]");
+        if (!cb) return;
+        const c = !app.classList.contains("is-collapsed");
+        app.classList.toggle("is-collapsed", c);
+        cb.setAttribute("aria-expanded", String(!c));
+        cb.setAttribute("aria-label", c ? "Expand sidebar" : "Collapse sidebar"); cb.title = cb.getAttribute("aria-label");
+        $$(".nav__item", app).forEach((i) => { i.title = c ? i.textContent.trim() : ""; });
+      });
+      requestAnimationFrame(() => requestAnimationFrame(() => app.classList.add("is-ready")));
+    },
+  },
   "read-only-field": {
     title: "Read-only field",
     free: () => `<div class="pair" style="max-width: 420px"><div class="ro-field"><span class="ro-field__label">Balance</span>12 days</div><div class="ro-field"><span class="ro-field__label">Used</span>8 days</div></div>`,
@@ -303,12 +348,13 @@ const blk = (n, mod = "") => Array.from({ length: n }, () => `<div class="ds-blk
 /* ================= Pages ================= */
 const PAGES = [
   { id: "primitives", title: "Primitives", lead: "Basic controls, indicators and surfaces every screen is assembled from.", groups: [
-    { title: "Controls & forms", desc: "Actions, input controls and form composition.", items: ["button", "round-button", "icon-button", "checkbox", "input", "search", "filter-button", "segmented"] },
+    { title: "Controls & forms", desc: "Actions, input controls and form composition.", items: ["button", "round-button", "pulsing-button", "icon-button", "checkbox", "input", "search", "filter-button", "segmented"] },
     { title: "Navigation", items: ["tabs", "link-button", "pagination"] },
     { title: "Data display", items: ["avatar", "tag", "chip", "count-pill", "icons"] },
     { title: "Feedback", items: ["toast", "tooltip", "empty-state", "form-error"] },
   ] },
   { id: "components", title: "Components", lead: "Composed patterns built from primitives. The full set (date picker, clock panel, time entry row) moves here in step 3.", groups: [
+    { title: "Navigation", items: ["sidebar"] },
     { title: "Overlays", items: ["drawer", "menu"] },
     { title: "Forms", items: ["read-only-field"] },
   ] },
@@ -360,6 +406,7 @@ function renderSection(sec) {
   sec.querySelector(".ds-comp__body").innerHTML = body(spec, sec._ui);
   $$("input[data-ind]", sec).forEach((i) => (i.indeterminate = true));
   $$(".ds-demo", sec).forEach(replay);
+  if (spec.mount) spec.mount(sec);
 }
 
 function renderPage(id) {

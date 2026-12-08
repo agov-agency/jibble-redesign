@@ -17,6 +17,7 @@ const CLASSIC_SCRIPTS = [
   "shared/time-off-store.js",
   "shared/topbar.js",
   "shared/nav-pill.js",
+  "shared/spa-router.js",
   "dashboard/dashboard.js",
   "timeoff/timeoff.js",
   "timesheets/timesheets.js",

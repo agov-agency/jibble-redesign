@@ -29,6 +29,15 @@
       ],
       "port": 5187,
       "autoPort": false
+    },
+    {
+      "name": "dist",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/agovagency/Documents/jibble-redesign && PATH=\"$HOME/.local/node/bin:$PATH\" exec npx vite preview --port 5190 --strictPort"
+      ],
+      "port": 5190
     }
   ]
 }

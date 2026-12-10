@@ -79,9 +79,12 @@
   function action(act) {
     if (act === "break") { commit(act); return; }
     const prev = act === "resume" ? lastWork() : null;
+    /* Resume starts the timer at once, no side panel. */
+    if (act === "resume") { commit(act, { time: nowMin(), activity: prev?.act ?? "", project: prev?.project ?? "", location: prev?.location, note: "" }); return; }
     openPanel(act, nowMin(), prev?.act ?? "", prev?.project ?? "", last()?.end ?? last()?.start ?? 0);
   }
-  function commit(act, fields) {
+  function commit(act, fields) { (window.jbClockSwap || (fn => fn()))(() => commitNow(act, fields)); }
+  function commitNow(act, fields) {
     if (act === "hours") return; /* manual hours are stored on the timesheet; nothing to change on the clock */
     const l = last(), n = Math.max(fields?.time ?? nowMin(), l?.end ?? l?.start ?? 0);
     if (l && l.end == null) l.end = n;

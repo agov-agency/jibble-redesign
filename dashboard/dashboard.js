@@ -249,11 +249,11 @@
     const resume = lastResume();
     const btns = {
       out: `<button class="btn btn--outlined btn--lg resume" data-act="resume" title="${esc(resume.label)}" aria-label="${esc(resume.label)}">${resume.html}</button>
-            <button class="btn btn--green btn--lg is-pulsing" data-act="in">${icon("play", "i")} Clock in</button>`,
-      in: `<button class="btn btn--green btn--lg" data-act="switch">${icon("tag", "i")} Switch activity</button>
-           <button class="btn clock-break btn--lg" data-act="break">${icon("coffee", "i")} Start break</button>
+            <button class="btn btn--green btn--lg" data-act="in">${icon("play", "i")} Clock in</button>`,
+      in: `<button class="btn btn--green btn--lg" data-act="switch">${icon("switch-activity", "i")} Swap activity</button>
+           <button class="btn clock-break btn--lg" data-act="break">${icon("pause-fill", "i")} Start break</button>
            <button class="btn clock-stop btn--lg" data-act="out">${icon("stop", "i")} Clock out</button>`,
-      break: `<button class="btn clock-break btn--lg" data-act="endbreak">${icon("play", "i")} End break</button>
+      break: `<button class="btn btn--green btn--lg" data-act="endbreak">${icon("play", "i")} End break</button>
               <button class="btn clock-stop btn--lg" data-act="out">${icon("stop", "i")} Clock out</button>`,
     }[st];
     const key = st + "|" + resume.label;
@@ -287,7 +287,7 @@
     $("#clockTimer").setAttribute("aria-label", `${h} hours ${m} minutes tracked today`);
     const last = state.entries[state.entries.length - 1];
     let sub;
-    if (st === "out") sub = last ? `Tracked today · Last out ${ago(last.end)}` : "Nothing tracked yet today";
+    if (st === "out") sub = "Tracked today";
     else if (st === "in") sub = `Tracked today · In since ${fmtClock(last.start)}`;
     else sub = `Tracked today · Break ${fmtHText((nowMin() - last.start) / 60)}`;
     $("#clockSub").textContent = sub;
@@ -310,9 +310,13 @@
     /* Resume (as in Jibble's timer): clock back in with the activity and project of your last clock in. */
     const prev = act === "resume" ? lastWork() : null;
     const prevAct = prev?.act ?? "", prevProj = prev?.project ?? "";
+    /* Resume starts the timer at once, no side panel. */
+    if (act === "resume") { commitClock(act, { time: nowMin(), activity: prevAct, project: prevProj, location: prev?.location, note: "" }); return; }
     openClockPanel(act, nowMin(), prevAct, prevProj, last?.end ?? last?.start ?? 0);
   }
-  function commitClock(act, fields) {
+  /* Clock state changes fade out / fade in through the top bar's view transition (shared/topbar.js). */
+  function commitClock(act, fields) { (window.jbClockSwap || (fn => fn()))(() => commitClockNow(act, fields)); }
+  function commitClockNow(act, fields) {
     if (act === "hours") return; /* manual hours are stored on the timesheet; nothing to change on the clock */
     const last = state.entries.at(-1);
     const n = Math.max(fields?.time ?? nowMin(), last?.end ?? last?.start ?? 0);
@@ -331,7 +335,7 @@
       const { activity, project, entries } = state;
       sessionStorage.setItem("jb-dashboard-clock", JSON.stringify({ day: sessionDay, loadedAt, activity, project, entries }));
     } catch { /* The current page still tracks time without storage. */ }
-    renderAll();
+    renderAll(true); /* quiet: charts update in place without replaying their grow-in */
     announce({ in: "Clocked in", resume: "Activity resumed", switch: "Activity switched", break: "Break started", endbreak: "Break ended", out: "Clocked out" }[act]);
   }
   const live = el("div", "sr-only"); live.setAttribute("aria-live", "polite"); document.body.append(live);
@@ -340,7 +344,8 @@
   // ---------- Render: rail ----------
   function placeRailList() {
     const rail = $(".rail"), list = $("#memberList");
-    rail.style.setProperty("--rail-list-top", `${$(".rail__search").offsetTop + $(".rail__search").offsetHeight + 4}px`);
+    const above = $("#countTabs").hidden ? $(".rail__search") : $("#countTabs");
+    rail.style.setProperty("--rail-list-top", `${above.offsetTop + above.offsetHeight + 8}px`);
   }
   // Keep the sticky rail pinned: near the end of the page it shrinks instead of being pushed up.
   function fitRail() {
@@ -357,38 +362,75 @@
   let railRaf = 0;
   window.addEventListener("scroll", () => { cancelAnimationFrame(railRaf); railRaf = requestAnimationFrame(fitRail); }, { passive: true });
   window.addEventListener("resize", fitRail);
+  // Photo avatars for members who have one (illustrative); everyone else keeps initials.
+  const PHOTOS = { "Jane Long": "jane-long", "Hanna Ingveldardóttir": "hanna-ingveldardottir", "Dalma Zayas Orta": "dalma-zayas-orta", "Scott R. Maag": "scott-r-maag", "Devon Miles": "devon-miles", "Chikayo Kodama": "chikayo-kodama" };
   function renderRail(members) {
     const by = s => members.filter(m => m.status === s);
     $("#nIn").textContent = by("in").length;
     $("#nBreak").textContent = by("break").length;
     $("#nOut").textContent = by("out").length;
-    $("#railCount").textContent = `(${members.length} member${members.length === 1 ? "" : "s"})`;
-    document.querySelectorAll("#countTabs .counts__tab").forEach(t => {
+    document.querySelectorAll("#countTabs .seg__opt").forEach(t => {
       const on = t.dataset.status === state.railStatus;
-      t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1;
+      t.setAttribute("aria-checked", on); t.tabIndex = on ? 0 : -1;
     });
-    const q = state.search.trim().toLowerCase();
-    const list = by(state.railStatus).filter(m => !q || m.name.toLowerCase().includes(q))
-      .sort((a, b) => (a.id === "me" ? -1 : b.id === "me" ? 1 : (a.since ?? 9999) - (b.since ?? 9999)));
+    // Every member is rendered, grouped In → Break → Out; filterRail shows one status, or all matches while searching.
+    const order = { in: 0, break: 1, out: 2 };
+    const list = [...members].sort((a, b) => order[a.status] - order[b.status]
+      || (a.id === "me" ? -1 : b.id === "me" ? 1 : (a.since ?? 9999) - (b.since ?? 9999)));
     const ul = $("#memberList");
-    if (!list.length) {
-      const word = { in: "clocked in", break: "on a break", out: "clocked out" }[state.railStatus];
-      ul.innerHTML = q
-        ? `<li class="empty"><strong>No members match “${esc(state.search)}”</strong>Try another name, or check the other status tabs.</li>`
-        : `<li class="empty"><strong>No one is ${word}</strong>${members.length ? "Members appear here as their status changes." : "No members match the current filters."}</li>`;
-      return;
-    }
     ul.innerHTML = list.map(m => {
       const loc = LOCATIONS.find(l => l.id === m.loc).name;
       let when;
       if (m.status === "in") when = `In since ${fmtClock(m.since)}`;
       else if (m.status === "break") when = `Break since ${fmtClock(m.since)}`;
       else when = m.since != null ? `Out at ${fmtClock(m.end ?? m.since)}` : "Not in today";
-      return `<li class="member" data-status="${m.status}">
-        <span class="member__av avatar avatar--32${m.id === "me" ? " avatar--me" : ""}" aria-hidden="true">${esc(initials(m.name))}</span>
+      return `<li class="member" data-status="${m.status}" data-name="${esc(m.name.toLowerCase())}">
+        <span class="member__av avatar avatar--40${m.id === "me" ? " avatar--me" : ""}" aria-hidden="true">${PHOTOS[m.name] ? `<img src="../shared/assets/avatars/${PHOTOS[m.name]}.png" alt="" width="40" height="40">` : esc(initials(m.name))}</span>
         <span class="member__text"><span class="member__name">${esc(m.name)}${m.id === "me" ? '<span class="member__you">(you)</span>' : ""}</span>
-        <span class="member__meta">${when} · ${esc(loc)}</span></span></li>`;
-    }).join("");
+        <span class="member__meta text-body-2-slim">${when} · ${esc(loc)}</span></span></li>`;
+    }).join("") + `<li class="empty" data-empty hidden><strong></strong><span></span></li>`;
+    filterRail(false);
+  }
+  // Without a query the list shows the selected status tab. While searching, the tabs hide and the
+  // search covers every status. Like the filter menus (shared/menu-search.js), newly shown rows fade
+  // in; the list has a fixed height, so the rows that stay glide to their new place instead.
+  function filterRail(animate) {
+    const ul = $("#memberList"), tabs = $("#countTabs"), empty = ul.querySelector("[data-empty]");
+    const q = state.search.trim().toLowerCase(), searching = !!q;
+    const motion = animate && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const rows = [...ul.querySelectorAll(".member")];
+    const before = new Map(motion ? rows.filter(r => !r.classList.contains("is-filtered")).map(r => [r, r.offsetTop]) : []);
+
+    if (tabs.hidden !== searching) {
+      tabs.hidden = searching;
+      const rail = $(".rail");
+      if (motion) { rail.classList.add("is-gliding"); clearTimeout(rail._glide); rail._glide = setTimeout(() => rail.classList.remove("is-gliding"), 260); }
+      placeRailList();
+      if (motion && !searching) tabs.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: "ease-out" });
+    }
+    const appeared = [];
+    let shown = 0;
+    rows.forEach(r => {
+      const hit = searching ? r.dataset.name.includes(q) : r.dataset.status === state.railStatus;
+      if (hit && r.classList.contains("is-filtered")) appeared.push(r);
+      r.classList.toggle("is-filtered", !hit);
+      if (hit) shown++;
+    });
+    const word = { in: "clocked in", break: "on a break", out: "clocked out" }[state.railStatus];
+    empty.querySelector("strong").textContent = searching ? `No members match “${state.search.trim()}”`
+      : rows.length ? `No one is ${word}` : "No members";
+    empty.querySelector("span").textContent = searching ? "Try another name."
+      : rows.length ? "Members appear here as their status changes." : "No members match the current filters.";
+    const wasEmpty = empty.hidden === false;
+    empty.hidden = shown > 0;
+    if (!motion) return;
+    if (!wasEmpty && !empty.hidden) appeared.push(empty);
+    rows.forEach(r => {
+      if (r.classList.contains("is-filtered") || !before.has(r)) return;
+      const dy = before.get(r) - r.offsetTop;
+      if (Math.abs(dy) > 0.5) r.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 200, easing: "cubic-bezier(.2, 0, 0, 1)" });
+    });
+    appeared.forEach(el => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay: 40, easing: "ease-out", fill: "backwards" }));
   }
 
   // ---------- Chart data (drawn by widgets.jsx) ----------
@@ -605,7 +647,8 @@
   }
 
   // ---------- Configure widgets ----------
-  const WIDGET_NAMES = { hours: "Tracked hours", upcoming: "Upcoming holidays and time off", projects: "Top 10 projects", activities: "Top 10 activities", locations: "Locations" };
+  /* Only these can be switched off; Tracked hours and Upcoming time off & holidays always show. */
+  const WIDGET_NAMES = { locations: "Locations", projects: "Top 10 projects", activities: "Top 10 activities" };
   function buildConfigure() {
     const menu = $("#configureMenu"), btn = $("#configureBtn");
     menu.insertAdjacentHTML("beforeend", Object.entries(WIDGET_NAMES).map(([k, n]) =>
@@ -614,7 +657,7 @@
     menu.addEventListener("change", e => { state.widgets[e.target.value] = e.target.checked; store.set("widgets", state.widgets); applyWidgets(); });
   }
   function applyWidgets() {
-    document.querySelectorAll("[data-widget]").forEach(w => { w.hidden = !state.widgets[w.dataset.widget]; });
+    document.querySelectorAll("[data-widget]").forEach(w => { w.hidden = w.dataset.widget in WIDGET_NAMES && !state.widgets[w.dataset.widget]; });
   }
 
   // ---------- Render all ----------
@@ -657,14 +700,14 @@
     });
   });
   roving($("#periodSeg"), ".seg__opt", t => { state.period = t.dataset.period; setGroup($("#periodSeg"), ".seg__opt", "aria-checked", t); renderAll(); });
-  roving($("#countTabs"), ".counts__tab", t => { state.railStatus = t.dataset.status; renderRail(visibleMembers(true)); });
+  roving($("#countTabs"), ".seg__opt", t => { state.railStatus = t.dataset.status; renderRail(visibleMembers(true)); });
   setGroup($("#periodSeg"), ".seg__opt", "aria-checked", $('#periodSeg [data-period="week"]'));
 
   const searchInput = $("#memberSearch"), searchClear = $("#memberSearchClear");
   const setSearch = v => {
     searchInput.value = v; state.search = v;
     searchClear.hidden = !v;
-    renderRail(visibleMembers(true));
+    filterRail(true);
   };
   searchInput.addEventListener("input", e => setSearch(e.target.value));
   searchInput.addEventListener("keydown", e => { if (e.key === "Escape" && searchInput.value) { e.preventDefault(); setSearch(""); } });

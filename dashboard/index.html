@@ -35,25 +35,25 @@
 
     <nav class="nav l-stack" aria-label="Primary">
       <p class="nav__label"><span>Main</span></p>
-      <a class="nav__item is-current" href="./index.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-dashboard-fill"/></svg><span>Dashboard</span></a>
-      <a class="nav__item" href="../timesheets/index.html"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><span>Timesheets</span></a>
-      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg><span>Live locations</span></a>
-      <a class="nav__item" href="../timeoff/index.html"><svg class="i" aria-hidden="true"><use href="#i-case"/></svg><span>Time off</span></a>
-      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-report"/></svg><span>Reports</span></a>
+      <a class="nav__item is-current" href="./index.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-nav-dashboard-fill"/></svg><span>Dashboard</span></a>
+      <a class="nav__item" href="../timesheets/index.html"><svg class="i" aria-hidden="true"><use href="#i-nav-clock"/></svg><span>Timesheets</span></a>
+      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-live-location"/></svg><span>Live locations</span></a>
+      <a class="nav__item" href="../timeoff/index.html"><svg class="i" aria-hidden="true"><use href="#i-nav-timeoff"/></svg><span>Time off</span></a>
+      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-reports"/></svg><span>Reports</span></a>
       <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-invoice"/></svg><span>Invoices</span></a>
       <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg><span>Productivity</span></a>
       <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-spark"/></svg><span>Jibble AI</span></a>
 
       <p class="nav__label"><span>Settings</span></p>
       <div class="nav__sub l-stack">
-        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-people"/></svg><span>People</span></a>
-        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-timetrack"/></svg><span>Time tracking</span></a>
-        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg><span>Work schedules</span></a>
-        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-case"/></svg><span>Time off &amp; holidays</span></a>
-        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg><span>Locations</span></a>
-        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg><span>Activities &amp; Projects</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-people"/></svg><span>People</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-timetrack"/></svg><span>Time tracking</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-calendar"/></svg><span>Work schedules</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-timeoff"/></svg><span>Time off &amp; holidays</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-map"/></svg><span>Locations</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-activities"/></svg><span>Activities &amp; Projects</span></a>
         <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-org"/></svg><span>Organization</span></a>
-        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg><span>Integrations</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-integrations"/></svg><span>Integrations</span></a>
       </div>
     </nav>
 
@@ -66,7 +66,7 @@
     <!-- Top bar -->
     <header class="topbar">
       <h1 class="topbar__title">Dashboard</h1>
-      <div class="topbar__right" id="topbarRight"></div>
+      <div class="topbar__right" id="topbarRight" data-no-clock></div>
     </header>
 
     <main class="content l-stack" id="content">
@@ -90,7 +90,7 @@
       <div class="dash">
         <!-- Clock card -->
         <div class="clockwrap l-stack">
-          <section class="card clock" aria-labelledby="clockTitle" data-state="out">
+          <section class="card dark clock" aria-labelledby="clockTitle" data-state="out">
             <div class="clock__top">
               <div class="clock__left">
                 <h2 class="sr-only" id="clockTitle">Your time clock</h2>
@@ -102,10 +102,10 @@
             </div>
           </section>
         <div class="clockwrap__row">
-        <!-- Upcoming holidays and time off -->
+        <!-- Upcoming time off & holidays -->
         <section class="card widget upcoming" data-widget="upcoming" aria-labelledby="upTitle">
           <div class="widget__head">
-            <h2 class="title-1" id="upTitle" title="Upcoming holidays and time off">Upcoming holidays and time off</h2>
+            <h2 class="title-1" id="upTitle" title="Upcoming time off &amp; holidays">Upcoming time off &amp; holidays</h2>
             <div class="widget__tools">
               <a class="link-btn" href="#">Go to time off<svg class="i i-16" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
             </div>
@@ -138,12 +138,7 @@
         <aside class="card rail" aria-labelledby="railTitle">
           <div class="rail__head">
             <h2 class="title-1" id="railTitle">Who's in/out</h2>
-            <span class="muted" id="railCount">(13 members)</span>
-          </div>
-          <div class="counts" role="tablist" aria-label="Member status" id="countTabs">
-            <button role="tab" class="counts__tab" data-status="in" aria-selected="true"><span class="counts__n" id="nIn">0</span><span class="counts__l">In</span></button>
-            <button role="tab" class="counts__tab" data-status="break" aria-selected="false" tabindex="-1"><span class="counts__n" id="nBreak">0</span><span class="counts__l">Break</span></button>
-            <button role="tab" class="counts__tab" data-status="out" aria-selected="false" tabindex="-1"><span class="counts__n" id="nOut">0</span><span class="counts__l">Out</span></button>
+            <p class="rail__desc">Keep track of your team's progress</p>
           </div>
           <label class="field-search rail__search">
             <svg class="i i-16" aria-hidden="true"><use href="#i-search"/></svg>
@@ -151,7 +146,12 @@
             <input type="search" id="memberSearch" placeholder="Search members" autocomplete="off">
             <button type="button" class="field-search__clear" id="memberSearchClear" aria-label="Clear search" title="Clear search" hidden><svg class="i i-16" aria-hidden="true"><use href="#i-x-circle"/></svg></button>
           </label>
-          <ul class="members" id="memberList" role="tabpanel" tabindex="0" aria-label="Members"></ul>
+          <div class="seg seg--full rail__seg" role="radiogroup" aria-label="Member status" id="countTabs">
+            <button role="radio" class="seg__opt" data-status="in" aria-checked="true">In<span class="seg__count" data-tone="green" id="nIn">0</span></button>
+            <button role="radio" class="seg__opt" data-status="break" aria-checked="false" tabindex="-1">Break<span class="seg__count" data-tone="yellow" id="nBreak">0</span></button>
+            <button role="radio" class="seg__opt" data-status="out" aria-checked="false" tabindex="-1">Out<span class="seg__count" id="nOut">0</span></button>
+          </div>
+          <ul class="members" id="memberList" tabindex="0" aria-label="Members"></ul>
         </aside>
 
         <!-- Tracked hours -->
@@ -166,7 +166,10 @@
         <!-- Top 10 projects -->
         <section class="card widget projects" data-widget="projects" aria-labelledby="projTitle">
           <div class="widget__head">
-            <h2 class="title-1 widget__title" id="projTitle">Top 10 projects<svg class="i i-16" aria-hidden="true"><use href="#i-case"/></svg></h2>
+            <h2 class="title-1 widget__title" id="projTitle">Top 10 projects</h2>
+            <div class="widget__tools">
+              <a class="link-btn" href="#">Go to projects<svg class="i i-16" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+            </div>
           </div>
           <div id="projMount"></div>
         </section>
@@ -174,7 +177,10 @@
         <!-- Top 10 activities -->
         <section class="card widget activities" data-widget="activities" aria-labelledby="actTitle">
           <div class="widget__head">
-            <h2 class="title-1 widget__title" id="actTitle">Top 10 activities<svg class="i i-16" aria-hidden="true"><use href="#i-tag"/></svg></h2>
+            <h2 class="title-1 widget__title" id="actTitle">Top 10 activities</h2>
+            <div class="widget__tools">
+              <a class="link-btn" href="#">Go to activities<svg class="i i-16" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+            </div>
           </div>
           <div id="actMount"></div>
         </section>
@@ -182,11 +188,13 @@
       </div>
 
       <div class="configure">
-        <button class="btn btn--ink" id="configureBtn" aria-haspopup="true" aria-expanded="false" aria-controls="configureMenu">
-          <svg class="i i-16" aria-hidden="true"><use href="#i-widgets"/></svg> Configure widgets
-        </button>
-        <div class="menu menu--configure" id="configureMenu" hidden>
-          <p class="menu__title">Show on dashboard</p>
+        <div class="configure__anchor">
+          <button class="btn btn--ink" id="configureBtn" aria-haspopup="true" aria-expanded="false" aria-controls="configureMenu">
+            <svg class="i i-16" aria-hidden="true"><use href="#i-widgets"/></svg> Configure widgets
+          </button>
+          <div class="menu menu--configure is-up" id="configureMenu" hidden>
+            <p class="menu__title">Show on dashboard</p>
+          </div>
         </div>
       </div>
     </main>
@@ -195,6 +203,7 @@
 
 
 <script src="../shared/topbar.js"></script>
+<script src="../shared/menu-motion.js"></script>
 <script src="../shared/avatar-colors.js"></script>
 <script src="../shared/menu-search.js"></script>
 <script src="../shared/date-picker.js"></script>
@@ -202,6 +211,7 @@
 <script src="../shared/clock-panel.js"></script>
 <script src="dashboard.js"></script>
 <script src="../shared/nav-pill.js"></script>
+<script src="../shared/seg-pill.js"></script>
 <script type="module" src="./widgets.jsx"></script>
 <script type="module" src="./map.js"></script>
 <script src="../shared/account.js"></script>

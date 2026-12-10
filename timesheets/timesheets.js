@@ -975,7 +975,7 @@
     menu.addEventListener("click", e => { const o = e.target.closest("[data-id]"); if (!o) return; state[stateKey] = o.dataset.id; closeMenus(true); renderTopClock(); });
     listboxKeys(menu);
   }
-  const openClockPanel = createClockPanel(ACTIVITIES, PROJECTS, LOCATIONS, (action, fields) => {
+  const commitClockNow = (action, fields) => {
     if (action === "hours") {
       const list = entriesFor(ME, new Date(fields.date.getFullYear(), fields.date.getMonth(), fields.date.getDate()));
       list.push(Object.assign(ev("hours", null, null, null, "", "web"), { act: fields.activity || null, proj: fields.project || null, note: fields.note, loc: fields.location, dur: fields.duration, manual: true }));
@@ -985,16 +985,22 @@
     }
     const isOut = action === "out";
     if (!isOut) { state.activity = fields.activity; state.project = fields.project; }
-    const entry = ev(isOut ? "out" : "in", fields.time,
+    /* The panel's time is whole minutes; never land before the latest entry (e.g. a break started this minute), as Dashboard does. */
+    const t = Math.max(fields.time, compute(ME, TODAY).live.at(-1)?.t ?? 0);
+    const entry = ev(isOut ? "out" : "in", t,
       isOut ? null : state.activity, isOut ? null : state.project, fields.note, "web");
     entry.loc = fields.location;
     entriesFor(ME, TODAY).push(entry);
     toast(isOut ? "You clocked out." : action === "endbreak" ? "Break ended. You're clocked in." : "You clocked in.");
     rerender();
-  });
+  };
+  /* Clock state changes fade out / fade in through the top bar's view transition (shared/topbar.js). */
+  const commitClock = (action, fields) => (window.jbClockSwap || (fn => fn()))(() => commitClockNow(action, fields));
+  const openClockPanel = createClockPanel(ACTIVITIES, PROJECTS, LOCATIONS, commitClock);
   $("#topResumeBtn").addEventListener("click", () => {
+    /* Resume starts the timer at once, no side panel. */
     const prev = lastClockIn();
-    openClockPanel("resume", nowMin(), prev?.act ?? "", prev?.proj ?? "", compute(ME, TODAY).live.at(-1)?.t ?? 0);
+    commitClock("resume", { time: nowMin(), activity: prev?.act ?? "", project: prev?.proj ?? "", location: prev?.loc, note: "" });
   });
   $("#topClockBtn").addEventListener("click", () => {
     const { status, live } = compute(ME, TODAY);

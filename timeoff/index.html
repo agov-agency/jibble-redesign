@@ -34,25 +34,25 @@
 
     <nav class="nav l-stack" aria-label="Primary">
       <p class="nav__label"><span>Main</span></p>
-      <a class="nav__item" href="../dashboard/index.html"><svg class="i" aria-hidden="true"><use href="#i-dashboard"/></svg><span>Dashboard</span></a>
-      <a class="nav__item" href="../timesheets/index.html"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><span>Timesheets</span></a>
-      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg><span>Live locations</span></a>
-      <a class="nav__item is-current" href="#/calendar" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-case-fill"/></svg><span>Time off</span></a>
-      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-report"/></svg><span>Reports</span></a>
+      <a class="nav__item" href="../dashboard/index.html"><svg class="i" aria-hidden="true"><use href="#i-nav-dashboard"/></svg><span>Dashboard</span></a>
+      <a class="nav__item" href="../timesheets/index.html"><svg class="i" aria-hidden="true"><use href="#i-nav-clock"/></svg><span>Timesheets</span></a>
+      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-live-location"/></svg><span>Live locations</span></a>
+      <a class="nav__item is-current" href="#/calendar" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-nav-timeoff-fill"/></svg><span>Time off</span></a>
+      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-reports"/></svg><span>Reports</span></a>
       <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-invoice"/></svg><span>Invoices</span></a>
       <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg><span>Productivity</span></a>
       <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-spark"/></svg><span>Jibble AI</span></a>
 
       <p class="nav__label"><span>Settings</span></p>
       <div class="nav__sub l-stack">
-        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-people"/></svg><span>People</span></a>
-        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-timetrack"/></svg><span>Time tracking</span></a>
-        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg><span>Work schedules</span></a>
-        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-case"/></svg><span>Time off &amp; holidays</span></a>
-        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg><span>Locations</span></a>
-        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg><span>Activities &amp; Projects</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-people"/></svg><span>People</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-timetrack"/></svg><span>Time tracking</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-calendar"/></svg><span>Work schedules</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-timeoff"/></svg><span>Time off &amp; holidays</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-map"/></svg><span>Locations</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-activities"/></svg><span>Activities &amp; Projects</span></a>
         <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-org"/></svg><span>Organization</span></a>
-        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg><span>Integrations</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-integrations"/></svg><span>Integrations</span></a>
       </div>
     </nav>
 
@@ -273,6 +273,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="../shared/topbar.js"></script>
+<script src="../shared/menu-motion.js"></script>
 <script src="../shared/avatar-colors.js"></script>
 <script src="../shared/menu-search.js"></script>
 <script src="../shared/date-picker.js"></script>
@@ -282,6 +283,7 @@
 <script src="../shared/time-off-store.js"></script>
 <script src="timeoff.js"></script>
 <script src="../shared/nav-pill.js"></script>
+<script src="../shared/seg-pill.js"></script>
 <script src="../shared/account.js"></script>
 </body>
 </html>

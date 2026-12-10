@@ -11,7 +11,6 @@ import { BarStack, BarRounded } from "@visx/shape";
 import { GridRows } from "@visx/grid";
 import { AxisLeft, AxisBottom } from "@visx/axis";
 import { useTooltip } from "@visx/tooltip";
-import { getStringWidth } from "@visx/text";
 
 // ---------- Formatting ----------
 const fmtH = hours => {
@@ -159,53 +158,86 @@ function HoursWidget({ data, period, version }) {
 }
 
 // ---------- Top 10 breakdown ----------
+// Each row: name inside the bar, percentage to the right of it, duration (small, muted) below it.
 const BAR_H = 28;
-const ROW_H = BAR_H + 6 + 12 + 14; // bar, gap, hours line, row gap
-const PAD = 14;
-const PCT_ROOM = 78;
-// Used only to measure label width; read from the same token the label is drawn with (.bar__label).
-const labelFont = () => { const cs = getComputedStyle(document.documentElement); return { fontSize: cs.getPropertyValue("--text-sm").trim(), fontFamily: getComputedStyle(document.body).fontFamily }; };
+const HRS_GAP = 6;
+const HRS_H = 12;
+const ROW_GAP = 12;  // from the duration line to the next bar
+const ROW_H = BAR_H + HRS_GAP + HRS_H + ROW_GAP;
+const PAD = 12;       // name inset inside the bar
+const PCT_ROOM = 64;  // column for the percentage ("100.0%")
+// Optical centring: on the alphabetic baseline, half the cap/digit height (~0.73em in the UI font) centres the text in the bar.
+const TEXT_DY = "0.365em";
+// Measures the name exactly as drawn: a hidden SVG <text class="bar__label"> picks up the same font and weight.
+let labelProbe;
+const labelWidth = str => {
+  if (!labelProbe) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("aria-hidden", "true");
+    svg.style.cssText = "position:absolute;width:0;height:0;overflow:hidden;visibility:hidden";
+    labelProbe = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    labelProbe.setAttribute("class", "bar__label");
+    svg.appendChild(labelProbe);
+    document.body.appendChild(svg);
+  }
+  labelProbe.textContent = str;
+  return labelProbe.getComputedTextLength();
+};
+// The longest prefix of the name that fits `max` px with an ellipsis; "" when not even one letter fits.
+const truncate = (str, max) => {
+  if (labelWidth(str) <= max) return str;
+  let lo = 0, hi = str.length - 1;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (labelWidth(str.slice(0, mid).trimEnd() + "…") <= max) lo = mid; else hi = mid - 1;
+  }
+  return lo ? str.slice(0, lo).trimEnd() + "…" : "";
+};
 
-function BreakdownBars({ width, rows, total, version }) {
-  const font = labelFont();
-  const x = scaleLinear({ domain: [0, rows[0].hrs], range: [0, width] });
+// Top 10 projects: every bar in Ink. Activities keep their own colours.
+const MONO_FILL = "var(--ink)";
+
+function BreakdownBars({ width, rows, total, version, mono }) {
+  const { tooltipOpen, tooltipData, tooltipLeft, tooltipTop, showTooltip, hideTooltip } = useTooltip();
+  const barMax = width - PCT_ROOM;
+  const x = scaleLinear({ domain: [0, rows[0].hrs], range: [0, barMax] });
   const y = scaleBand({ domain: rows.map(r => r.id), range: [0, rows.length * ROW_H] });
-  const maxLabel = width - PCT_ROOM - PAD;
   return (
-    <svg width={width} height={rows.length * ROW_H - 14} className="bars__svg" role="list">
-      <defs><clipPath id={`lbl-${version}-${width}`}><rect x={PAD} width={maxLabel} height={BAR_H} /></clipPath></defs>
+    <svg width={width} height={rows.length * ROW_H - ROW_GAP} className="bars__svg" role="list">
       {rows.map((r, i) => {
         const pct = (r.hrs / total) * 100;
-        const labelW = Math.min(getStringWidth(r.name, font) ?? 0, maxLabel);
-        // Every fill is at least as wide as its label, so the name always sits inside its colour.
-        const fillW = Math.min(width, Math.max(x(r.hrs), labelW + 28));
-        const clipId = `fill-${version}-${width}-${r.id}`;
+        const pctText = `${pct.toFixed(1)}%`;
+        const hrsText = fmtHText(r.hrs);
+        // Bars keep their true length (a pill at the least); a name wider than its bar is truncated with an ellipsis
+        // and shown in full in a tooltip on hover.
+        const fillW = Math.max(x(r.hrs), BAR_H);
+        const label = truncate(r.name, fillW - PAD * 2);
+        const cut = label !== r.name;
+        const reveal = e => { const b = e.currentTarget.getBoundingClientRect(); showTooltip({ tooltipData: r.name, tooltipLeft: b.left + fillW / 2, tooltipTop: b.top }); };
         return (
-          <Group key={r.id} top={y(r.id)} role="listitem" aria-label={`${r.name}: ${pct.toFixed(1)}%, ${fmtHText(r.hrs)}`}>
-            <BarRounded all radius={BAR_H / 2} x={0} y={0} width={width} height={BAR_H} className="bar__track" />
-            <BarRounded key={version} all radius={BAR_H / 2} x={0} y={0} width={fillW} height={BAR_H} fill={r.color}
-              className="bar__fill" style={{ animationDelay: `${i * 30}ms` }} />
-            <text x={PAD} y={BAR_H / 2} className="bar__label" clipPath={`url(#lbl-${version}-${width})`}>{r.name}</text>
-            {/* Ink on the track; a white copy clipped to the fill keeps it legible where the two overlap. */}
-            <text x={width - PAD} y={BAR_H / 2} className="bar__pct" textAnchor="end">{pct.toFixed(1)}%</text>
-            <clipPath id={clipId}><rect width={fillW} height={BAR_H} /></clipPath>
-            <text x={width - PAD} y={BAR_H / 2} className="bar__pct is-on-fill" textAnchor="end" clipPath={`url(#${clipId})`} aria-hidden="true">{pct.toFixed(1)}%</text>
-            <text x={PAD} y={BAR_H + 6 + 6} className="bar__hrs">{fmtHText(r.hrs)}</text>
+          <Group key={r.id} top={y(r.id)} role="listitem" aria-label={`${r.name}: ${pctText}, ${hrsText}`}
+            onMouseEnter={cut ? reveal : undefined} onMouseLeave={cut ? hideTooltip : undefined}>
+            <BarRounded key={version} all radius={BAR_H / 2} x={0} y={0} width={fillW} height={BAR_H} fill={mono ? MONO_FILL : r.color}
+              className={mono ? "bar__fill bar__fill--mono" : "bar__fill"} style={{ animationDelay: `${i * 30}ms` }} />
+            {label && <text x={PAD} y={BAR_H / 2} dy={TEXT_DY} className="bar__label" aria-hidden="true">{label}</text>}
+            <text x={width} y={BAR_H / 2} dy={TEXT_DY} className="bar__pct" textAnchor="end" aria-hidden="true">{pctText}</text>
+            <text x={PAD} y={BAR_H + HRS_GAP + HRS_H / 2} className="bar__hrs" aria-hidden="true">{hrsText}</text>
           </Group>
         );
       })}
+      {tooltipOpen && tooltipData && createPortal(<ChartTip x={tooltipLeft} y={tooltipTop}>{tooltipData}</ChartTip>, document.body)}
     </svg>
   );
 }
 
-function BreakdownWidget({ data, version }) {
+function BreakdownWidget({ data, version, mono }) {
   const { parentRef, width } = useParentSize({ debounceTime: 0 });
   return (
     <>
       <div ref={parentRef}>
         {!data.rows.length
           ? <p className="empty"><strong>No tracked time in this period</strong>Hours appear here once members clock in.</p>
-          : width > 0 && <BreakdownBars width={width} {...data} version={version} />}
+          : width > 0 && <BreakdownBars width={width} {...data} version={version} mono={mono} />}
       </div>
     </>
   );
@@ -223,13 +255,20 @@ function Widgets() {
   return (
     <>
       {createPortal(<HoursWidget data={snap.hours} period={snap.period} version={snap.version} />, slots.hours)}
-      {createPortal(<BreakdownWidget data={snap.projects} version={snap.version} />, slots.projects)}
+      {createPortal(<BreakdownWidget data={snap.projects} version={snap.version} mono />, slots.projects)}
       {createPortal(<BreakdownWidget data={snap.activities} version={snap.version} />, slots.activities)}
     </>
   );
 }
 
+// This module can run more than once per document (Vite HMR re-executes it; SPA navigation reloads it
+// with a fresh URL). Unmount the previous root first, or both would portal a chart into the same slot.
+window.__jbWidgetsRoot?.unmount();
+window.__jbWidgetsHost?.remove();
 const host = document.createElement("div");
 host.hidden = true;
 document.body.append(host);
-createRoot(host).render(<Widgets />);
+const root = createRoot(host);
+window.__jbWidgetsRoot = root;
+window.__jbWidgetsHost = host;
+root.render(<Widgets />);

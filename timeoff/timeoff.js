@@ -631,76 +631,7 @@
   cb.addEventListener("click", () => setCollapsed(!app.classList.contains("is-collapsed")));
   requestAnimationFrame(() => requestAnimationFrame(() => $("#app").classList.add("is-ready")));
 
-  // ---------- Shell: top-bar clock (same controls as the other pages, kept simple here) ----------
-  const ACTIVITIES = [
-    { id: "dev", name: "Development", color: "var(--ap-violet)" }, { id: "des", name: "Design", color: "var(--ap-green)" },
-    { id: "res", name: "Research", color: "var(--ap-pink)" }, { id: "test", name: "Testing", color: "var(--ap-turquoise)" },
-    { id: "meet", name: "Meetings", color: "var(--ap-red)" }, { id: "mgmt", name: "Management", color: "var(--ap-blue)" },
-    { id: "sup", name: "Support", color: "var(--ap-orange)" }, { id: "mkt", name: "Marketing", color: "var(--ap-purple)" },
-  ];
-  const PROJECTS = [
-    { id: "web", name: "Website refresh", color: "var(--ap-violet)" }, { id: "app", name: "Mobile app", color: "var(--ap-green)" },
-    { id: "onb", name: "Client onboarding", color: "var(--ap-pink)" }, { id: "desk", name: "Support desk", color: "var(--ap-turquoise)" },
-    { id: "none", name: "No project", color: "var(--ap-none)" },
-  ];
-  const LOCATIONS = [{ id: "main", name: "NY Main Office" }, { id: "east", name: "NY East Office" }, { id: "post", name: "NY Post" }, { id: "remote", name: "Remote" }];
-  const clock = { st: "out", activity: "meet", project: "app", since: null, lastOut: Date.now() - 4 * 60000, worked: 0 };
-  const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; };
-  const fmtClock = ms => new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase();
-  const ago = ms => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} ${m === 1 ? "minute" : "minutes"} ago` : `${Math.floor(m / 60)} h ago`; };
-  const openClockPanel = createClockPanel([{ id: "none", name: "No activity" }, ...ACTIVITIES], PROJECTS, LOCATIONS, (act, f) => {
-    if (act === "hours") { toast("Hour entry added."); return; }
-    if (act === "out") { if (clock.st === "in") clock.worked += Date.now() - clock.since; clock.st = "out"; clock.lastOut = Date.now(); }
-    else {
-      if (clock.st === "in") clock.worked += Date.now() - clock.since;
-      clock.st = "in"; clock.since = Date.now(); clock.activity = f.activity || clock.activity; clock.project = f.project || clock.project;
-    }
-    renderClock();
-    toast(act === "out" ? "Clocked out." : act === "switch" ? "Switched activity." : "Clocked in.");
-  });
-  function renderClock() {
-    const st = clock.st, top = $("#topClockBtn");
-    top.className = "round-btn " + (st === "in" ? "round-btn--stop" : "round-btn--go");
-    top.setAttribute("aria-label", st === "in" ? "Clock out" : st === "break" ? "End break" : "Clock in");
-    top.title = top.getAttribute("aria-label");
-    top.innerHTML = icon(st === "in" ? "stop" : "play");
-    $("#clockRun").hidden = st === "out";
-    const rb = $("#runBreak");
-    rb.innerHTML = icon(st === "break" ? "play" : "coffee");
-    rb.className = "round-btn " + (st === "break" ? "round-btn--go" : "round-btn--break");
-    rb.setAttribute("aria-label", st === "break" ? "End break" : "Start break"); rb.title = rb.getAttribute("aria-label");
-    { const A = ACTIVITIES.find(a => a.id === clock.activity); $("#activityLabel").textContent = A?.name ?? "No activity"; $("#activityBtn").style.setProperty("--chip", A?.color ?? "var(--ap-none)"); }
-    $("#projectLabel").textContent = PROJECTS.find(p => p.id === clock.project)?.name ?? "No project";
-    tickClock();
-  }
-  function tickClock() {
-    const ms = clock.worked + (clock.st === "in" ? Date.now() - clock.since : 0), s = Math.floor(ms / 1000);
-    $("#runTime").textContent = `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-    $("#topLast").textContent = clock.st === "out" ? `Last out ${ago(clock.lastOut)}` : clock.st === "in" ? `In since ${fmtClock(clock.since)}` : `On break since ${fmtClock(clock.since)}`;
-    $("#clockCtl").title = $("#topLast").textContent;
-  }
-  $("#topClockBtn").addEventListener("click", () => {
-    if (clock.st === "break") { clock.st = "in"; clock.since = Date.now(); renderClock(); return; }
-    openClockPanel(clock.st === "in" ? "out" : "in", nowMin(), clock.activity, clock.project, 0);
-  });
-  $("#runStop").addEventListener("click", () => openClockPanel("out", nowMin(), clock.activity, clock.project, 0));
-  $("#runSwitch").addEventListener("click", () => openClockPanel("switch", nowMin(), clock.activity, clock.project, 0));
-  $("#runBreak").addEventListener("click", () => {
-    if (clock.st === "in") { clock.worked += Date.now() - clock.since; clock.st = "break"; }
-    else { clock.st = "in"; }
-    clock.since = Date.now(); renderClock();
-  });
-  [["#activityBtn", "#activityMenu", ACTIVITIES, "activity"], ["#projectBtn", "#projectMenu", PROJECTS, "project"]].forEach(([b, mSel, list, k]) => {
-    const btn = $(b), menu = $(mSel);
-    btn.addEventListener("click", () => {
-      if (clock.st !== "out") { openClockPanel("switch", nowMin(), clock.activity, clock.project, 0); return; }
-      menu.innerHTML = list.map(o => `<button class="menu__opt" role="option" data-id="${o.id}" aria-selected="${clock[k] === o.id}"><span class="dot" style="--c:${o.color}"></span>${esc(o.name)}${icon("check", "i i-16 tick")}</button>`).join("");
-      toggleMenu(btn, menu);
-    });
-    menu.addEventListener("click", e => { const o = e.target.closest("[data-id]"); if (!o) return; clock[k] = o.dataset.id; closeMenus(true); renderClock(); });
-  });
-  setInterval(tickClock, 1000);
-  renderClock();
+  // Top-bar clock: shared/top-clock.js (same session as Dashboard and Timesheets).
 
   route();
 })();

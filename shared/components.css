@@ -2,7 +2,7 @@
    drawers and form fields. Moved out of timesheets.css so Timesheets and Time off stay identical. */
 .topbar__left { display: flex; align-items: center; min-width: 0; }
 .tabs a.tabs__tab { color: var(--ink-650); text-decoration: none; }
-.round-btn--outline { border: 1px solid var(--surface-250); background: var(--surface); color: var(--ink-750); text-decoration: none; }
+.round-btn--outline { border: 1px solid var(--border); background: var(--surface); color: var(--ink-750); text-decoration: none; }
 .round-btn--outline:hover { border-color: var(--hover-support); color: var(--ink); }
 .round-btn--36 { width: 36px; height: 36px; }
 .btn--36 { height: 36px; padding: 0 var(--space-4); }
@@ -35,7 +35,7 @@
 
 .field-search {
   display: flex; align-items: center; gap: var(--space-2); flex: 0 1 274px; min-width: 200px;
-  height: 36px; padding: var(--space-2) var(--space-3); border: 1px solid var(--surface-250); border-radius: var(--radius);
+  height: 36px; padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius);
   background: var(--surface); color: var(--ink); cursor: text; transition: border-color var(--dur-fast);
 }
 .field-search:hover { border-color: var(--hover-support); }
@@ -46,14 +46,14 @@
 .field-search input { caret-color: var(--primary); font-weight: var(--weight-light); }
 .field-search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; } /* .field-search__clear replaces it */
 
-.grid-empty { margin: 0; padding: var(--space-14) var(--space-4); text-align: center; color: var(--ink-muted); border-bottom: 1px solid var(--surface-250); }
+.grid-empty { margin: 0; padding: var(--space-14) var(--space-4); text-align: center; color: var(--ink-muted); border-bottom: 1px solid var(--border); }
 .grid-empty strong { display: block; margin-bottom: var(--space-1); font-weight: var(--weight-regular); color: var(--ink); }
 /* ---------- Pagination ---------- */
 .pager { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; padding-top: var(--space-4); }
 .pager[hidden] { display: none; }
 .pager__pages { display: flex; align-items: center; gap: var(--space-2); }
 .pager__pages[hidden] { display: none; }
-.pg { width: 36px; height: 36px; border-radius: var(--radius-round); border: 1px solid var(--surface-250); background: var(--surface); display: inline-grid; place-items: center; color: var(--ink-750); font-variant-numeric: tabular-nums; transition: border-color var(--dur-fast); }
+.pg { width: 36px; height: 36px; border-radius: var(--radius-round); border: 1px solid var(--border); background: var(--surface); display: inline-grid; place-items: center; color: var(--ink-750); font-variant-numeric: tabular-nums; transition: border-color var(--dur-fast); }
 .pg:hover:not(:disabled) { border-color: var(--hover-support); }
 .pg[aria-current="page"] { color: var(--primary-text); border-color: var(--primary-350); background: var(--primary-25); }
 .pg:disabled { color: var(--hover-key); cursor: default; }
@@ -73,8 +73,8 @@
 .scrim[hidden] { display: none; }
 .drawer {
   position: fixed; top: 12px; right: 12px; bottom: 12px; z-index: var(--z-drawer); width: min(480px, calc(100vw - 24px));
-  display: flex; flex-direction: column; color: var(--ink); background: var(--surface-150);
-  border: 1px solid var(--surface-250); border-radius: var(--radius-card); overflow: hidden;
+  display: flex; flex-direction: column; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius-card); overflow: hidden;
   box-shadow: var(--shadow-panel);
 }
 .drawer[hidden] { display: none; }
@@ -87,12 +87,12 @@
 @keyframes fade-out { to { opacity: 0; } }
 .drawer__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); min-height: 80px; padding: var(--space-6) var(--space-6) var(--space-2); }
 .drawer__title { margin: 0; font-size: var(--text-lg); line-height: 32px; font-weight: var(--weight-regular); }
-.drawer__close { flex: none; width: 32px; height: 32px; border: 1px solid var(--surface-250); background: var(--surface); color: var(--ink); }
+.drawer__close { flex: none; width: 32px; height: 32px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
 .drawer__close:hover { border-color: var(--hover-support); background: var(--surface-100); }
 .drawer__close:active { border-color: var(--pressed-support); background: var(--surface-150); }
 .drawer__close .i { width: 16px; height: 16px; }
 .drawer__body { flex: 1; overflow-y: auto; padding: var(--space-2) var(--space-5) var(--space-5); display: flex; flex-direction: column; gap: var(--space-4); }
-.drawer__foot { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-4) var(--space-5); border-top: 1px solid var(--surface-250); }
+.drawer__foot { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-4) var(--space-5); border-top: 1px solid var(--border); }
 
 .fs { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2-5); }
 .fs__legend { padding: 0; margin-bottom: var(--space-2-5); font-size: var(--text-sm); line-height: 20px; }
@@ -102,7 +102,7 @@
 .format input { position: absolute; opacity: 0; pointer-events: none; }
 .format__card {
   position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-1-5); padding: var(--space-4) var(--space-2) var(--space-3);
-  border: 1px solid var(--surface-250); border-radius: var(--radius-lg); cursor: pointer; transition: border-color var(--dur-fast), background-color var(--dur-fast);
+  border: 1px solid var(--border); border-radius: var(--radius-lg); cursor: pointer; transition: border-color var(--dur-fast), background-color var(--dur-fast);
 }
 .format__card:hover { border-color: var(--hover-support); }
 .format__file { display: grid; place-items: center; width: 40px; height: 48px; border: 1.5px solid var(--border-450); border-radius: var(--radius) var(--radius-card) var(--radius) var(--radius); font-size: var(--text-xs); letter-spacing: .02em; color: var(--ink-650); }
@@ -124,7 +124,7 @@
 .field__label { display: flex; justify-content: space-between; font-size: var(--text-xs); line-height: 12px; color: var(--ink); }
 .field__aside { color: var(--ink-muted); font-weight: var(--weight-light); }
 .field input, .field select, .field textarea {
-  width: 100%; min-width: 0; height: 36px; padding: var(--space-2); border: 1px solid var(--surface-250); border-radius: var(--radius);
+  width: 100%; min-width: 0; height: 36px; padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius);
   background: var(--surface); color: var(--ink); font-size: var(--text-sm); font-weight: var(--weight-light); line-height: 18px; caret-color: var(--primary); font-variant-numeric: tabular-nums; transition: border-color var(--dur-fast);
 }
 .field select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23070717' stroke-width='1.5'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; background-size: 16px; padding-right: var(--space-8); }

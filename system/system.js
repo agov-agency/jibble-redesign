@@ -246,7 +246,7 @@ const SPECS = {
   sidebar: {
     title: "App sidebar",
     bare: true,
-    note: "Live: click an item to move the current tab, use the collapse button to switch to the 64px rail. Gray rail (<code>--surface-200</code>) on the white page. <code>.nav</code>, <code>.nav__sub</code> and <code>.sidebar__foot</code> are <code>.l-stack</code> with <code>--gap: var(--space-0-5)</code>; items are at least 38px tall. <code>.nav__label</code> section titles are static; in the collapsed rail the label after the first becomes a divider centred between the lists, fading in once the collapse ends. Current item: a white tab (<code>.nav__pill</code>) that runs to the rail edge with inverted corners, filled icon (<code>#i-name-fill</code>) in <code>--ink</code>, no hover, default cursor. Others: <code>--ink-750</code>, hover 50% white inset by the item gap. The tab glides between items with <code>--ease-spring</code> over <code>--dur-glide</code>, a light vertical stretch, and the icon fill fading on the same curve (<code>shared/nav-pill.js</code>, <code>window.jbNavPill.mount(nav).select(item)</code>). On app pages it glides across page loads, and the collapsed state is shared across pages (<code>jb-sidebar-collapsed</code>).",
+    note: "Live: click an item to move the current tab, use the collapse button to switch to the 64px rail. Gray rail (<code>--surface-200</code>) on the white page. <code>.nav</code>, <code>.nav__sub</code> and <code>.sidebar__foot</code> are <code>.l-stack</code> with <code>--gap: var(--space-0-5)</code>; items are at least 38px tall. <code>.nav__label</code> section titles are static; in the collapsed rail the label after the first becomes a divider centred between the lists, fading in once the collapse ends. Current item: a white tab (<code>.nav__pill</code>) that runs to the rail edge with inverted corners, filled icon (<code>#i-name-fill</code>) in <code>--ink</code>, no hover, default cursor. Others: <code>--ink-750</code>, hover 50% white inset by the item gap. The tab glides between items with <code>--ease-spring</code> over <code>--dur-page</code>, a light vertical stretch, and the icon fill fading on the same curve (<code>shared/nav-pill.js</code>, <code>window.jbNavPill.mount(nav).select(item)</code>). On app pages it glides across page loads, and the collapsed state is shared across pages (<code>jb-sidebar-collapsed</code>).",
     free: () => {
       const item = (ic, label, cur) => `<a class="nav__item${cur ? " is-current" : ""}" href="#/components/sidebar"${cur ? ' aria-current="page"' : ""}><svg class="i" aria-hidden="true"><use href="#i-${ic}${cur ? "-fill" : ""}"/></svg><span>${label}</span></a>`;
       return `<div class="ds-free"><div class="ds-sidebar-demo"><div class="app ds-sidebar-demo__app" data-sidebar-demo><aside class="sidebar" aria-label="Sidebar example">
@@ -254,9 +254,9 @@ const SPECS = {
           <button class="icon-btn sidebar__collapse" type="button" data-sidebar-collapse aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar">${icon("collapse", 20)}</button></div>
         <nav class="nav l-stack" aria-label="Example navigation" data-nav-demo>
           <p class="nav__label"><span>Main</span></p>
-          ${item("dashboard", "Dashboard", true)}${item("clock", "Timesheets")}${item("pin", "Live locations")}${item("case", "Time off")}${item("report", "Reports")}
+          ${item("nav-dashboard", "Dashboard", true)}${item("nav-clock", "Timesheets")}${item("nav-live-location", "Live locations")}${item("nav-timeoff", "Time off")}${item("nav-reports", "Reports")}
           <p class="nav__label"><span>Settings</span></p>
-          <div class="nav__sub l-stack">${item("people", "People")}${item("calendar", "Work schedules")}${item("org", "Organization")}</div>
+          <div class="nav__sub l-stack">${item("nav-people", "People")}${item("nav-calendar", "Work schedules")}${item("org", "Organization")}</div>
         </nav>
         <div class="sidebar__foot l-stack">${item("download", "Get the app")}</div>
       </aside></div></div></div>`;

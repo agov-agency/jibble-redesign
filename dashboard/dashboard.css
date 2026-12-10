@@ -18,7 +18,7 @@
 /* ---------- Dashboard grid ---------- */
 .dash {
   display: grid; gap: var(--space-4);
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 320px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 360px;
   grid-template-areas:
     "clock    clock      rail"
     "hours    hours      rail"
@@ -35,6 +35,7 @@
 .hours { grid-area: hours; align-self: stretch; container: hours / inline-size; }
 .clockwrap__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: stretch; }
 .clockwrap__row > .widget { min-width: 0; }
+.clockwrap__row:has(> .locations[hidden]) { grid-template-columns: minmax(0, 1fr); } /* Locations switched off: Upcoming takes the full row */
 .upcoming { align-self: stretch; }
 .projects { grid-area: projects; align-self: stretch; }
 .activities { grid-area: activities; align-self: stretch; }
@@ -57,13 +58,14 @@
   .members { max-height: 296px; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); column-gap: var(--space-4); }
 }
 @container content (max-width: 860px) {
+  .dash .clockwrap__row:has(> .locations[hidden]) .events { grid-template-columns: minmax(0, 1fr); }
   .clockwrap__row { grid-template-columns: minmax(0, 1fr); }
   .dash { grid-template-columns: minmax(0, 1fr); grid-template-areas: "clock" "rail" "hours" "projects" "activities"; }
   .dash:has(.projects[hidden]) .activities, .dash:has(.activities[hidden]) .projects { grid-column: auto; }
   .dash > .is-solo { grid-column: auto; }
 }
 
-.card { background: var(--surface); border: 1px solid var(--surface-250); border-radius: var(--radius-card); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); }
 .widget { padding: var(--space-5); min-width: 0; }
 .widget[hidden] { display: none; }
 .widget__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-5); }
@@ -78,12 +80,20 @@
 .muted { color: var(--ink-muted); }
 
 /* ---------- Clock card ---------- */
-.clock { padding: var(--space-6) var(--space-6) var(--space-5); }
-.clock__top { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-6); flex-wrap: wrap; }
-.clock__left { min-width: 0; }
+/* Dark banner (Figma 6408:69811 / 6408:67468): reuses .dark on neutral black --surface-dark with a --border-dark hairline. */
+.clock { padding: var(--space-5) var(--space-6); }
+.dark.clock { background: var(--surface-dark); border-color: var(--border-dark); }
+.clock__top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); flex-wrap: wrap; }
+.clock__left { min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .clock__head { display: flex; align-items: center; gap: var(--space-2) var(--space-4); flex-wrap: wrap; }
 .clock__now { margin: 0; display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; min-width: 0; }
 .clock__now .dd-chip { max-width: 240px; }
+/* Dark variants of activity / project chips on --surface-dark: tinted glass instead of the light pastel fills. */
+.clock .dd-chip--color, .clock .chip--activity { color: color-mix(in srgb, var(--chip) 45%, #fff); background: color-mix(in srgb, var(--chip) 20%, transparent); border-color: color-mix(in srgb, var(--chip) 38%, transparent); }
+.clock .dd-chip--grey, .clock .chip--project { color: var(--on-dark-2); background: rgb(255 255 255 / .06); border-color: rgb(255 255 255 / .14); }
+.clock .resume { border-color: var(--border-dark); background: transparent; color: var(--on-dark); }
+.clock .resume:hover { border-color: color-mix(in srgb, var(--border-dark) 60%, var(--on-dark-3)); background: transparent; }
+.clock .resume > .i { color: var(--green); }
 .clock__now[hidden] { display: none; }
 .status { display: inline-flex; align-items: center; gap: var(--space-1-5); padding: var(--space-1) var(--space-2-5); border-radius: var(--radius-pill); font-size: var(--text-xs); line-height: 16px; background: var(--surface-150); color: var(--ink-650); }
 .status__dot { width: 6px; height: 6px; border-radius: var(--radius-round); background: var(--ink-subtle); }
@@ -92,12 +102,14 @@
 .clock[data-state="break"] .status { background: var(--yellow-tint); color: var(--yellow-text); }
 .clock[data-state="break"] .status__dot { background: var(--yellow); }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 #16A71366; } 100% { box-shadow: 0 0 0 6px #16A71300; } }
-.clock__timer { margin: var(--space-3) 0 var(--space-1); font-size: var(--text-3xl); line-height: 48px; letter-spacing: -0.03em; font-weight: var(--weight-light); font-variant-numeric: tabular-nums; }
-.clock__sec { font-size: var(--text-xl); letter-spacing: -0.01em; color: var(--ink-subtle); margin-left: var(--space-0-5); }
-.clock__sub { margin: 0; color: var(--ink-muted); }
+.clock__timer { margin: 0; color: var(--on-dark); font-size: var(--text-4xl); line-height: var(--leading-4xl); letter-spacing: -0.0225em; font-weight: var(--weight-light); font-variant-numeric: tabular-nums; }
+.clock__sec { font-size: var(--text-xl); line-height: 1; letter-spacing: -0.01em; color: var(--on-dark-3); margin-left: var(--space-0-5); }
+.clock__sub { margin: 0; display: flex; align-items: center; min-height: 24px; font-size: var(--text-md); line-height: var(--leading-sm); color: var(--on-dark-muted); }
+.clock__sub[hidden] { display: none; }
 .clock__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 
-.clock__period { display: flex; align-items: center; gap: var(--space-3) var(--space-4); flex-wrap: nowrap; }
+/* 16px stack gap + 24px margin = 40px above Tracked hours */
+.clock__period { display: flex; margin-top: var(--space-6); align-items: center; gap: var(--space-3) var(--space-4); flex-wrap: nowrap; }
 .clock__period-title { white-space: nowrap; margin-right: var(--space-1); font-size: var(--text-xl); line-height: 32px; }
 .clock__period .toolbar__range { margin-left: auto; }
 
@@ -111,42 +123,34 @@
 }
 /* The list scrolls inside the panel, so the panel takes exactly the height of the clock and hours rows. */
 .rail .members { position: absolute; inset: var(--rail-list-top, 200px) 0 8px 0; }
-.rail__head { display: flex; align-items: baseline; justify-content: flex-start; gap: var(--space-2); padding: 0 var(--space-5); }
-.counts { display: grid; grid-template-columns: repeat(3, 1fr); margin: var(--space-4) 0 0; padding: 0 var(--space-5); border-bottom: 1px solid var(--surface-250); }
-.counts__tab {
-  display: flex; flex-direction: column; align-items: center; gap: var(--space-1-5);
-  padding: var(--space-2) 0 var(--space-2-5); position: relative; border-radius: var(--radius) var(--radius) 0 0;
-  color: var(--ink-muted);
-}
-.counts__n { font-size: var(--text-2xl); line-height: 28px; letter-spacing: -0.01em; color: var(--ink-subtle); font-variant-numeric: tabular-nums; transition: color var(--dur-fast); }
-.counts__l { font-size: var(--text-xs); line-height: 12px; }
-.counts__tab::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: var(--radius-xs); background: transparent; transition: background-color var(--dur-fast); }
-.counts__tab:hover .counts__n { color: var(--ink-650); }
-.counts__tab[aria-selected="true"] { color: var(--ink); }
-.counts__tab[aria-selected="true"] .counts__n { color: var(--ink); }
-.counts__tab[data-status="in"][aria-selected="true"]::after { background: var(--green); }
-.counts__tab[data-status="break"][aria-selected="true"]::after { background: var(--yellow); }
-.counts__tab[data-status="out"][aria-selected="true"]::after { background: var(--ink-subtle); }
+.rail.is-gliding .members { transition: top 200ms cubic-bezier(.2, 0, 0, 1); }
+.rail__head { display: flex; flex-direction: column; gap: 0; padding: 0 var(--space-5); }
+.rail__head .title-1 { line-height: 32px; }
+.rail__desc { margin: 0; font-size: var(--text-sm); line-height: var(--leading-sm-loose); font-weight: var(--weight-light); color: var(--ink-muted); }
+/* Status tabs: shared full-width .seg with count chips (.seg__count). */
+.rail__seg { margin: var(--space-3) var(--space-5) 0; }
 
 /* Member search: shared .field-search, placed in the rail */
-.rail__search { flex: none; min-width: 0; margin: var(--space-3) var(--space-5) var(--space-1); }
+.rail__search { flex: none; min-width: 0; margin: var(--space-4) var(--space-5) 0; }
 
 .members { list-style: none; margin: 0; padding: var(--space-1) var(--space-2); overflow: auto; min-height: 0; flex: 1; }
 .members:focus-visible { box-shadow: inset 0 0 0 2px var(--primary); border-radius: var(--radius-lg); }
 .member { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-lg); }
 .member:hover { background: var(--surface-100); }
+.member.is-filtered, .members .empty[hidden] { display: none; }
 .member__av { position: relative; }
+.member__av img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
 .member__av::after {
-  content: ""; position: absolute; right: -1px; bottom: -1px;
+  content: ""; position: absolute; right: 0; bottom: 0;
   width: 10px; height: 10px; border-radius: var(--radius-round); border: 2px solid var(--surface);
   background: var(--ink-subtle);
 }
 .member[data-status="in"] .member__av::after { background: var(--green); }
 .member[data-status="break"] .member__av::after { background: var(--yellow); }
 .member__text { min-width: 0; }
-.member__name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.member__meta { display: block; font-size: var(--text-xs); line-height: 16px; color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.member__you { font-size: var(--text-xs); color: var(--ink-muted); margin-left: var(--space-1); }
+.member__name { display: block; font-size: var(--text-sm); line-height: var(--leading-sm-loose); font-weight: var(--weight-regular); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.member__meta { display: block; color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.member__you { font-size: var(--text-xs); font-weight: var(--weight-light); color: var(--ink-muted); margin-left: var(--space-1); }
 .empty { padding: var(--space-6) var(--space-4); text-align: center; color: var(--ink-muted); }
 .empty strong { display: block; color: var(--ink); font-weight: var(--weight-regular); margin-bottom: var(--space-1); }
 
@@ -185,11 +189,15 @@
 .tooltip--chart i { width: 6px; height: 6px; border-radius: var(--radius-xs); }
 
 /* ---------- Upcoming ---------- */
-.events { list-style: none; margin: 0; padding: 0; }
-.event { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: var(--space-4); align-items: center; padding: var(--space-3-5) 0; border-top: 1px solid var(--surface-250); }
-.event:first-child { border-top: 0; padding-top: 0; }
+/* Each request or holiday is its own bordered card; a hairline divides the date column from the details. */
+.events { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.event { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: stretch; border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--surface); }
+.event > .event__date { justify-content: center; padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4); border-right: 1px solid var(--border); }
+.event > .event__body { align-self: center; padding: var(--space-3) var(--space-4); }
+/* Locations switched off: Upcoming spans the row, so its cards split into two columns (read left to right). */
+.clockwrap__row:has(> .locations[hidden]) .events { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .event__date { display: flex; flex-direction: column; gap: var(--space-1); }
-.event__mon { font-size: var(--text-xs); line-height: 12px; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.02em; }
+.event__mon { font-size: var(--text-xs); line-height: 12px; white-space: nowrap; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.02em; }
 .event__day { font-size: var(--text-md); line-height: 16px; white-space: nowrap; }
 .event__body { min-width: 0; }
 .event__title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -206,18 +214,24 @@
 .seg--dark .seg__opt:hover { color: var(--surface); }
 .seg--dark .seg__opt[aria-checked="true"] { background: var(--ink); color: var(--surface); box-shadow: none; }
 .dark :focus-visible { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--primary); }
+.dark.clock :focus-visible { box-shadow: 0 0 0 2px var(--surface-dark), 0 0 0 4px var(--primary); }
 /* Top 10 breakdown bars (white widget): white label on a darkened fill, ink percentage on the track. */
 .chart__tick { font-size: var(--text-xs); font-weight: var(--weight-light); fill: var(--ink-muted); }
 .chart__tick.is-today { font-weight: var(--weight-regular); fill: var(--ink); }
 .bars__svg { display: block; overflow: visible; }
-.bar__track { fill: var(--surface-200); }
+/* Top 10 widgets: 24px from the title to the first bar (set on the head; a margin on the chart would collapse into it). */
+.widget.projects > .widget__head, .widget.activities > .widget__head { margin-bottom: var(--space-6); }
 .bar__fill { filter: brightness(.72); transform-box: fill-box; transform-origin: left; animation: growx var(--dur-chart) var(--ease-out) both; }
 @keyframes growx { from { transform: scaleX(0); } }
 .is-quiet .chart__stack, .is-quiet .bar__fill { animation: none; }
-.bar__label, .bar__pct { font-size: var(--text-sm); dominant-baseline: central; }
-.bar__label, .bar__pct.is-on-fill { fill: var(--surface); }
+/* Row: name (white) inside the bar, percentage (Ink) to its right, duration (12px, muted) below it.
+   Bar texts sit on the alphabetic baseline and are centred with dy (TEXT_DY in widgets.jsx). */
+.bar__label, .bar__pct { font-size: var(--text-sm); dominant-baseline: alphabetic; }
+.bar__label { fill: var(--surface); }
+.bar__hrs { font-size: var(--text-xs); font-weight: var(--weight-light); fill: var(--ink-muted); dominant-baseline: central; font-variant-numeric: tabular-nums; }
 .bar__pct { fill: var(--ink); font-variant-numeric: tabular-nums; }
-.bar__hrs { font-size: var(--text-xs); font-weight: var(--weight-light); fill: var(--ink-muted); dominant-baseline: central; }
+/* Projects: one colour (Ink), shown true (no darkening filter). */
+.bar__fill--mono { filter: none; }
 .dark .empty { margin: 0; color: var(--on-dark-muted); }
 .dark .empty strong { display: block; color: var(--surface); }
 
@@ -270,13 +284,17 @@
 
 /* ---------- Configure ---------- */
 .configure { position: relative; display: flex; justify-content: center; padding-top: var(--space-2); }
-/* Center under the main columns, not the members rail (320px + 16px gap) */
-.content:has(.dash:not(.no-rail) .rail:not([hidden])) .configure { padding-right: 336px; } /* ds-allow: width of the right rail plus its gap, not spacing */
+/* Center under the main columns, not the members rail (360px + 16px gap) */
+.content:has(.dash:not(.no-rail) .rail:not([hidden])) .configure { padding-right: 376px; } /* ds-allow: width of the right rail plus its gap, not spacing */
 @container content (max-width: 1100px) { .content .configure { padding-right: 0 !important; } }
-.menu--configure { top: auto; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); }
+/* The menu centres on the button, not on .configure, whose right padding clears the members rail. */
+.configure__anchor { position: relative; }
+.menu--configure { top: auto; bottom: calc(100% + 6px); left: 50%; translate: -50% 0; } /* translate, not transform: the menu open animation sets transform */
+.menu--configure.is-up { transform-origin: bottom center; } /* opens upward from the button, so it grows from below */
 
 
-.clock-break { background: var(--yellow-tint); color: var(--yellow-text); }
+.clock-break { background: var(--yellow); color: var(--surface); } /* Figma 6423:99286: solid warning fill, white label/icon */
+.clock-break:hover { background: color-mix(in srgb, var(--yellow) 88%, #000); }
 .clock-stop { background: var(--red); color: var(--surface); }
 .clock-stop:hover { background: var(--red-hover); }
 
@@ -289,6 +307,6 @@
 [role="tabpanel"][hidden] { display: none; }
 .dark .dark__total { margin: 0 0 var(--space-4); }
 
-/* Locations: map spans the full card width, no padding below */
-.widget.locations { padding-bottom: 0; overflow: hidden; }
-.widget.locations .map { margin: 0 -20px; border: 0; border-top: 1px solid var(--surface-250); border-radius: 0; }
+/* Map sits inside the standard widget padding and fills the height the row gives it. */
+.widget.locations { display: flex; flex-direction: column; }
+.widget.locations .map { flex: 1 1 auto; height: auto; min-height: 336px; border-radius: var(--radius-xl); }

@@ -135,8 +135,15 @@
     if (busy) { queued = [url, push]; return; }
     busy = true;
     var oldApp = document.getElementById("app");
+    clockChange = false;
     var faded = oldApp ? fadeOut(oldApp) : Promise.resolve();
-    load(url).then(function (html) { return faded.then(function () { return swap(url, html, push); }); })
+    load(url).then(function (html) {
+      // The top bar clock moves with the content only when it appears or disappears (to or from Dashboard).
+      var nextHasClock = !/id="topbarRight"[^>]*data-no-clock/.test(html);
+      clockChange = !!oldApp && hasClock(oldApp) !== nextHasClock;
+      var clockFaded = clockChange && hasClock(oldApp) ? fadeEls(clockEls(oldApp)) : Promise.resolve();
+      return Promise.all([faded, clockFaded]).then(function () { return swap(url, html, push); });
+    })
       .then(function () {
         busy = false;
         if (queued) { var q = queued; queued = null; navigate(q[0], q[1]); }
@@ -167,10 +174,17 @@
   // top bar clock stay put. Out: --dur-fast; in: --dur-slow with a 4px rise; both on --ease-standard,
   // the opacity curve, so the fade reads evenly instead of jumping. The new content is held at opacity 0
   // from the moment it is mounted, so it can only ever enter from 0. Reduced motion: an instant swap.
+  // Exception: when one page has the top bar clock and the other doesn't (Dashboard has none,
+  // #topbarRight[data-no-clock]), the clock controls fade out and in with the content.
+  var clockChange = false;
+  var CLOCK = ".topbar__right > :is(.topbar__last, .clockctl, .clockrun, #topResumeBtn, #topClockBtn)";
+  function hasClock(app) { return !app.querySelector(".topbar__right[data-no-clock]"); }
+  function clockEls(app) { return Array.prototype.slice.call(app.querySelectorAll(CLOCK)); }
   function fadeTargets(app) {
     var out = [], content = app.querySelector("#content"), bar = app.querySelector(".topbar");
     if (content) out.push(content);
     if (bar) Array.prototype.forEach.call(bar.children, function (el) { if (!el.classList.contains("topbar__right")) out.push(el); });
+    if (clockChange && hasClock(app)) out = out.concat(clockEls(app));
     return out;
   }
   function motionOK() {
@@ -179,8 +193,8 @@
   function token(name, fallback) {
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
   }
-  function fadeOut(app) {
-    var els = fadeTargets(app);
+  function fadeOut(app) { return fadeEls(fadeTargets(app)); }
+  function fadeEls(els) {
     if (!motionOK() || !els.length) return Promise.resolve();
     var dur = parseFloat(token("--dur-fast", "150")), ease = token("--ease-standard", "ease");
     var anims = els.map(function (el) { return el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur, easing: ease, fill: "forwards" }); });

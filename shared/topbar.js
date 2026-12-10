@@ -39,4 +39,53 @@
         <button class="profile" id="accountBtn" aria-label="Account menu: Jane Long"><span class="avatar avatar--32 avatar--me" aria-hidden="true">JL</span><span class="profile__txt"><span class="profile__name">Jane Long</span><span class="profile__sub">Owner</span></span></button>
       </div>`);
   }
+
+  /* Clock state swaps (out ↔ in ↔ break). Page scripts run their clock commit through jbClockSwap(fn): the
+     update happens inside a view transition, so outgoing controls fade out and the new ones fade in
+     (shell.css, "Clock state swap"). Without View Transitions or under reduced motion it just runs fn. */
+  /* Morph: controls that appear fly out of the pressed top bar button (else out of the controls they replace)
+     to their places; controls that leave fly into the controls that replace them. Names match shell.css. */
+  const NAMES = { topLast: "tc-last", clockCtl: "tc-ctl", runTime: "tc-time", runSwitch: "tc-switch", runBreak: "tc-break",
+    runStop: "tc-stop", topResumeBtn: "tc-resume", topClockBtn: "tc-btn" };
+  const boxes = () => {
+    const m = new Map();
+    for (const [id, name] of Object.entries(NAMES)) {
+      const el = document.getElementById(id);
+      if (el && el.getClientRects().length) m.set(name, el.getBoundingClientRect());
+    }
+    return m;
+  };
+  const mid = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+  const hub = (rects) => rects.length ? mid({ left: Math.min(...rects.map(r => r.left)), top: Math.min(...rects.map(r => r.top)),
+    width: Math.max(...rects.map(r => r.right)) - Math.min(...rects.map(r => r.left)),
+    height: Math.max(...rects.map(r => r.bottom)) - Math.min(...rects.map(r => r.top)) }) : null;
+  const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  /* The last top bar button pressed: kept through a confirm in the clock panel (Stop → Confirm still morphs out of Stop), for 30s at most. */
+  let pressed = null, pressedAt = 0;
+  document.addEventListener("pointerdown", e => {
+    if (host.contains(e.target)) { pressed = e.target.closest("button"); pressedAt = Date.now(); }
+    else if (!e.target.closest?.("dialog")) pressed = null;
+  }, true);
+
+  window.jbClockSwap = (fn) => {
+    if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return fn();
+    const before = boxes();
+    const from0 = pressed && Date.now() - pressedAt < 30000 && pressed.getClientRects().length ? mid(pressed.getBoundingClientRect()) : null;
+    pressed = null;
+    const t = document.startViewTransition(fn);
+    t.ready.then(() => {
+      const after = boxes();
+      const gone = [...before].filter(([n]) => !after.has(n)), came = [...after].filter(([n]) => !before.has(n));
+      const from = from0 || hub(gone.map(([, r]) => r)), to = hub(came.map(([, r]) => r)) || from;
+      if (!from || !to) return;
+      const root = document.documentElement, ease = css("--ease-emphasized") || "ease-out";
+      const away = (p, c) => `translate(${p.x - c.x}px, ${p.y - c.y}px) scale(.3)`;
+      came.forEach(([n, r], i) => root.animate(
+        [{ transform: away(from, mid(r)), opacity: 0 }, { transform: "none", opacity: 1 }],
+        { duration: 420, delay: 40 + i * 40, easing: ease, fill: "both", pseudoElement: `::view-transition-new(${n})` }));
+      gone.forEach(([n, r]) => root.animate(
+        [{ transform: "none", opacity: 1 }, { transform: away(to, mid(r)), opacity: 0 }],
+        { duration: 260, easing: css("--ease-in") || "ease-in", fill: "both", pseudoElement: `::view-transition-old(${n})` }));
+    }).catch(() => {});
+  };
 })();

@@ -21,19 +21,19 @@
 .menu--legend { min-width: 220px; }
 .menu--legend .menu__opt .dot { margin-left: var(--space-0-5); }
 .menu--legend .menu__meta { margin-left: auto; font-size: var(--text-xs); color: var(--ink-muted); }
-.menu--legend .menu__foot { display: flex; justify-content: space-between; padding: var(--space-2) var(--space-3) var(--space-1-5); border-top: 1px solid var(--surface-250); margin-top: var(--space-1); }
+.menu--legend .menu__foot { display: flex; justify-content: space-between; padding: var(--space-2) var(--space-3) var(--space-1-5); border-top: 1px solid var(--border); margin-top: var(--space-1); }
 
 .filter__btn--chip { background: var(--surface-150); }
 
 /* ---------- Month calendar ---------- */
 .cal {
   margin-top: var(--space-4); display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
-  border-top: 1px solid var(--surface-250); border-left: 1px solid var(--surface-250);
+  border-top: 1px solid var(--border); border-left: 1px solid var(--border);
 }
-.cal__dow { padding: var(--space-2-5) var(--space-2); font-size: var(--text-xs); line-height: 16px; color: var(--ink-650); text-align: left; border-right: 1px solid var(--surface-250); border-bottom: 1px solid var(--surface-250); }
+.cal__dow { padding: var(--space-2-5) var(--space-2); font-size: var(--text-xs); line-height: 16px; color: var(--ink-650); text-align: left; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
 .cal__day {
   position: relative; min-height: 128px; padding: var(--space-2) var(--space-1-5) var(--space-1-5); display: flex; flex-direction: column; gap: var(--space-1); min-width: 0;
-  border-right: 1px solid var(--surface-250); border-bottom: 1px solid var(--surface-250); background: var(--surface);
+  border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--surface);
 }
 .cal__day.is-weekend .cal__num { color: var(--ink-subtle); }
 .cal__day.is-out .cal__num { color: var(--ink-subtle); }
@@ -44,7 +44,7 @@
 .cal__hol { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-xs); line-height: 16px; color: var(--ink-650); }
 .cal__add {
   position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: var(--radius-round);
-  display: grid; place-items: center; color: var(--ink-650); background: var(--surface); border: 1px solid var(--surface-250);
+  display: grid; place-items: center; color: var(--ink-650); background: var(--surface); border: 1px solid var(--border);
   opacity: 0; transition: opacity var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
 }
 .cal__add .i { width: 14px; height: 14px; }
@@ -72,10 +72,10 @@
 .cal-legend .ev { width: auto; height: 18px; pointer-events: none; }
 
 /* ---------- Tables ---------- */
-.tbl-wrap { margin: var(--space-4) 0 0; background: var(--surface); border: 1px solid var(--surface-250); border-radius: var(--radius-card); overflow-x: auto; overscroll-behavior-x: contain; }
+.tbl-wrap { margin: var(--space-4) 0 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); overflow-x: auto; overscroll-behavior-x: contain; }
 .tbl-wrap:focus-visible { box-shadow: inset 0 0 0 2px var(--primary); }
 .tbl { width: 100%; min-width: 900px; border-collapse: separate; border-spacing: 0; }
-.tbl th, .tbl td { padding: 0 var(--space-3); height: 72px; border-bottom: 1px solid var(--surface-250); text-align: left; vertical-align: middle; background: var(--surface); font-variant-numeric: tabular-nums; }
+.tbl th, .tbl td { padding: 0 var(--space-3); height: 72px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; background: var(--surface); font-variant-numeric: tabular-nums; }
 .tbl thead th { height: 48px; font-weight: var(--weight-regular); color: var(--ink-650); white-space: nowrap; }
 .tbl th:first-child, .tbl td:first-child { padding-left: var(--pad); }
 .tbl th:last-child, .tbl td:last-child { padding-right: var(--pad); }
@@ -106,7 +106,7 @@
 #viewBalances:not([hidden]) { flex: 1; display: flex; flex-direction: column; }
 .bal-split { flex: 1; display: grid; grid-template-columns: 300px minmax(0, 1fr); align-items: start; gap: var(--space-4); margin-top: var(--space-6); }
 /* Floating member panel: card with shadow, sticks while the table scrolls; the list scrolls inside */
-.bal-members { position: sticky; top: 16px; max-height: calc(100dvh - 176px); background: var(--surface); border: 1px solid var(--surface-250); border-radius: var(--radius-card); box-shadow: var(--shadow-pop); overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+.bal-members { position: sticky; top: 16px; max-height: calc(100dvh - 176px); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-pop); overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
 .bal-members__search { flex: none; margin: var(--space-3) var(--space-3) var(--space-2) var(--space-3); }
 .bal-members__list { flex: 1; list-style: none; margin: 0; padding: 0; min-height: 0; overflow-y: auto; }
 /* Member rows follow the single-select menu option (.menu__opt): Support 100 when selected, Support 150 on hover */

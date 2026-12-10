@@ -85,7 +85,7 @@ Not defined in the concept:
 
 **User decision (2026-11-18):** rebuild the **live** dashboard's blocks and behavior (from the user's screenshots of app.test.jibble.io/dashboard, the first behavioral evidence for this surface) in the **Figma concept's** visual language. This supersedes the concept's block list for this surface.
 
-Live blocks reproduced: location / group / schedule filters; Organization / Managed by me / Personal scope; clock card (timer, last out, Resume, Clock in); Day / Week / Month period; Upcoming holidays and time off; Tracked hours (worked, breaks); Top 10 projects; Locations map with "Go to locations" and hide-map; "Configure widgets"; Who's in/out rail (IN / BREAK / OUT, member search).
+Live blocks reproduced: location / group / schedule filters; Organization / Managed by me / Personal scope; clock card (timer, last out, Resume, Clock in); Day / Week / Month period; Upcoming time off & holidays; Tracked hours (worked, breaks); Top 10 projects; Locations map with "Go to locations" and hide-map; "Configure widgets"; Who's in/out rail (IN / BREAK / OUT, member search).
 
 ### Conflicts logged (live vs Figma; neither silently picked)
 1. **Sidebar items.** Live: Dashboard, Timesheets, Live Locations, Time Off, Reports, Invoices, Productivity, Jibble AI; Settings: People, Time Tracking, Work Schedules, Time Off & Holidays, Locations, Activities & Projects, Organization, Integrations. Figma: no Invoices, Productivity, Jibble AI, Organization; has Schedule & Calendar and Shifts. Built: live items in the Figma sidebar's appearance (new items are a recorded visual gap).
@@ -104,7 +104,7 @@ OWN-WORLD: The Figma concept as is: white page, #EDEDEB hairline cards at 4px-is
 
 STORY: The manager reads the greeting sentence (members in, attendance), scans the in/out rail, checks tracked hours for the period, sees upcoming leave, then filters by location or group, or clocks themselves in.
 
-FIRST VIEWPORT: Shell (232px sidebar, 60px top bar with scope tabs + time clock). Content: greeting headline left, filters row under it with Day/Week/Month segmented at left and location/group/schedule filters at right (amended 2026-11-18: period sits left, matching the live order and the concept's filter row, so it reads before the range label); then a row of clock card (timer 48px numbers, Resume outlined + green Clock in) and the Who's in/out panel spanning the clock and Tracked hours rows in the right column at ≥1330px, with Upcoming holidays and time off and Top 10 projects sharing the next row, and Locations full width below.
+FIRST VIEWPORT: Shell (232px sidebar, 60px top bar with scope tabs + time clock). Content: greeting headline left, filters row under it with Day/Week/Month segmented at left and location/group/schedule filters at right (amended 2026-11-18: period sits left, matching the live order and the concept's filter row, so it reads before the range label); then a row of clock card (timer 48px numbers, Resume outlined + green Clock in) and the Who's in/out panel spanning the clock and Tracked hours rows in the right column at ≥1330px, with Upcoming time off & holidays and Top 10 projects sharing the next row, and Locations full width below.
 
 FORM: Live content, concept form; seed: none (pinned) — "Live blocks, concept look (Recommended)" chosen by the user: keep the live app's content and behavior and render it in the Figma concept's visual language.
 

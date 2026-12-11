@@ -641,15 +641,7 @@
     onChange: d => { state.anchor = S.key(d); state.sel.clear(); renderPayouts(); },
   });
   $("#perBtn").addEventListener("click", () => closeMenus(false));
-  $("#exportBtn").addEventListener("click", () => {
-    const rows = payLines();
-    if (!rows.length) { toast("Nothing to export for this period and filters."); return; }
-    const data = [["Member", "Group", "Source", "Detail", "Created", "Used (hours)", "Used (minutes)", "Status", "Paid on"]]
-      .concat(rows.map(l => { const m = memberById(l.m); return [m.name, groupName(m.group), SOURCES.find(x => x.id === l.source).name, l.sub || "", l.created, +(l.mins / 60).toFixed(2), l.mins, l.status === "due" ? "Due" : "Paid", l.paidAt || ""]; }));
-    const per = periodRange();
-    downloadXlsx(`overtime-payouts-${per.from}-to-${per.to}.xlsx`, data, "Payouts");
-    toast(`Exported ${plural(rows.length, "payout line")}.`);
-  });
+  $("#exportBtn").addEventListener("click", () => toast("Export isn't part of this prototype."));
 
   // ---------- Shell: sidebar ----------
   const app = $("#app"), cb = $("#collapseBtn");

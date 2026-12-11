@@ -27,8 +27,8 @@
     view: "calendar",
     scope: prefs.get("scope", "org"),
     month: { y: THIS_YEAR, m: +TODAY.slice(5, 7) - 1 },
-    hidden: new Set(), /* policy filter starts with every policy shown; not remembered between visits */
-    stat: new Set(), pol: new Set(), mf: { grp: new Set(), posn: new Set(), emp: new Set() }, q: "", member: null, range: null, /* range: { from, to } Dates or null; filters always start empty */
+    shown: new Set(), /* calendar policy filter: empty = every policy shown; not remembered between visits */
+    stat: new Set(), pol: new Set(), mf: { grp: new Set(), posn: new Set(), emp: new Set() }, q: "", member: null, range: null, /* range: { from, to } Dates or null; set to "This week" below once the presets exist */
     year: THIS_YEAR, balQ: "", balM: null,
   };
 
@@ -51,7 +51,9 @@
     menu.hidden = false; btn.setAttribute("aria-expanded", "true"); openMenu = { btn, menu };
     menu.style.translate = "";
     const r = menu.getBoundingClientRect();
+    const minL = (menu.closest("main")?.getBoundingClientRect().left ?? 0) + 8; /* right-aligned menus must not slide under the sidebar */
     if (r.right > innerWidth - 8) menu.style.translate = `${innerWidth - 8 - r.right}px 0`;
+    else if (menu.offsetLeft + menu.offsetParent.getBoundingClientRect().left < minL) menu.style.translate = `${minL - menu.offsetLeft - menu.offsetParent.getBoundingClientRect().left}px 0`; /* layout box: the enter animation scales the rect */
     const first = menu.querySelector("input, [role=option], button"); if (first) first.focus();
   }
   function closeMenus(refocus) {
@@ -129,9 +131,9 @@
     else if (state.view === "requests") renderRequests();
     else renderBalances();
   }
+  // The tab badge belongs to the top tabs: it counts every pending request, independent of the scope switch below.
   function renderPendingCount() {
-    const ids = inScope();
-    const n = S.requests.filter(r => r.status === "pending" && ids.has(r.m)).length;
+    const n = S.requests.filter(r => r.status === "pending").length;
     const pill = $("#pendingCount");
     pill.hidden = !n; pill.textContent = n; pill.setAttribute("aria-label", `${n} pending`);
     state.nPending = n;
@@ -150,7 +152,7 @@
   function eventsOn(k, ids) {
     if (S.isWeekend(k) || S.HOLIDAYS[k]) return [];
     return S.requests
-      .filter(r => (r.status === "approved" || r.status === "pending") && ids.has(r.m) && !state.hidden.has(r.policy) && r.from <= k && r.to >= k)
+      .filter(r => (r.status === "approved" || r.status === "pending") && ids.has(r.m) && (!state.shown.size || state.shown.has(r.policy)) && r.from <= k && r.to >= k)
       .sort((a, b) => (a.status === b.status ? 0 : a.status === "approved" ? -1 : 1) || S.memberById(a.m).name.localeCompare(S.memberById(b.m).name));
   }
   /* seg: in the month grid, whether the bar continues from the day before (cl) or into the next day (cr), so consecutive days read as one bar. */
@@ -206,27 +208,41 @@
     $("#cal").innerHTML = html;
     renderLegendMenu();
   }
-  function renderLegendMenu() {
-    const n = state.hidden.size;
-    $("#legendCount").hidden = !n; $("#legendCount").textContent = S.POLICIES.length - n;
-    $("#legendMenu").innerHTML = S.POLICIES.map(p => `<label class="menu__opt"><input type="checkbox" data-pol="${p.id}" ${state.hidden.has(p.id) ? "" : "checked"}><span class="box">${icon("check")}</span><span class="dot" style="--c:${p.color}"></span>${esc(p.name)}</label>`).join("")
-      + `<div class="menu__foot"><button type="button" class="link-btn" data-legend="all">Show all</button><button type="button" class="link-btn" data-legend="paid">Only paid</button></div>`;
+  /* Calendar policy filter. Built when it opens (search starts empty); calendar re-renders only sync the ticks,
+     so typing in the search survives checking a box. */
+  function buildLegendMenu() {
+    $("#legendMenu").innerHTML = `<label class="field-search field-search--menu">${icon("search", "i i-16")}<span class="sr-only">Search policies</span><input type="search" placeholder="Search" data-msearch autocomplete="off"><button type="button" class="field-search__clear" data-sclear aria-label="Clear search" title="Clear search" hidden>${icon("x-circle", "i i-16")}</button></label>`
+      + `<div data-list>${S.POLICIES.map(p => `<label class="menu__opt" data-name="${esc(p.name.toLowerCase())}"><input type="checkbox" data-pol="${p.id}"><span class="box">${icon("check")}</span><span>${esc(p.name)}</span></label>`).join("")}</div>`
+      + `<p class="menu__empty" data-empty hidden>No policies found</p>`
+      + `<div class="menu__foot"><button type="button" data-clear>Clear selection</button></div>`;
+    renderLegendMenu();
   }
-  $("#legendBtn").addEventListener("click", () => toggleMenu($("#legendBtn"), $("#legendMenu")));
+  function renderLegendMenu() {
+    const n = state.shown.size;
+    $("#legendCount").hidden = !n; $("#legendCount").textContent = n;
+    $("#legendMenu").querySelectorAll("[data-pol]").forEach(i => { i.checked = state.shown.has(i.dataset.pol); });
+  }
+  $("#legendBtn").addEventListener("click", () => { if ($("#legendMenu").hidden) buildLegendMenu(); toggleMenu($("#legendBtn"), $("#legendMenu")); });
   $("#legendMenu").addEventListener("change", e => {
     const id = e.target.dataset.pol; if (!id) return;
-    e.target.checked ? state.hidden.delete(id) : state.hidden.add(id);
+    e.target.checked ? state.shown.add(id) : state.shown.delete(id);
     renderCalendarKeepMenu();
   });
+  $("#legendMenu").addEventListener("input", e => {
+    if (!e.target.matches("[data-msearch]")) return;
+    $("#legendMenu [data-sclear]").hidden = !e.target.value;
+    menuSearch($("#legendMenu"), e.target.value);
+  });
   $("#legendMenu").addEventListener("click", e => {
-    const b = e.target.closest("[data-legend]"); if (!b) return;
-    state.hidden = new Set(b.dataset.legend === "all" ? [] : S.POLICIES.filter(p => !p.paid).map(p => p.id));
-    renderCalendarKeepMenu(b.dataset.legend);
+    if (e.target.closest("[data-sclear]")) { e.preventDefault(); const i = $("#legendMenu [data-msearch]"); i.value = ""; i.dispatchEvent(new Event("input", { bubbles: true })); i.focus(); return; }
+    if (!e.target.closest("[data-clear]")) return;
+    state.shown.clear();
+    renderCalendarKeepMenu(true);
   });
   function renderCalendarKeepMenu(focusLegend) {
     const active = document.activeElement?.dataset?.pol;
     renderCalendar();
-    const f = active ? $(`#legendMenu [data-pol="${active}"]`) : focusLegend ? $(`#legendMenu [data-legend="${focusLegend}"]`) : null;
+    const f = active ? $(`#legendMenu [data-pol="${active}"]`) : focusLegend ? $("#legendMenu [data-msearch]") : null;
     if (f) f.focus();
   }
   function stepMonth(n) { const d = new Date(state.month.y, state.month.m + n, 1); state.month = { y: d.getFullYear(), m: d.getMonth() }; renderCalendar(); }
@@ -284,19 +300,14 @@
   const monday = (n = 0) => rel(-((S.parse(TODAY).getDay() + 6) % 7) + n);
   const span = (a, b) => ({ from: a, to: b });
   const monthSpan = off => { const t = S.parse(TODAY); return span(new Date(t.getFullYear(), t.getMonth() + off, 1), new Date(t.getFullYear(), t.getMonth() + off + 1, 0)); };
-  const quarter = off => { const t = S.parse(TODAY), q = Math.floor(t.getMonth() / 3) + off; return span(new Date(t.getFullYear(), q * 3, 1), new Date(t.getFullYear(), q * 3 + 3, 0)); };
   const RANGE_PRESETS = [
     { label: "This week", range: () => span(monday(), monday(6)) },
-    { label: "Next week", range: () => span(monday(7), monday(13)) },
     { label: "This month", range: () => monthSpan(0) },
     { label: "Next month", range: () => monthSpan(1) },
     { label: "Last month", range: () => monthSpan(-1) },
-    { label: "This quarter", range: () => quarter(0) },
-    { label: "Next quarter", range: () => quarter(1) },
     { label: "This year", range: () => { const y = S.parse(TODAY).getFullYear(); return span(new Date(y, 0, 1), new Date(y, 11, 31)); } },
-    { label: "Next 30 days", range: () => span(rel(), rel(29)) },
-    { label: "Last 30 days", range: () => span(rel(-29), rel()) },
   ];
+  state.range = RANGE_PRESETS[0].range(); /* Requests open on "This week" */
   const rangePicker = createRangePicker($("#rangeBtn"), { value: state.range, presets: RANGE_PRESETS, today: rel(), emptyLabel: "Any dates", onChange: v => { state.range = v; renderRequests(); } });
   function filteredRequests() {
     const ids = inScope(), q = state.q.trim().toLowerCase();
@@ -383,15 +394,8 @@
     else openDetail(tr.dataset.rid);
   });
 
-  // XLSX export of what the Requests table shows
-  $("#exportBtn").addEventListener("click", () => {
-    const list = filteredRequests();
-    if (!list.length) { toast("Nothing to export with these filters."); return; }
-    const rows = [["Member", "Position", "Policy", "Start date", "End date", "Half day", "Duration (days)", "Status", "Requested", "Note"]]
-      .concat(list.map(r => { const m = S.memberById(r.m); return [m.name, m.pos, S.policyById(r.policy).name, r.from, r.to, r.half ? HALF_LABEL[r.half] : "", S.days(r), STATUS_LABEL[r.status], r.created, r.note]; }));
-    downloadXlsx(`time-off-requests-${TODAY}.xlsx`, rows, "Time off requests");
-    toast(`Exported ${list.length} ${list.length === 1 ? "request" : "requests"}.`);
-  });
+  // Export isn't part of this prototype
+  $("#exportBtn").addEventListener("click", () => toast("Export isn't part of this prototype."));
 
   // ---------- Balances ----------
   const num = v => String(+v.toFixed(1));

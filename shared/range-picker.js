@@ -1,10 +1,10 @@
-/* Date range picker (Airbnb-style): two months side by side (one below 720px), then a row of preset chips and a "Clear dates" link.
+/* Date range picker (Airbnb-style): two months side by side (one below 720px), then one row of preset chips.
    No Start / End fields, no Apply / Cancel. Clicking a preset chip commits it and closes; picking the second day commits and closes;
-   "Clear dates" commits null and keeps the popup open. Escape / outside click close without changing the committed value (a half-picked range is discarded).
+   No clear control: the page's own "Clear filters" resets it via `value = null`. Escape / outside click close without changing the committed value (a half-picked range is discarded).
    createRangePicker(trigger, { value, presets, onChange, emptyLabel, today }) turns `trigger` (a .filter__btn whose first <span> is the label)
    into the opener and returns { value (get/set), close }. `value` is { from, to } (local midnight Date objects) or null for "no range".
    `presets` is [{ label, range(today) -> { from, to } }].
-   Same visual language as shared/date-picker.js (selected circle, today marker, .dp__nav chevrons); styles are the `.rp` block at the end of shared/components.css. */
+   Same visual language as shared/date-picker.js (36px square cells, today marker, .dp__nav chevrons); styles are the `.rp` block at the end of shared/components.css. */
 function createRangePicker(trigger, opts = {}) {
   const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   const WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -44,8 +44,8 @@ function createRangePicker(trigger, opts = {}) {
   pop.setAttribute("role", "dialog");
   pop.setAttribute("aria-label", "Choose a date range");
   pop.innerHTML = `<div class="rp__months"></div>
-    <div class="rp__foot"><div class="rp__chips" role="group" aria-label="Presets">${presets.map((p, i) => `<button type="button" class="rp__chip" data-preset="${i}" aria-pressed="false">${p.label}</button>`).join("")}</div><button type="button" class="link-btn rp__clear-all" data-clear-all hidden>Clear dates</button></div>`;
-  const monthsEl = pop.querySelector(".rp__months"), clearBtn = pop.querySelector("[data-clear-all]");
+    <div class="rp__foot"><div class="rp__chips" role="group" aria-label="Presets">${presets.map((p, i) => `<button type="button" class="rp__chip" data-preset="${i}" aria-pressed="false">${p.label}</button>`).join("")}</div></div>`;
+  const monthsEl = pop.querySelector(".rp__months");
   trigger.after(pop);
   trigger.setAttribute("aria-haspopup", "dialog");
   trigger.setAttribute("aria-expanded", "false");
@@ -88,7 +88,6 @@ function createRangePicker(trigger, opts = {}) {
       el.classList.toggle("is-preview", preview && !!lo && !!hi && d >= lo && d <= hi);
       if (isFrom || isTo) el.setAttribute("aria-pressed", "true"); else el.removeAttribute("aria-pressed");
     });
-    clearBtn.hidden = !draft.from && !draft.to;
     const m = !!draft.from && !!draft.to && presets.find(p => { const r = rangeOf(p); return same(r.from, draft.from) && same(r.to, draft.to); });
     pop.querySelectorAll("[data-preset]").forEach(b => { const on = !!m && presets[+b.dataset.preset] === m; b.setAttribute("aria-pressed", on); b.classList.toggle("is-selected", on); });
   };
@@ -145,10 +144,6 @@ function createRangePicker(trigger, opts = {}) {
     }
     if (t.dataset.preset) {
       return commit(rangeOf(presets[+t.dataset.preset]), true);
-    }
-    if (t.hasAttribute("data-clear-all")) {
-      draft = { from: null, to: null }; hover = null;
-      commit(null, false); paint(); focusCell(); return;
     }
     if (t.dataset.nav) {
       anchor = monthAt(+t.dataset.nav); render();

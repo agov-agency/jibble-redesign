@@ -60,6 +60,15 @@
 .nav__label:not(:first-child) { position: relative; }
 .nav__label span { display: block; overflow: hidden; max-width: 12em; }
 .nav__sub { --gap: var(--space-0-5); } /* .l-stack */
+/* Collapsible group title (Settings): the label is a button with a chevron; shared/nav-group.js toggles .is-closed on the list. */
+.nav__toggle { display: flex; align-items: center; gap: var(--space-1); width: 100%; border: 0; background: none; font: inherit; font-size: var(--text-xs); text-align: left; cursor: pointer; border-radius: var(--radius); transition: color var(--dur-fast); }
+.nav__toggle:hover { color: var(--ink); }
+.nav__chev { width: 14px; height: 14px; flex: none; transition: transform var(--dur-base) var(--ease-out), opacity var(--dur-fast); }
+.nav__toggle[aria-expanded="false"] .nav__chev { transform: rotate(-90deg); }
+.app:not(.is-collapsed) .nav__sub.is-closed { display: none; }
+/* Collapsed rail: every item stays reachable, so the toggle rests as the divider. */
+.app.is-collapsed .nav__toggle { pointer-events: none; }
+.app.is-collapsed .nav__chev { opacity: 0; }
 .sidebar__foot { margin-top: auto; padding-top: var(--space-4); --gap: var(--space-0-5); } /* .l-stack */
 .pick--profile { position: relative; margin-top: var(--space-1-5); padding-top: var(--space-2); }
 .pick--profile::before { content: ""; position: absolute; top: 0; left: var(--space-3); right: var(--space-3); height: 1px; background: var(--ink-a8); }

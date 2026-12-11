@@ -117,9 +117,6 @@
 
   // ---------- Member rows ----------
   const list = $("#memberList");
-  const edge = () => list.classList.toggle("is-scrolled", list.scrollTop > 0); /* top fade only once rows are scrolled under it */
-  list.addEventListener("scroll", edge, { passive: true });
-  new MutationObserver(edge).observe(list, { childList: true });
   list.addEventListener("click", e => {
     const row = e.target.closest(".member"); if (!row) return;
     set({ sel: state.sel === row.dataset.id ? null : row.dataset.id }, "board");

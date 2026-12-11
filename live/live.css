@@ -70,12 +70,26 @@
 .board__seg { margin-top: var(--space-4); }
 
 /* List: the shared .members / .member rows (shared/components.css), as in the Dashboard "Who's in/out" rail. */
-.board__list { margin: var(--space-2) calc(-1 * var(--space-2)) 0; padding-bottom: var(--space-4); }
-/* Once scrolled, rows fade out under the status tabs instead of being cut by a hard edge. */
-.board__list.is-scrolled { mask-image: linear-gradient(to bottom, transparent, #000 var(--space-8)); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--space-8)); } /* ds-allow: mask colour is alpha only */
+.board__list { margin: 0 calc(-1 * var(--space-2)) 0; padding-top: var(--space-3); padding-bottom: var(--space-4); }
+/* The list scrolls from right under the status tabs, so rows are cut by the tabs' edge (no fade, no blank strip in between). */
 
 /* Narrow end of the supported range (1040px): the board keeps its controls, slightly narrower. */
 @media (max-width: 1199px) {
   .content.live { grid-template-columns: minmax(0, 1fr) 360px; } /* ds-allow: board width at the narrow end */
   .board { padding-inline: var(--space-4); }
+}
+
+/* ========== Flat layout variant (shared/layout-flat.css, ?layout=flat) ========== */
+/* Map edge to edge; the Members Board is a full-height side panel divided from the map by a line, its blocks flush rather than inset. */
+:root[data-layout="flat"] .live__map { margin: 0; border-radius: 0; }
+:root[data-layout="flat"] .board { padding: 0; border-left: 1px solid var(--border); }
+:root[data-layout="flat"] .board__title { padding: var(--space-4) var(--space-6) 0; }
+:root[data-layout="flat"] .board__search { margin: var(--space-4) var(--space-6) 0; }
+:root[data-layout="flat"] .board__seg { margin: var(--space-4) var(--space-6) 0; }
+:root[data-layout="flat"] .board__list { margin: 0; padding: var(--space-3) var(--space-4) var(--space-4); }
+
+@media (max-width: 1199px) {
+  :root[data-layout="flat"] .board__title { padding-inline: var(--space-4); }
+  :root[data-layout="flat"] .board__search, :root[data-layout="flat"] .board__seg { margin-inline: var(--space-4); }
+  :root[data-layout="flat"] .board__list { padding-inline: var(--space-2); }
 }

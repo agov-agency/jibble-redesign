@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="../shared/layout.css">
 <link rel="stylesheet" href="../shared/shell.css">
 <link rel="stylesheet" href="../shared/components.css">
+<link rel="stylesheet" href="../shared/layout-flat.css">
 <link rel="stylesheet" href="timeoff.css">
 <script src="../shared/spa-router.js"></script>
 </head>
@@ -44,8 +45,8 @@
       <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg><span>Productivity</span></a>
       <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-spark"/></svg><span>Jibble AI</span></a>
 
-      <p class="nav__label"><span>Settings</span></p>
-      <div class="nav__sub l-stack">
+      <button type="button" class="nav__label nav__toggle" aria-expanded="true" aria-controls="navSettings"><span>Settings</span><svg class="i nav__chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+      <div class="nav__sub l-stack" id="navSettings">
         <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-people"/></svg><span>People</span></a>
         <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-timetrack"/></svg><span>Time tracking</span></a>
         <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-calendar"/></svg><span>Work schedules</span></a>
@@ -105,7 +106,7 @@
           <div class="bar__group">
             <div class="filter">
               <button class="filter__btn" id="legendBtn" aria-haspopup="true" aria-expanded="false" aria-controls="legendMenu"><span>Policies</span><span class="filter__count" id="legendCount" hidden></span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
-              <div class="menu menu--legend" id="legendMenu" role="group" aria-label="Show policies" hidden></div>
+              <div class="menu menu--legend is-right" id="legendMenu" role="group" aria-label="Show policies" hidden></div>
             </div>
             <button class="btn btn--ink btn--36" data-add><svg class="i i-16" aria-hidden="true"><use href="#i-plus"/></svg>Add time off</button>
           </div>
@@ -286,7 +287,6 @@
 <script src="../shared/menu-search.js"></script>
 <script src="../shared/date-picker.js"></script>
 <script src="../shared/range-picker.js"></script>
-<script src="../shared/xlsx.js"></script>
 <script src="../shared/dropdown.js"></script>
 <script src="../shared/clock-panel.js"></script>
 <script src="../shared/top-clock.js"></script>
@@ -294,6 +294,7 @@
 <script src="../shared/time-off-store.js"></script>
 <script src="../shared/time-off-detail.js"></script>
 <script src="timeoff.js"></script>
+<script src="../shared/nav-group.js"></script>
 <script src="../shared/nav-pill.js"></script>
 <script src="../shared/seg-pill.js"></script>
 <script src="../shared/account.js"></script>

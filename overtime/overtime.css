@@ -114,3 +114,11 @@
 @media (prefers-reduced-motion: reduce) {
   .row-acts { transition: none; }
 }
+
+/* ========== Flat layout variant (shared/layout-flat.css, ?layout=flat) ========== */
+/* ---------- Full-width tables (Balances, Payouts) ---------- */
+:root[data-layout="flat"] .tbl-wrap {
+  margin-inline: calc(-1 * var(--pad));
+  border-inline: 0; border-radius: 0;
+}
+

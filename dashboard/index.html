@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="../shared/layout.css">
 <link rel="stylesheet" href="../shared/shell.css">
 <link rel="stylesheet" href="../shared/components.css">
+<link rel="stylesheet" href="../shared/layout-flat.css">
 <link rel="stylesheet" href="dashboard.css">
 <script src="../shared/spa-router.js"></script>
 </head>
@@ -45,8 +46,8 @@
       <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg><span>Productivity</span></a>
       <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-spark"/></svg><span>Jibble AI</span></a>
 
-      <p class="nav__label"><span>Settings</span></p>
-      <div class="nav__sub l-stack">
+      <button type="button" class="nav__label nav__toggle" aria-expanded="true" aria-controls="navSettings"><span>Settings</span><svg class="i nav__chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+      <div class="nav__sub l-stack" id="navSettings">
         <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-people"/></svg><span>People</span></a>
         <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-timetrack"/></svg><span>Time tracking</span></a>
         <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-calendar"/></svg><span>Work schedules</span></a>
@@ -106,7 +107,7 @@
         <!-- Upcoming time off & holidays -->
         <section class="card widget upcoming" data-widget="upcoming" aria-labelledby="upTitle">
           <div class="widget__head">
-            <h2 class="title-1" id="upTitle">Upcoming <a class="title-link" href="../timeoff/index.html#/calendar">time off</a> &amp; <button type="button" class="title-link" id="holidaysLink">holidays</button></h2>
+            <h2 class="title-1" id="upTitle">Upcoming <a class="title-go" data-hint="Go to time off" href="../timeoff/index.html#/calendar">time off<svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></a> &amp; <button type="button" class="title-go" data-hint="Go to holidays" id="holidaysLink">holidays<svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></button></h2>
           </div>
           <ul class="events" id="eventList"></ul>
         </section>
@@ -211,6 +212,7 @@
 <script src="../shared/time-off-store.js"></script>
 <script src="../shared/time-off-detail.js"></script>
 <script src="dashboard.js"></script>
+<script src="../shared/nav-group.js"></script>
 <script src="../shared/nav-pill.js"></script>
 <script src="../shared/seg-pill.js"></script>
 <script type="module" src="./widgets.jsx"></script>

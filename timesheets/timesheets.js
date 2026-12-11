@@ -798,8 +798,8 @@
     }
     const shift = viewerShift(m);
     const none = `<span class="is-empty">–</span>`;
-    // Flat layout variant (timesheets-flat/): a borderless list, activity and project chips with the note under them in one column.
-    const flat = document.getElementById("app").classList.contains("app--flat");
+    // Flat layout variant (?layout=flat, shared/spa-router.js): a borderless list, activity and project chips with the note under them in one column.
+    const flat = document.documentElement.dataset.layout === "flat";
     list.innerHTML = `<table class="elist${flat ? " elist--list" : ""}"><caption class="sr-only">Time entries, ${fmtDay(day)}</caption>
       ${flat
         ? `<colgroup><col class="col-entry"><col class="col-type"><col class="col-flags"><col><col class="col-dur"><col class="col-ops"></colgroup>
@@ -1066,63 +1066,6 @@
     else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
   });
 
-  // Export
-  function openExport() {
-    $("#exportTitle").textContent = `Export ${PERIOD_WORD[state.period]} Timesheets Data`;
-    $("#exPeriod").textContent = { day: "Day", week: "Week", month: "Month" }[state.period];
-    $("#exRange").textContent = rangeLabel();
-    const parts = [];
-    if (state.scope === "managed") parts.push("Managed by me");
-    if (state.scope === "personal") parts.push("Personal");
-    if (state.search) parts.push(`Search "${state.search}"`);
-    Object.entries(state.filters).forEach(([k, s]) => { if (s.size) parts.push(`${FILTER_DEFS[k].label} (${s.size})`); });
-    Object.entries(state.hourFilters).forEach(([k, f]) => { if (f && f.op) parts.push(`${HOUR_DEFS[k]} ${opText(f)}`); });
-    const n = visibleMembers().length;
-    $("#exFilters").textContent = `${parts.length ? parts.join(", ") : "No filters"}. ${n} member${n === 1 ? "" : "s"} will be exported.`;
-    $("#fmtHint").classList.remove("is-error");
-    showDrawer($("#exportDrawer"), $("#exportBtn"));
-  }
-  $("#exportForm").addEventListener("submit", e => {
-    e.preventDefault();
-    const f = e.target, fmts = $$("#exportForm [name=fmt]:checked").map(x => x.value), lists = $$("#exportForm [name=list]:checked").map(x => x.value);
-    const hint = $("#fmtHint");
-    if (!fmts.length || !lists.length) { hint.textContent = !fmts.length ? "Choose at least one format to export" : "Choose at least one list to export"; hint.classList.add("is-error"); return; }
-    const t12 = f.timeFmt.value === "12", dfmt = f.durFmt.value;
-    const T = min => { let m = ((Math.round(min) % 1440) + 1440) % 1440; return t12 ? clockShort(m) : `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; };
-    const D = min => { const s = Math.round(min * 60); if (dfmt === "dec") return (min / 60).toFixed(2); if (dfmt === "hm") return hmm(min); return `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`; };
-    const days = periodDays(), members = sortMembers(visibleMembers(), columns(), days);
-    const files = [];
-    if (lists.includes("timesheets")) {
-      const head = ["Member", "Position", "Member code", ...days.map(d => key(d)), "Total tracked", "Total payroll"];
-      const rows = members.map(m => [m.name, m.pos, m.code, ...days.map(d => { const c = compute(m, d); return c.worked ? D(c.worked) : (c.info.timeoff ? TIME_OFF_NAME[c.info.timeoff] : c.info.rest ? "Rest day" : ""); }), D(totalFor(m, days)), D(hoursFor(m, "payroll", days))]);
-      files.push(["timesheets", head, rows]);
-    }
-    if (lists.includes("entries")) {
-      const head = ["Member", "Date", "Type", "Time", "Duration", "Activity", "Project", "Note", "Status"];
-      const rows = [];
-      members.forEach(m => days.forEach(d => { const c = compute(m, d); [...c.all].sort((a, b) => (a.t ?? 0) - (b.t ?? 0)).forEach(e => { const du = c.durs.get(e.id); rows.push([m.name, key(d), { in: "Clock in", break: "Break", out: "Clock out", hours: "Hour entry" }[e.type], e.type === "hours" ? "" : T(e.t), du ? D(du.len) : "", ACTIVITIES.find(a => a.id === e.act)?.name || "", PROJECTS.find(p => p.id === e.proj)?.name || "", e.note, e.deleted ? "Deleted" : e.manual ? "Manual" : ""]); }); }));
-      files.push(["time-entries", head, rows]);
-    }
-    const stamp = `${key(days[0])}_${key(days[days.length - 1])}`;
-    files.forEach(([name, head, rows]) => fmts.forEach(fm => {
-      let blob;
-      if (fm === "csv") {
-        const q = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
-        blob = new Blob(["﻿" + [head, ...rows].map(r => r.map(q).join(",")).join("\n")], { type: "text/csv" });
-      } else {
-        const html = `<html><head><meta charset="utf-8"></head><body><table><tr>${head.map(h => `<th>${esc(h)}</th>`).join("")}</tr>${rows.map(r => `<tr>${r.map(v => `<td>${esc(v)}</td>`).join("")}</tr>`).join("")}</table></body></html>`;
-        blob = new Blob([html], { type: "application/vnd.ms-excel" });
-      }
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob); a.download = `jibble-${name}_${stamp}.${fm}`;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    }));
-    closeDrawer();
-    const n = files.length * fmts.length;
-    toast(`Exported ${n} file${n === 1 ? "" : "s"} for ${members.length} member${members.length === 1 ? "" : "s"}.`);
-  });
-
   // Add / edit time entry
   let editing = null;  // { mid, day, id|null }
   const entryForm = $("#entryForm");
@@ -1132,7 +1075,6 @@
   }
   $$("#entryForm select[data-combo]").forEach(enhanceDropdownSelect);
   enhanceDateInput(entryForm.date, "Date");
-  $$("#exportForm select").forEach(enhanceDropdownSelect);
   function setKind(kind) {
     $$("#kindSeg .seg__opt").forEach(b => { const on = b.dataset.kind === kind; b.setAttribute("aria-checked", on); b.tabIndex = on ? 0 : -1; });
     $("#typeSeg").hidden = kind === "hours";
@@ -1491,7 +1433,7 @@
     $$("#scopeSeg .seg__opt").forEach(x => { const on = x === b; x.setAttribute("aria-checked", on); x.tabIndex = on ? 0 : -1; });
     renderList(); renderFilters();
   });
-  $("#exportBtn").addEventListener("click", openExport);
+  $("#exportBtn").addEventListener("click", () => toast("Export isn't part of this prototype."));
   $("#search").addEventListener("input", e => { state.search = e.target.value; state.page = 1; renderList(); $("#clearAll").hidden = activeFilterCount() === 0 && !state.search; });
   $("#filters").addEventListener("click", e => {
     const b = e.target.closest(".filter__btn"); if (b) openFilterMenu(b.closest(".filter"));

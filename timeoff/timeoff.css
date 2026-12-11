@@ -8,12 +8,15 @@
 .view > .bar:first-child { margin-top: var(--space-6); }
 .scope-row[hidden] ~ .view > .bar:first-child { margin-top: 0; }
 .bar__group--end { margin-left: auto; }
-/* Calendar toolbar: card that stays under the topbar while the month scrolls; ::before masks the gap above it */
+/* Calendar toolbar: plain row that sticks under the topbar while the month scrolls. White band spans the content padding;
+   the 12px block padding is cancelled by the margins, so the resting layout is unchanged */
 #viewCalendar > .bar {
-  position: sticky; top: calc(var(--topbar-h) + var(--space-3)); z-index: var(--z-menu);
-  padding: var(--space-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  position: sticky; top: var(--topbar-h); z-index: var(--z-menu);
+  margin: calc(var(--space-6) - var(--space-3)) calc(-1 * var(--pad)) calc(-1 * var(--space-3));
+  padding: var(--space-3) var(--pad);
+  background: var(--surface);
 }
-#viewCalendar > .bar::before { content: ""; position: absolute; inset: calc(-1 * var(--space-3) - 1px) -1px auto; height: var(--space-3); background: var(--surface); }
+.scope-row[hidden] ~ #viewCalendar > .bar { margin-top: calc(-1 * var(--space-3)); }
 /* Scope switch + Balances year stepper share one row */
 .scope-row { --gap: var(--space-4); }
 .scope-row { justify-content: flex-start; }
@@ -23,9 +26,7 @@
 .scope-row__add { margin-left: auto; }
 
 .menu--legend { min-width: 220px; }
-.menu--legend .menu__opt .dot { margin-left: var(--space-0-5); }
 .menu--legend .menu__meta { margin-left: auto; font-size: var(--text-xs); color: var(--ink-muted); }
-.menu--legend .menu__foot { display: flex; justify-content: space-between; padding: var(--space-2) var(--space-3) var(--space-1-5); border-top: 1px solid var(--border); margin-top: var(--space-1); }
 
 .filter__btn--chip { background: var(--surface-150); }
 
@@ -48,7 +49,7 @@
 .cal__day.is-out .cal__num { color: var(--ink-subtle); }
 .cal__top { display: flex; align-items: center; justify-content: center; min-height: 24px; padding-bottom: var(--space-0-5); }
 .cal__num { display: inline-grid; place-items: center; min-width: 24px; height: 24px; border-radius: var(--radius-md); font-size: var(--text-xs); line-height: 16px; color: var(--ink-750); font-variant-numeric: tabular-nums; }
-.cal__day.is-today .cal__num { background: var(--primary); color: var(--surface); }
+.cal__day.is-today .cal__num { color: var(--primary-text); }
 .cal__add {
   position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: var(--radius-round);
   display: grid; place-items: center; color: var(--ink-650); background: var(--surface); border: 1px solid var(--border-control);
@@ -182,3 +183,33 @@
 @media (prefers-reduced-motion: reduce) {
   .cal__add, .ev { transition: none; }
 }
+
+
+/* ========== Flat layout variant (shared/layout-flat.css, ?layout=flat) ========== */
+/* ---------- Month calendar and tables: edge to edge ---------- */
+:root[data-layout="flat"] .cal {
+  margin-inline: calc(-1 * var(--pad));
+  border-inline: 0; border-radius: 0;
+}
+:root[data-layout="flat"] .tbl-wrap {
+  margin-inline: calc(-1 * var(--pad));
+  border-inline: 0; border-radius: 0;
+}
+
+/* ---------- Balances: member list as a flat left panel ---------- */
+:root[data-layout="flat"] .bal-split { gap: 0; }
+:root[data-layout="flat"] .bal-members {
+  margin-left: calc(-1 * var(--pad));
+  border: 0; border-right: 1px solid var(--border); border-radius: 0;
+}
+:root[data-layout="flat"] .bal-main { margin-right: calc(-1 * var(--pad)); }
+:root[data-layout="flat"] .bal-main .tbl-wrap { margin-inline: 0; border-right: 0; }
+:root[data-layout="flat"] .bal-main .panel-note { padding-inline: var(--space-4) var(--pad); }
+
+@media (max-width: 760px) {
+  :root[data-layout="flat"] .bal-members { margin-left: calc(-1 * var(--pad)); margin-right: calc(-1 * var(--pad)); border-right: 0; border-bottom: 1px solid var(--border); }
+  :root[data-layout="flat"] .bal-main { margin-right: calc(-1 * var(--pad)); }
+}
+
+/* ---------- Day drawer: flat holiday note ---------- */
+:root[data-layout="flat"] .day-hol { border-radius: 0; }

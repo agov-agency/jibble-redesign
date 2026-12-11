@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="../shared/layout.css">
 <link rel="stylesheet" href="../shared/shell.css">
 <link rel="stylesheet" href="../shared/components.css">
+<link rel="stylesheet" href="../shared/layout-flat.css">
 <link rel="stylesheet" href="timesheets.css">
 <script src="../shared/spa-router.js"></script>
 </head>
@@ -44,8 +45,8 @@
       <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg><span>Productivity</span></a>
       <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-spark"/></svg><span>Jibble AI</span></a>
 
-      <p class="nav__label"><span>Settings</span></p>
-      <div class="nav__sub l-stack">
+      <button type="button" class="nav__label nav__toggle" aria-expanded="true" aria-controls="navSettings"><span>Settings</span><svg class="i nav__chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+      <div class="nav__sub l-stack" id="navSettings">
         <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-people"/></svg><span>People</span></a>
         <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-timetrack"/></svg><span>Time tracking</span></a>
         <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-calendar"/></svg><span>Work schedules</span></a>
@@ -112,7 +113,7 @@
             <div class="reveal is-hidden" id="todayWrap" inert><div><button class="btn btn--outlined btn--36" id="todayBtn">Today</button></div></div>
           </div>
           <div class="bar__group">
-            <button class="btn btn--outlined btn--36" id="exportBtn" aria-haspopup="dialog"><svg class="i i-16" aria-hidden="true"><use href="#i-download"/></svg>Export</button>
+            <button class="btn btn--outlined btn--36" id="exportBtn"><svg class="i i-16" aria-hidden="true"><use href="#i-download"/></svg>Export</button>
           </div>
         </div>
 
@@ -255,49 +256,7 @@
   </div>
 </div>
 
-<!-- Export drawer -->
 <div class="scrim" id="scrim" hidden></div>
-<aside class="drawer" id="exportDrawer" role="dialog" aria-modal="true" aria-labelledby="exportTitle" hidden>
-  <header class="drawer__head">
-    <h2 class="drawer__title" id="exportTitle">Export Weekly Timesheets Data</h2>
-    <button type="button" class="round-btn drawer__close" data-close aria-label="Close panel"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
-  </header>
-  <form class="drawer__body" id="exportForm" novalidate>
-    <fieldset class="fs">
-      <legend class="fs__legend">File format</legend>
-      <div class="formats">
-        <label class="format"><input type="checkbox" name="fmt" value="xls"><span class="format__card"><span class="format__file">XLS</span><span class="format__name">Excel</span><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span></span></label>
-        <label class="format"><input type="checkbox" name="fmt" value="csv" checked><span class="format__card"><span class="format__file">CSV</span><span class="format__name">Comma separated</span><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span></span></label>
-      </div>
-      <p class="fs__hint" id="fmtHint">Choose at least one format to export</p>
-      <label class="check"><input type="checkbox" name="list" value="timesheets" checked><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>Timesheets list</label>
-      <label class="check"><input type="checkbox" name="list" value="entries"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>Time entries list</label>
-    </fieldset>
-    <fieldset class="fs">
-      <legend class="fs__legend">Date range</legend>
-      <div class="pair">
-        <div class="ro-field"><span class="ro-field__label">Period</span><span id="exPeriod">Week</span></div>
-        <div class="ro-field"><span class="ro-field__label">Dates</span><span id="exRange"></span></div>
-      </div>
-    </fieldset>
-    <fieldset class="fs">
-      <legend class="fs__legend">Filter by</legend>
-      <p class="fs__hint" id="exFilters"></p>
-    </fieldset>
-    <div class="pair">
-      <div class="field"><span class="field__label">Time format</span>
-        <select name="timeFmt" required><option value="12">12-hour h:mm am/pm · 1:30 pm</option><option value="24">24-hour HH:mm · 13:30</option></select>
-      </div>
-      <div class="field"><span class="field__label">Duration format</span>
-        <select name="durFmt" required><option value="hms">h:mm:ss · 7:50:40</option><option value="hm">h:mm · 7:50</option><option value="dec">Decimal · 7.84</option></select>
-      </div>
-    </div>
-  </form>
-  <footer class="drawer__foot">
-    <button class="btn btn--outlined" data-close>Cancel</button>
-    <button class="btn btn--ink" id="exportGo" form="exportForm" type="submit"><svg class="i i-16" aria-hidden="true"><use href="#i-download"/></svg>Export</button>
-  </footer>
-</aside>
 
 <!-- Change history drawer -->
 <aside class="drawer" id="historyDrawer" role="dialog" aria-modal="true" aria-labelledby="historyTitle" hidden>
@@ -357,6 +316,7 @@
 <script src="../shared/member-cell.js"></script>
 <script src="../shared/time-off-store.js"></script>
 <script src="timesheets.js"></script>
+<script src="../shared/nav-group.js"></script>
 <script src="../shared/nav-pill.js"></script>
 <script src="../shared/seg-pill.js"></script>
 <script src="../shared/account.js"></script>

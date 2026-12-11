@@ -12,12 +12,24 @@
    glides the current tab across as before. Anything that fails falls back to a normal page load.
 
    Scripts that set up document-wide behaviour once (PERSIST) run only on the first load. */
+
+/* Layout variant (experiment). ?layout=flat in the URL switches this tab to the flat layout (shared/layout-flat.css),
+   ?layout=default switches back. The choice is kept in sessionStorage, so it holds across pages and reloads in this tab only,
+   and two tabs can show the two variants side by side. Sets <html data-layout="flat"> before first paint. */
+(function () {
+  try {
+    var q = new URLSearchParams(location.search).get("layout");
+    if (q) sessionStorage.setItem("jb-layout", q === "flat" ? "flat" : "default");
+    if (sessionStorage.getItem("jb-layout") === "flat") document.documentElement.dataset.layout = "flat";
+  } catch (e) { /* storage blocked: default layout */ }
+})();
+
 (function () {
   "use strict";
   if (window.__jbSpa || !window.fetch || !window.DOMParser || !history.pushState) return;
   window.__jbSpa = true;
 
-  var APP_PAGES = /\/(dashboard|timesheets|timesheets-flat|timeoff|overtime|live)\/(index\.html)?$/;
+  var APP_PAGES = /\/(dashboard|timesheets|timeoff|overtime|live)\/(index\.html)?$/;
   var PERSIST = /\/shared\/(spa-router|icons|avatars|avatar-colors|menu-search)\.js(\?|$)/;
   var KEEP_BODY = function (el) { return el.id === "ds-icons" || el.tagName === "VITE-ERROR-OVERLAY"; };
 

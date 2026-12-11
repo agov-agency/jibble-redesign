@@ -1,0 +1,14 @@
+/* Flat layout variant (experiment), switched on per tab with ?layout=flat (see shared/spa-router.js); every rule is scoped to
+   :root[data-layout="flat"], so the default layout is untouched. Shared parts live here; page-specific parts sit at the end of each
+   page's own stylesheet under "Flat layout variant".
+   Principles: the current sidebar item is a plain white rounded rectangle; tables and lists run edge to edge in the content area instead
+   of sitting in cards; right-hand columns are side panels divided by a line, not floating cards. */
+
+/* ---------- Sidebar: plain current item ---------- */
+:root[data-layout="flat"] .nav__item.is-current { margin-right: calc(var(--space-0-5) - var(--space-2)); border-radius: var(--radius-lg); }
+:root[data-layout="flat"] .nav:not(.has-pill) .nav__item.is-current::before,
+:root[data-layout="flat"] .nav:not(.has-pill) .nav__item.is-current::after,
+:root[data-layout="flat"] .nav__pill::before,
+:root[data-layout="flat"] .nav__pill::after { content: none; }
+:root[data-layout="flat"] .nav__pill { right: calc(var(--space-2) - var(--space-0-5)); border-radius: var(--radius-lg); }
+

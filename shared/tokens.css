@@ -3,6 +3,7 @@
   --primary: #FC6300;
   --primary-350: #FDA66D;
   --primary-100: #FEE8D9;
+  --primary-50: #FFF4EC; /* Figma bg/brand/subtlest: tinted chips such as the active sort chevron */
   --primary-25: #FFF9F6;
   --primary-text: #C24C00; /* deeper Jibble Orange for text and small fills on white (4.5:1+) */
 

@@ -36,8 +36,9 @@
       <p class="nav__label"><span>Main</span></p>
       <a class="nav__item" href="../dashboard/index.html"><svg class="i" aria-hidden="true"><use href="#i-nav-dashboard"/></svg><span>Dashboard</span></a>
       <a class="nav__item" href="../timesheets/index.html"><svg class="i" aria-hidden="true"><use href="#i-nav-clock"/></svg><span>Timesheets</span></a>
-      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-live-location"/></svg><span>Live locations</span></a>
+      <a class="nav__item" href="../live/index.html"><svg class="i" aria-hidden="true"><use href="#i-nav-live-location"/></svg><span>Live locations</span></a>
       <a class="nav__item is-current" href="#/calendar" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-nav-timeoff-fill"/></svg><span>Time off</span></a>
+      <a class="nav__item" href="../overtime/index.html"><svg class="i" aria-hidden="true"><use href="#i-hours-overtime"/></svg><span>Overtime bank</span></a>
       <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-reports"/></svg><span>Reports</span></a>
       <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-invoice"/></svg><span>Invoices</span></a>
       <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg><span>Productivity</span></a>
@@ -81,6 +82,7 @@
           <button role="radio" class="seg__opt" aria-checked="false" data-scope="managed" tabindex="-1">Managed by me</button>
           <button role="radio" class="seg__opt" aria-checked="false" data-scope="personal" tabindex="-1">Personal</button>
         </div>
+        <div class="filter" id="rangeFilter" hidden><button type="button" class="filter__btn" id="rangeBtn"><span>Any dates</span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button></div>
         <div class="stepper" id="yearBar" hidden>
           <button class="round-btn round-btn--outline round-btn--36" id="yearPrev" aria-label="Previous year"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
           <h2 class="month-title" id="yearLabel" aria-live="polite">2026</h2>
@@ -94,7 +96,7 @@
           <div class="bar__group">
             <div class="stepper">
               <button class="round-btn round-btn--outline round-btn--36" id="monPrev" aria-label="Previous month"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
-              <h2 class="month-title" id="monLabel" aria-live="polite">November 2026</h2>
+              <div class="filter"><button type="button" class="filter__btn" id="monBtn"><span id="monLabel" aria-live="polite">November 2026</span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button></div>
               <button class="round-btn round-btn--outline round-btn--36" id="monNext" aria-label="Next month"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
             </div>
             <div class="reveal is-hidden" id="monTodayWrap" inert><div><button class="btn btn--outlined btn--36" id="monToday">Today</button></div></div>
@@ -124,22 +126,25 @@
             <div class="menu menu--legend" id="statusMenu" role="group" aria-label="Filter by status" hidden></div>
           </div>
           <div class="filter">
-            <button class="filter__btn" id="whenBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="whenMenu"><span id="whenLabel">Upcoming</span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
-            <div class="menu" id="whenMenu" role="listbox" aria-label="When" hidden>
-              <button class="menu__opt" role="option" data-when="upcoming">Upcoming<svg class="i i-16 tick" aria-hidden="true"><use href="#i-check"/></svg></button>
-              <button class="menu__opt" role="option" data-when="month">This month<svg class="i i-16 tick" aria-hidden="true"><use href="#i-check"/></svg></button>
-              <button class="menu__opt" role="option" data-when="year">This year<svg class="i i-16 tick" aria-hidden="true"><use href="#i-check"/></svg></button>
-              <button class="menu__opt" role="option" data-when="all">Any time<svg class="i i-16 tick" aria-hidden="true"><use href="#i-check"/></svg></button>
-            </div>
-          </div>
-          <div class="filter">
             <button class="filter__btn" id="polBtn" aria-haspopup="true" aria-expanded="false" aria-controls="polMenu"><span>Policy</span><span class="filter__count" id="polCount" hidden></span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
             <div class="menu menu--legend" id="polMenu" role="group" aria-label="Filter by policy" hidden></div>
+          </div>
+          <div class="filter">
+            <button class="filter__btn" id="grpBtn" aria-haspopup="true" aria-expanded="false" aria-controls="grpMenu"><span>Groups</span><span class="filter__count" id="grpCount" hidden></span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+            <div class="menu menu--legend" id="grpMenu" role="group" aria-label="Filter by groups" hidden></div>
+          </div>
+          <div class="filter">
+            <button class="filter__btn" id="posnBtn" aria-haspopup="true" aria-expanded="false" aria-controls="posnMenu"><span>Positions</span><span class="filter__count" id="posnCount" hidden></span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+            <div class="menu menu--legend" id="posnMenu" role="group" aria-label="Filter by positions" hidden></div>
+          </div>
+          <div class="filter">
+            <button class="filter__btn" id="empBtn" aria-haspopup="true" aria-expanded="false" aria-controls="empMenu"><span>Employment types</span><span class="filter__count" id="empCount" hidden></span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+            <div class="menu menu--legend" id="empMenu" role="group" aria-label="Filter by employment types" hidden></div>
           </div>
           <button class="filter__btn filter__btn--chip" id="memberChip" hidden><span id="memberChipLabel"></span><span class="filter__x" aria-label="Clear member filter"><svg class="i i-16" aria-hidden="true"><use href="#i-x"/></svg></span></button>
           <button class="link-btn" id="reqClear" hidden>Clear filters</button>
   <div class="bar__group bar__group--end">
-              <button class="btn btn--outlined btn--36" id="exportBtn"><svg class="i i-16" aria-hidden="true"><use href="#i-download"/></svg>Export CSV</button>
+              <button class="btn btn--outlined btn--36" id="exportBtn"><svg class="i i-16" aria-hidden="true"><use href="#i-download"/></svg>Export XLSX</button>
               <button class="btn btn--ink btn--36" data-add><svg class="i i-16" aria-hidden="true"><use href="#i-plus"/></svg>Add time off</button>
             </div>
         </div>
@@ -147,7 +152,7 @@
           <table class="tbl" id="reqTable">
             <thead><tr>
               <th scope="col" class="c-member">Member</th><th scope="col">Policy</th><th scope="col">Dates</th>
-              <th scope="col" class="c-num">Days</th><th scope="col">Status</th><th scope="col">Requested</th><th scope="col" class="c-acts"><span class="sr-only">Actions</span></th>
+              <th scope="col" class="c-num">Duration</th><th scope="col">Status</th><th scope="col">Requested</th><th scope="col" class="c-acts"><span class="sr-only">Actions</span></th>
             </tr></thead>
             <tbody id="reqBody"></tbody>
           </table>
@@ -277,10 +282,14 @@
 <script src="../shared/avatar-colors.js"></script>
 <script src="../shared/menu-search.js"></script>
 <script src="../shared/date-picker.js"></script>
+<script src="../shared/range-picker.js"></script>
+<script src="../shared/xlsx.js"></script>
 <script src="../shared/dropdown.js"></script>
 <script src="../shared/clock-panel.js"></script>
 <script src="../shared/top-clock.js"></script>
+<script src="../shared/member-cell.js"></script>
 <script src="../shared/time-off-store.js"></script>
+<script src="../shared/time-off-detail.js"></script>
 <script src="timeoff.js"></script>
 <script src="../shared/nav-pill.js"></script>
 <script src="../shared/seg-pill.js"></script>

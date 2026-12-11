@@ -7,6 +7,7 @@ function createDropdownField(root, initialItems, { onChange } = {}) {
   const icon = (id, cls = "i") => `<svg class="${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
   const uid = root.id;
   const mode = root.dataset.chip;
+  const searchable = !("noSearch" in root.dataset); /* data-no-search: short fixed lists open straight onto their options */
   const required = "required" in root.dataset; /* data-required: a value is always needed, so no clear button or Clear selection */
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const label = item => mode ? `<span class="dd-chip dd-chip--${mode}" style="--chip:${mode === "color" ? item.color || "var(--ap-none)" : "var(--ink)"}">${esc(item.name)}</span>` : `<span>${esc(item.name)}</span>`;
@@ -16,7 +17,7 @@ function createDropdownField(root, initialItems, { onChange } = {}) {
     </button>
     <button type="button" class="dd__clear" aria-label="Clear ${esc(root.dataset.label.toLowerCase())}" title="Clear" hidden>${icon("x-circle", "i i-16")}</button>
     <div class="menu dd__menu" hidden>
-      <label class="field-search field-search--menu">${icon("search")}<span class="sr-only">Search ${esc(root.dataset.label.toLowerCase())}</span><input type="search" placeholder="Search" autocomplete="off" data-msearch><button type="button" class="field-search__clear" data-sclear aria-label="Clear search" title="Clear search" hidden>${icon("x-circle", "i i-16")}</button></label>
+      <label class="field-search field-search--menu"${searchable ? "" : " hidden"}>${icon("search")}<span class="sr-only">Search ${esc(root.dataset.label.toLowerCase())}</span><input type="search" placeholder="Search" autocomplete="off" data-msearch><button type="button" class="field-search__clear" data-sclear aria-label="Clear search" title="Clear search" hidden>${icon("x-circle", "i i-16")}</button></label>
       <div class="dd__list" role="listbox" aria-labelledby="${uid}Label"></div>
       <p class="menu__empty" hidden>No ${esc(root.dataset.label.toLowerCase())} found</p>
       ${required ? "" : `<div class="menu__foot"><button type="button" data-clear>Clear selection</button></div>`}
@@ -46,7 +47,7 @@ function createDropdownField(root, initialItems, { onChange } = {}) {
     current = item ? String(item.id) : "";
     if (item) valueEl.innerHTML = label(item); else valueEl.textContent = root.dataset.placeholder || "";
     root.classList.toggle("is-filled", !!item);
-    clearBtn.hidden = required || !item; if (foot) foot.disabled = !item;
+    clearBtn.hidden = required || !item; if (foot) foot.hidden = !item;
     opts.forEach(o => o.setAttribute("aria-selected", String(o.dataset.id === current)));
     if (user && prev !== current && onChange) onChange(current);
   };
@@ -60,8 +61,9 @@ function createDropdownField(root, initialItems, { onChange } = {}) {
     menu.hidden = false; root.classList.add("is-open"); btn.setAttribute("aria-expanded", "true");
     const room = window.innerHeight - btn.getBoundingClientRect().bottom;
     menu.classList.toggle("is-up", room < menu.offsetHeight + 12);
-    search.focus();
-    (opts.find(o => o.getAttribute("aria-selected") === "true"))?.scrollIntoView({ block: "nearest" });
+    const sel = opts.find(o => o.getAttribute("aria-selected") === "true");
+    if (searchable) search.focus(); else (sel || opts[0])?.focus();
+    sel?.scrollIntoView({ block: "nearest" });
   };
   btn.addEventListener("dd-close", () => close(false));
   btn.onclick = () => menu.hidden ? open() : close(true);
@@ -77,7 +79,7 @@ function createDropdownField(root, initialItems, { onChange } = {}) {
   menu.onkeydown = event => {
     const vis = opts.filter(o => !o.hidden), i = vis.indexOf(document.activeElement);
     if (event.key === "ArrowDown") (i < 0 ? vis[0] : vis[Math.min(i + 1, vis.length - 1)])?.focus();
-    else if (event.key === "ArrowUp") (i <= 0 ? search : vis[i - 1]).focus();
+    else if (event.key === "ArrowUp") (i <= 0 ? (searchable ? search : vis[0]) : vis[i - 1])?.focus();
     else if (event.key === "Enter" && document.activeElement === search) { if (vis.length === 1) { set(vis[0].dataset.id, true); close(true); } }
     else if (event.key === "Escape") { event.stopPropagation(); close(true); }
     else if (event.key === "Tab") close(false);
@@ -107,6 +109,7 @@ function enhanceDropdownSelect(select) {
   root.dataset.placeholder = select.options[0] && !select.options[0].value ? select.options[0].textContent : "";
   if (select.dataset.chip) root.dataset.chip = select.dataset.chip;
   if (select.required) root.dataset.required = "";
+  if ("noSearch" in select.dataset) root.dataset.noSearch = "";
   select.after(root); select.hidden = true; select.tabIndex = -1;
   const read = () => [...select.options].filter(o => o.value).map(o => ({ id: o.value, name: o.textContent, color: o.dataset.color }));
   const dd = createDropdownField(root, read(), { onChange: v => { select.value = v; select.dispatchEvent(new Event("change", { bubbles: true })); } });

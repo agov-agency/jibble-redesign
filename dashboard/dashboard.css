@@ -31,6 +31,7 @@
   grid-template-areas: "clock clock" "hours hours" "projects activities";
 }
 .clockwrap { grid-area: clock; --gap: var(--space-4); min-width: 0; }
+.clockwrap > .clockwrap__row { margin-top: var(--space-4); } /* 32px between the time clock and the Time off / Locations row */
 .rail { grid-area: rail; }
 .hours { grid-area: hours; align-self: stretch; container: hours / inline-size; }
 .clockwrap__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: stretch; }
@@ -58,7 +59,6 @@
   .members { max-height: 296px; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); column-gap: var(--space-4); }
 }
 @container content (max-width: 860px) {
-  .dash .clockwrap__row:has(> .locations[hidden]) .events { grid-template-columns: minmax(0, 1fr); }
   .clockwrap__row { grid-template-columns: minmax(0, 1fr); }
   .dash { grid-template-columns: minmax(0, 1fr); grid-template-areas: "clock" "rail" "hours" "projects" "activities"; }
   .dash:has(.projects[hidden]) .activities, .dash:has(.activities[hidden]) .projects { grid-column: auto; }
@@ -91,22 +91,27 @@
 /* Dark variants of activity / project chips on --surface-dark: tinted glass instead of the light pastel fills. */
 .clock .dd-chip--color, .clock .chip--activity { color: color-mix(in srgb, var(--chip) 45%, #fff); background: color-mix(in srgb, var(--chip) 20%, transparent); border-color: color-mix(in srgb, var(--chip) 38%, transparent); }
 .clock .dd-chip--grey, .clock .chip--project { color: var(--on-dark-2); background: rgb(255 255 255 / .06); border-color: rgb(255 255 255 / .14); }
-.clock .resume { border-color: var(--border-dark); background: transparent; color: var(--on-dark); }
-.clock .resume:hover { border-color: color-mix(in srgb, var(--border-dark) 60%, var(--on-dark-3)); background: transparent; }
+.clock .resume { border-color: var(--border-dark); background: rgb(255 255 255 / .05); color: var(--on-dark); }
+.clock .resume:hover { border-color: color-mix(in srgb, var(--border-dark) 60%, var(--on-dark-3)); background: rgb(255 255 255 / .05); }
 .clock .resume > .i { color: var(--green); }
 .clock__now[hidden] { display: none; }
 .status { display: inline-flex; align-items: center; gap: var(--space-1-5); padding: var(--space-1) var(--space-2-5); border-radius: var(--radius-pill); font-size: var(--text-xs); line-height: 16px; background: var(--surface-150); color: var(--ink-650); }
 .status__dot { width: 6px; height: 6px; border-radius: var(--radius-round); background: var(--ink-subtle); }
 .clock[data-state="in"] .status { background: var(--green-tint); color: var(--green-text); }
-.clock[data-state="in"] .status__dot { background: var(--green); animation: pulse 2s ease-out infinite; }
+.clock[data-state="in"] .status__dot { background: var(--green); }
 .clock[data-state="break"] .status { background: var(--yellow-tint); color: var(--yellow-text); }
 .clock[data-state="break"] .status__dot { background: var(--yellow); }
-@keyframes pulse { 0% { box-shadow: 0 0 0 0 #16A71366; } 100% { box-shadow: 0 0 0 6px #16A71300; } }
 .clock__timer { margin: 0; color: var(--on-dark); font-size: var(--text-4xl); line-height: var(--leading-4xl); letter-spacing: -0.0225em; font-weight: var(--weight-light); font-variant-numeric: tabular-nums; }
 .clock__sec { font-size: var(--text-xl); line-height: 1; letter-spacing: -0.01em; color: var(--on-dark-3); margin-left: var(--space-0-5); }
 .clock__sub { margin: 0; display: flex; align-items: center; min-height: 24px; font-size: var(--text-md); line-height: var(--leading-sm); color: var(--on-dark-muted); }
 .clock__sub[hidden] { display: none; }
 .clock__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+/* Narrow card: the actions turn into round icon buttons (labels stay as accessible names); Resume keeps its play icon. */
+.clock { container: clock / inline-size; }
+@container clock (max-width: 720px) {
+  .clock__actions .btn--lg { width: 48px; padding: 0; justify-content: center; border-radius: var(--radius-pill); }
+  .clock__actions .clock__lbl, .clock__actions .resume > :not(.i) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 
 /* 16px stack gap + 24px margin = 40px above Tracked hours */
 .clock__period { display: flex; margin-top: var(--space-6); align-items: center; gap: var(--space-3) var(--space-4); flex-wrap: nowrap; }
@@ -126,33 +131,15 @@
 .rail.is-gliding .members { transition: top 200ms cubic-bezier(.2, 0, 0, 1); }
 .rail__head { display: flex; flex-direction: column; gap: 0; padding: 0 var(--space-5); }
 .rail__head .title-1 { line-height: 32px; }
-.rail__desc { margin: 0; font-size: var(--text-sm); line-height: var(--leading-sm-loose); font-weight: var(--weight-light); color: var(--ink-muted); }
 /* Status tabs: shared full-width .seg with count chips (.seg__count). */
 .rail__seg { margin: var(--space-3) var(--space-5) 0; }
 
 /* Member search: shared .field-search, placed in the rail */
 .rail__search { flex: none; min-width: 0; margin: var(--space-4) var(--space-5) 0; }
+/* Mostly lowercase text reads ~1px low against the 16px icon even when the line box is centred: lift it optically. */
+.rail__search input { translate: 0 -1px; }
 
-.members { list-style: none; margin: 0; padding: var(--space-1) var(--space-2); overflow: auto; min-height: 0; flex: 1; }
-.members:focus-visible { box-shadow: inset 0 0 0 2px var(--primary); border-radius: var(--radius-lg); }
-.member { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-lg); }
-.member:hover { background: var(--surface-100); }
-.member.is-filtered, .members .empty[hidden] { display: none; }
-.member__av { position: relative; }
-.member__av img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
-.member__av::after {
-  content: ""; position: absolute; right: 0; bottom: 0;
-  width: 10px; height: 10px; border-radius: var(--radius-round); border: 2px solid var(--surface);
-  background: var(--ink-subtle);
-}
-.member[data-status="in"] .member__av::after { background: var(--green); }
-.member[data-status="break"] .member__av::after { background: var(--yellow); }
-.member__text { min-width: 0; }
-.member__name { display: block; font-size: var(--text-sm); line-height: var(--leading-sm-loose); font-weight: var(--weight-regular); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.member__meta { display: block; color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.member__you { font-size: var(--text-xs); font-weight: var(--weight-light); color: var(--ink-muted); margin-left: var(--space-1); }
-.empty { padding: var(--space-6) var(--space-4); text-align: center; color: var(--ink-muted); }
-.empty strong { display: block; color: var(--ink); font-weight: var(--weight-regular); margin-bottom: var(--space-1); }
+/* Member rows (.members, .member, .empty) are shared: shared/components.css "Member list". */
 
 /* ---------- Tracked hours ---------- */
 .hours { position: relative; }
@@ -166,13 +153,13 @@
 .hours__body:has(.stat--worked:hover) .hseg:not(.hseg--worked),
 .hours__body:has(.stat--break:hover) .hseg:not(.hseg--brk),
 .hours__body:has(.stat--over:hover) .hseg:not(.hseg--over) { opacity: .1; }
-.stat__icon { width: 44px; height: 44px; border-radius: var(--radius-lg); display: grid; place-items: center; flex: none; }
+.stat__icon { width: 50px; height: 50px; border-radius: var(--radius-lg); display: grid; place-items: center; flex: none; }
 .stat--worked .stat__icon { background: var(--green-tint); color: var(--green); }
 .stat--break .stat__icon { background: var(--yellow-tint); color: var(--yellow); }
 .stat--over .stat__icon { background: var(--red-tint); color: var(--red); }
 .stat dt { font-size: var(--text-sm); line-height: 18px; font-weight: var(--weight-light); color: var(--ink-650); }
 .stat dd { margin: var(--space-1) 0 0; font-size: var(--text-2xl); line-height: 28px; letter-spacing: -0.01em; white-space: nowrap; }
-.stat dd small { font-size: var(--text-md); margin-left: var(--space-0-5); }
+.stat dd small { font-size: var(--text-md); line-height: 1; margin-left: var(--space-0-5); } /* line-height 1 keeps the dd line at 28px, so the text block matches the 50px icon */
 
 .chart-wrap { min-width: 0; }
 .chart { position: relative; }
@@ -189,19 +176,39 @@
 .tooltip--chart i { width: 6px; height: 6px; border-radius: var(--radius-xs); }
 
 /* ---------- Upcoming ---------- */
-/* Each request or holiday is its own bordered card; a hairline divides the date column from the details. */
-.events { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
-.event { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: stretch; border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--surface); }
-.event > .event__date { justify-content: center; padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4); border-right: 1px solid var(--border); }
-.event > .event__body { align-self: center; padding: var(--space-3) var(--space-4); }
-/* Locations switched off: Upcoming spans the row, so its cards split into two columns (read left to right). */
-.clockwrap__row:has(> .locations[hidden]) .events { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.event__date { display: flex; flex-direction: column; gap: var(--space-1); }
-.event__mon { font-size: var(--text-xs); line-height: 12px; white-space: nowrap; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.02em; }
-.event__day { font-size: var(--text-md); line-height: 16px; white-space: nowrap; }
-.event__body { min-width: 0; }
-.event__title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.event__meta { display: flex; align-items: center; gap: var(--space-1) var(--space-2); margin-top: var(--space-0-5); font-size: var(--text-xs); line-height: 16px; color: var(--ink-muted); flex-wrap: wrap; }
+/* Time off & Locations row: no widget chrome; the title sits on the page and the cards/map carry the borders. */
+.clockwrap__row > .widget.card { background: none; border: 0; border-radius: 0; padding: 0; }
+.clockwrap__row > .widget > .widget__head { margin-bottom: var(--space-4); } /* 16px from title to cards / map */
+/* Card / Upcoming Events (Figma 6435:62665): name + avatar, type + status, dates + day count. */
+.events { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+/* Locations switched off: Upcoming spans the row, so the cards run in three columns. */
+.clockwrap__row:has(> .locations[hidden]) .events { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.widget.upcoming { container: upcoming / inline-size; }
+/* Cards stay at least ~232px wide: when two no longer fit, the list drops to one column and shows only the next three. */
+@container upcoming (max-width: 480px) {
+  .dash .events, .dash .clockwrap__row:has(> .locations[hidden]) .events { grid-template-columns: minmax(0, 1fr); }
+  .events > .event:nth-child(n + 4) { display: none; }
+}
+@container upcoming (min-width: 481px) and (max-width: 760px) { .dash .clockwrap__row:has(> .locations[hidden]) .events { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.events > .empty { grid-column: 1 / -1; }
+.event { display: flex; flex-direction: column; min-width: 0; min-height: 120px; padding: 14px 19px 15px; /* ds-allow: Figma card insets inside the 1px border */ border: 1px solid var(--surface-200); border-radius: var(--radius-card); background: var(--surface); }
+.event--link { position: relative; }
+.event--link:hover { border-color: var(--hover-support); }
+.event--link:active { border-color: var(--pressed-support); }
+/* Whole card is one button: an empty overlay button keeps the list semantics and the card markup. */
+.event__hit { position: absolute; inset: 0; border-radius: inherit; background: none; cursor: pointer; }
+.event__hit:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.event__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.event__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-md); line-height: 20px; color: var(--ink); }
+.event__av { flex: none; margin: 5px 0 -17px; } /* avatar overhangs the title line without pushing the type row down */
+.event__meta { display: flex; align-items: center; gap: 9px; min-width: 0; padding-right: var(--space-10); /* clear of the overhanging avatar */ margin-top: var(--space-1); font-size: var(--text-xs); line-height: 16px; font-weight: var(--weight-light); color: var(--ink-muted); white-space: nowrap; }
+.event__type { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.event__meta > .tag { flex: none; }
+.event__foot { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-2); margin-top: auto; padding-top: var(--space-3); }
+.event__when { display: flex; gap: var(--space-2); font-size: var(--text-sm); line-height: 20px; color: var(--ink); white-space: nowrap; }
+/* Chips on the card: status is the shared outlined .tag--line, day count is a quiet filled chip. */
+.event .tag { height: 20px; line-height: 12px; padding: 0 var(--space-2); font-weight: var(--weight-regular); }
+.event .tag--days { margin-bottom: 0; background: var(--surface-150); color: var(--ink-muted); }
 .pill { display: inline-flex; align-items: center; height: 24px; padding: 0 var(--space-2); border-radius: var(--radius-md); background: var(--surface-150); font-size: var(--text-xs); line-height: 16px; color: var(--ink-650); white-space: nowrap; }
 
 /* ---------- Dark breakdown panel ---------- */
@@ -228,7 +235,7 @@
    Bar texts sit on the alphabetic baseline and are centred with dy (TEXT_DY in widgets.jsx). */
 .bar__label, .bar__pct { font-size: var(--text-sm); dominant-baseline: alphabetic; }
 .bar__label { fill: var(--surface); }
-.bar__hrs { font-size: var(--text-xs); font-weight: var(--weight-light); fill: var(--ink-muted); dominant-baseline: central; font-variant-numeric: tabular-nums; }
+.bar__hrs { font-size: var(--text-xs); font-weight: var(--weight-light); fill: var(--ink-650); dominant-baseline: central; font-variant-numeric: tabular-nums; }
 .bar__pct { fill: var(--ink); font-variant-numeric: tabular-nums; }
 /* Projects: one colour (Ink), shown true (no darkening filter). */
 .bar__fill--mono { filter: none; }
@@ -244,17 +251,24 @@
 .map .maplibregl-ctrl-group button { width: 32px; height: 32px; }
 .map .maplibregl-ctrl-group button:focus-visible { box-shadow: inset 0 0 0 2px var(--ink); }
 .map .maplibregl-ctrl-attrib { font-size: var(--text-xs); }
+/* Location marker: a circle showing how many people are clocked in there (green; grey at 0) with a soft halo,
+   and the location name in a pill to its right. */
 .map__pin {
   position: relative; width: 36px; height: 36px; border-radius: var(--radius-round); display: grid; place-items: center; cursor: pointer;
   border: 0; padding: 0; background: none; font: inherit;
 }
-.map__pin::before { content: ""; width: 12px; height: 12px; border-radius: var(--radius-round); background: currentColor; box-shadow: 0 0 0 2px var(--surface); }
 .map__pin::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-round); background: currentColor; opacity: .22; }
 .map__pin:hover::after { opacity: .4; }
 .map__pin[data-tone="in"] { color: var(--green); }
-.map__pin[data-tone="break"] { color: var(--yellow); }
 .map__pin[data-tone="out"] { color: var(--ink-subtle); }
 .map__pin:focus-visible { box-shadow: none; outline: 2px solid var(--ink); outline-offset: 2px; }
+.map__count {
+  position: relative; z-index: 1; min-width: 24px; height: 24px; padding: 0 var(--space-1); border-radius: var(--radius-pill);
+  display: grid; place-items: center; background: var(--count-bg); color: var(--surface); box-shadow: 0 0 0 2px var(--surface);
+  font-size: var(--text-xs); line-height: 1; font-weight: var(--weight-medium); font-variant-numeric: tabular-nums;
+}
+.map__pin[data-tone="in"] { --count-bg: var(--green); }
+.map__pin[data-tone="out"] { --count-bg: var(--ink-subtle); }
 .map__name {
   position: absolute; left: calc(100% - 4px); top: 50%; transform: translateY(-50%);
   padding: var(--space-0-5) var(--space-2); border-radius: var(--radius-pill); white-space: nowrap;
@@ -309,4 +323,10 @@
 
 /* Map sits inside the standard widget padding and fills the height the row gives it. */
 .widget.locations { display: flex; flex-direction: column; }
-.widget.locations .map { flex: 1 1 auto; height: auto; min-height: 336px; border-radius: var(--radius-xl); }
+/* Map is as tall as three time-off cards (3 × 120px + two gaps), so both widgets match side by side and stacked. */
+.widget.locations .map { flex: 1 1 auto; height: auto; min-height: calc(3 * 120px + 2 * var(--space-4)); border-radius: var(--radius-card); }
+
+/* Filter chevron: optically centred against the 18px label line. */
+.toolbar .filter__btn > .i { translate: 0 1px; }
+/* Personal scope shows only your own data, so the team filters are hidden. */
+.toolbar[hidden] { display: none; }

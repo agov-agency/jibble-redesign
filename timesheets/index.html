@@ -36,8 +36,9 @@
       <p class="nav__label"><span>Main</span></p>
       <a class="nav__item" href="../dashboard/index.html"><svg class="i" aria-hidden="true"><use href="#i-nav-dashboard"/></svg><span>Dashboard</span></a>
       <a class="nav__item is-current" href="#/overview" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-nav-clock-fill"/></svg><span>Timesheets</span></a>
-      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-live-location"/></svg><span>Live locations</span></a>
+      <a class="nav__item" href="../live/index.html"><svg class="i" aria-hidden="true"><use href="#i-nav-live-location"/></svg><span>Live locations</span></a>
       <a class="nav__item" href="../timeoff/index.html"><svg class="i" aria-hidden="true"><use href="#i-nav-timeoff"/></svg><span>Time off</span></a>
+      <a class="nav__item" href="../overtime/index.html"><svg class="i" aria-hidden="true"><use href="#i-hours-overtime"/></svg><span>Overtime bank</span></a>
       <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-reports"/></svg><span>Reports</span></a>
       <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-invoice"/></svg><span>Invoices</span></a>
       <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg><span>Productivity</span></a>
@@ -75,7 +76,7 @@
           <div class="tabs" role="tablist" aria-label="Member timesheet" id="detailTabs">
             <button role="tab" class="tabs__tab" id="dtEntries" data-tab="entries" aria-controls="panelEntries" aria-selected="true">Time entries</button>
             <button role="tab" class="tabs__tab" id="dtPayroll" data-tab="payroll" aria-controls="panelPayroll" aria-selected="false" tabindex="-1">Payroll</button>
-            <button role="tab" class="tabs__tab" id="dtShots" data-tab="screenshots" aria-controls="panelShots" aria-selected="false" tabindex="-1">Screenshots</button>
+            <button role="tab" class="tabs__tab" id="dtShots" data-tab="screenshots" aria-controls="panelShots" aria-selected="false" data-proto="off" tabindex="-1">Screenshots</button>
           </div>
         </div>
       </div>
@@ -104,17 +105,13 @@
             <div class="stepper">
               <button class="round-btn round-btn--outline round-btn--36" id="prevBtn" aria-label="Previous week"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
               <div class="filter">
-                <button type="button" class="filter__btn" id="rangeBtn"><span id="rangeLabel">16 Nov – 22 Nov</span><svg class="i i-16" aria-hidden="true"><use href="#i-calendar"/></svg></button>
+                <button type="button" class="filter__btn" id="rangeBtn"><span id="rangeLabel">16 Nov – 22 Nov</span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
               </div>
               <button class="round-btn round-btn--outline round-btn--36" id="nextBtn" aria-label="Next week"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
             </div>
             <div class="reveal is-hidden" id="todayWrap" inert><div><button class="btn btn--outlined btn--36" id="todayBtn">Today</button></div></div>
           </div>
           <div class="bar__group">
-            <div class="filter" id="legendWrap" hidden>
-              <button class="btn btn--outlined btn--36" id="legendBtn" aria-expanded="false" aria-controls="legendMenu"><svg class="i i-16" aria-hidden="true"><use href="#i-info"/></svg>Legend</button>
-              <div class="menu menu--legend is-right" id="legendMenu" role="region" aria-label="Legend" hidden></div>
-            </div>
             <button class="btn btn--outlined btn--36" id="exportBtn" aria-haspopup="dialog"><svg class="i i-16" aria-hidden="true"><use href="#i-download"/></svg>Export</button>
           </div>
         </div>
@@ -132,7 +129,7 @@
             <div class="menu" id="statusMenu" role="dialog" aria-label="Statuses" hidden></div>
           </div>
           <div class="filter">
-            <button class="filter__btn filter__btn--add" id="addFilterBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="addFilterMenu"><svg class="i i-16" aria-hidden="true"><use href="#i-plus"/></svg><span>More filters</span></button>
+            <button class="round-btn round-btn--outline round-btn--36" id="addFilterBtn" aria-label="More filters" title="More filters" aria-haspopup="dialog" aria-expanded="false" aria-controls="addFilterMenu"><svg class="i i-16" aria-hidden="true"><use href="#i-settings"/></svg></button>
             <div class="menu is-right" id="addFilterMenu" role="dialog" aria-label="More filters" hidden></div>
           </div>
           <button class="link-btn" id="clearAll" hidden>Clear filters</button>
@@ -172,7 +169,9 @@
             <div class="bar__group">
               <div class="stepper">
                 <button class="round-btn round-btn--outline round-btn--36" id="apPrev" aria-label="Previous pay period"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
-                <span class="period-label" id="apRange" aria-live="polite"></span>
+                <div class="filter">
+                  <button type="button" class="filter__btn" id="apRangeBtn"><span id="apRange" aria-live="polite"></span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+                </div>
                 <button class="round-btn round-btn--outline round-btn--36" id="apNext" aria-label="Next pay period"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
               </div>
               <div class="reveal is-hidden" id="apCurrentWrap" inert><div><button class="btn btn--outlined btn--36" id="apCurrent">This week</button></div></div>
@@ -187,8 +186,8 @@
             </table>
           </div>
           <p class="grid-empty" id="apEmpty" hidden></p>
-          <div class="ap-bulk" id="apBulk" role="region" aria-label="Selection" hidden>
-            <button type="button" class="ap-bulk__count" id="apBulkCount" title="Clear selection"><span id="apBulkCountText" aria-live="polite"></span><svg class="i i-16" aria-hidden="true"><use href="#i-x"/></svg></button>
+          <div class="bulk-bar" id="apBulk" role="region" aria-label="Selection" hidden>
+            <button type="button" class="bulk-bar__count" id="apBulkCount" title="Clear selection"><span id="apBulkCountText" aria-live="polite"></span><svg class="i i-16" aria-hidden="true"><use href="#i-x"/></svg></button>
             <button class="btn btn--outlined btn--36" id="apBulkReopen" hidden><svg class="i i-16" aria-hidden="true"><use href="#i-history"/></svg><span id="apBulkReopenLbl">Reopen</span></button>
             <button class="btn btn--positive btn--36" id="apBulkApprove"><svg class="i i-16" aria-hidden="true"><use href="#i-check"/></svg><span id="apBulkApproveLbl">Approve</span></button>
           </div>
@@ -231,9 +230,9 @@
           <div id="panelEntries" class="detail__panel" role="tabpanel" aria-labelledby="dtEntries">
             <div class="days" role="tablist" aria-label="Day" id="days"></div>
             <div id="dayPanel" role="tabpanel" tabindex="-1">
+              <div class="day-totals" id="dayTotals"></div>
               <div class="entries" id="entries"></div>
             </div>
-            <div class="accs l-stack" id="accs"></div>
           </div>
           <div id="panelPayroll" class="detail__panel" role="tabpanel" aria-labelledby="dtPayroll" hidden></div>
           <div id="panelShots" class="detail__panel" role="tabpanel" aria-labelledby="dtShots" hidden></div>
@@ -352,7 +351,9 @@
 <script src="../shared/menu-search.js"></script>
 <script src="../shared/date-picker.js"></script>
 <script src="../shared/dropdown.js"></script>
+<script src="../shared/num-field.js"></script>
 <script src="../shared/clock-panel.js"></script>
+<script src="../shared/member-cell.js"></script>
 <script src="../shared/time-off-store.js"></script>
 <script src="timesheets.js"></script>
 <script src="../shared/nav-pill.js"></script>

@@ -51,24 +51,30 @@
     const top = $("#topClockBtn");
     top.className = "round-btn " + (st === "in" ? "round-btn--stop" : "round-btn--go is-pulsing");
     top.innerHTML = icon(st === "in" ? "stop" : "play");
-    top.setAttribute("aria-label", st === "in" ? "Clock out" : st === "break" ? "End break" : "Clock in");
+    top.setAttribute("aria-label", st === "in" ? "Clock out" : "Clock in");
     top.title = top.getAttribute("aria-label");
     $("#topState").innerHTML = icon(st === "break" ? "pause" : "play");
     $("#clockRun").hidden = st === "out";
     const rb = $("#runBreak");
     rb.innerHTML = icon(st === "break" ? "play" : "coffee");
     rb.className = "round-btn " + (st === "break" ? "round-btn--go" : "round-btn--break");
-    rb.setAttribute("aria-label", st === "break" ? "End break" : "Start break");
+    rb.setAttribute("aria-label", st === "break" ? "Clock in" : "Start break");
     rb.title = rb.getAttribute("aria-label");
     const prev = lastWork(), resume = resumeContent(ACTIVITIES.find(x => x.id === prev?.act), PROJECTS.find(x => x.id === prev?.project));
     const tr = $("#topResumeBtn");
     tr.hidden = st !== "out"; tr.innerHTML = resume.html; tr.title = resume.label; tr.setAttribute("aria-label", resume.label);
+    /* On a break the top bar's Switch gives way to Resume (last activity and project, clocks in at once). */
+    const sw = $("#runSwitch"), swLabel = st === "break" ? resume.label : "Switch activity";
+    sw.className = st === "break" ? "resume resume-top" : "round-btn round-btn--go";
+    sw.innerHTML = st === "break" ? resume.html : icon("switch");
+    sw.setAttribute("aria-label", swLabel); sw.title = swLabel;
     { const A = ACTIVITIES.find(o => o.id === state.activity); $("#activityLabel").textContent = A?.name ?? "No activity"; $("#activityBtn").style.setProperty("--chip", A?.color ?? "var(--ap-none)"); }
     $("#projectLabel").textContent = PROJECTS.find(o => o.id === state.project)?.name ?? "No project";
     tick();
   }
   function tick() {
-    const st = status(), l = last(), secs = Math.floor(worked() * 60);
+    /* Counts the current stretch from zero (since this clock in, or since the break started); clocked out, the day's total. */
+    const st = status(), l = last(), secs = Math.max(0, Math.floor(st === "out" ? worked() * 60 : (nowMin() - l.start) * 60));
     $("#runTime").textContent = `${Math.floor(secs / 3600)}:${String(Math.floor(secs / 60) % 60).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}`;
     const txt = st === "out" && l ? `Last out ${ago(l.end)}` : st === "in" ? `In since ${fmtClock(l.start)}` : `On break since ${fmtClock(l.start)}`;
     $("#topLast").textContent = txt;
@@ -123,7 +129,7 @@
   $("#topResumeBtn").addEventListener("click", () => action("resume"));
   $("#topClockBtn").addEventListener("click", () => { const st = status(); action(st === "in" ? "out" : st === "break" ? "endbreak" : "in"); });
   $("#runBreak").addEventListener("click", () => action(status() === "break" ? "endbreak" : "break"));
-  $("#runSwitch").addEventListener("click", () => action("switch"));
+  $("#runSwitch").addEventListener("click", () => action(status() === "break" ? "resume" : "switch"));
   $("#runStop").addEventListener("click", () => action("out"));
 
   render();

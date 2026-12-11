@@ -88,6 +88,7 @@
     ist: { off: 3, label: "(GMT+3) Istanbul, Türkiye" },
   };
   const VIEWER_TZ = TZ.ny;
+  const regularOf = m => m.emp === "pt" ? 240 : 480; /* scheduled regular hours per workday: part-time 4h, everyone else 8h */
   const ME_ID = "jl";
 
   const P = (id, name, pos, group, sched, emp, tz, managed, loc) => ({ id, name, pos, group, sched, emp, tz, managed, loc, code: "" });
@@ -121,6 +122,7 @@
   const byId = id => MEMBERS.find(m => m.id === id);
   const ME = byId(ME_ID);
   // Neutral initials, as on the Dashboard; Activities & Projects colours stay on chips and the timeline.
+  const PHOTOS = { "Jane Long": "jane-long", "Hanna Ingveldardóttir": "hanna-ingveldardottir", "Dalma Zayas Orta": "dalma-zayas-orta", "Scott R. Maag": "scott-r-maag", "Devon Miles": "devon-miles", "Chikayo Kodama": "chikayo-kodama" };
   const avatar = (m, size = 48, extra = "") => `<span class="avatar avatar--${size}${m.id === ME_ID ? " avatar--me" : ""} ${extra}" aria-hidden="true">${initials(m.name)}</span>`;
 
   const HOLIDAYS = window.JibbleTimeOff ? window.JibbleTimeOff.HOLIDAYS : { "2026-11-11": "Veterans Day", "2026-11-26": "Thanksgiving Day", "2026-11-27": "Day after Thanksgiving", "2026-12-25": "Christmas Day" };
@@ -197,7 +199,7 @@
     const short = info.rest || info.holiday || m.emp === "pt";
     const early = m.sched === "early";
     let t = (early ? 6 * 60 + 30 : 7 * 60 + 45) + Math.floor(r() * (early ? 50 : 95));
-    const target = short ? 180 + r() * 120 : 420 + r() * (r() < 0.25 ? 190 : 110);
+    const target = short ? 150 + r() * 120 : 360 + r() * (r() < 0.25 ? 190 : 110); /* tuned so roughly a third of worked days run into overtime */
     const plat = pick(r, PLATFORMS);
     const a1 = pick(r, ACTIVITIES).id, p1 = pick(r, PROJECTS).id, a2 = pick(r, ACTIVITIES).id, p2 = r() < 0.6 ? p1 : pick(r, PROJECTS).id;
     const out = [];
@@ -250,6 +252,18 @@
     HISTORY.push({ mid: "am", day: key(d), ts: "17 Nov, 4:14 pm", change: "Deleted Clock in at 9:15 am", reason: "Duplicate entry", by: "Jane Long" });
   })();
 
+  // Seed Amara's overtime scenario so the Payroll tab shows each kind: daily OT (Mon 16), daily + double OT (Tue 17),
+  // public holiday work (Veterans Day, Wed 11) and rest-day work (Sat 14). Times are minutes from midnight.
+  (() => {
+    const m = byId("ao"), H = (h, mm = 0) => h * 60 + mm;
+    const day = (dk, evs) => { ENTRIES.set(m.id + "|" + dk, evs.map(([type, t, act, proj, note, plat, flags]) => Object.assign(ev(type, t, act, proj, note, plat), { flags: flags || {} }))); };
+    const F = { face: true, loc: true };
+    day("2026-11-16", [["in", H(8, 5), "sup", "fit", "", "mobile", F], ["break", H(12), null, null, "", "mobile", F], ["in", H(12, 30), "meet", "fit", "Reviewing the support backlog before stand-up.", "mobile", F], ["out", H(18, 20), null, null, "Staying late to tackle the workload on the website.", "mobile", F]]);
+    day("2026-11-17", [["in", H(7, 30), "test", "app", "Release 4.2 regression pass.", "mobile", F], ["break", H(12), null, null, "", "mobile", F], ["in", H(12, 30), "test", "app", "", "mobile", F], ["out", H(21, 10), null, null, "Release night: stayed until the build went out.", "mobile", F]]);
+    day("2026-11-11", [["in", H(9), "sup", "desk", "Covering the support queue on the holiday.", "web"], ["out", H(13, 30), null, null, "", "web"]]);
+    day("2026-11-14", [["in", H(10), "test", "app", "Weekend smoke test before Monday's release.", "web"], ["out", H(14, 15), null, null, "", "web"]]);
+  })();
+
   // ---------- Day computation ----------
   function compute(m, d) {
     const info = dayInfo(m, d);
@@ -275,15 +289,23 @@
     const first = live.find(e => e.type === "in");
     const lastOut = [...live].reverse().find(e => e.type === "out");
     const acts = [...new Set(live.filter(e => e.type === "in").map(e => e.act).filter(Boolean))];
-    return { info, all, live, hours, worked, brk, segs, durs, status, first, lastOut, acts, has: live.length + hours.length > 0 };
+    return { info, all, live, hours, worked, brk, segs, durs, status, first, lastOut, acts, target: regularOf(m), has: live.length + hours.length > 0 };
   }
+  const schedReg = c => c.info.rest || c.info.holiday || c.info.timeoff ? 0 : c.target; /* Daily Regular: the member's scheduled hours, same every workday; none on a day off */
+  const otOf = p => p.dot + p.ddot + p.rest + p.hol; /* overtime: past 8h, plus any work on a rest day or public holiday */
+  /* Overtime multipliers (sample rule set, set in Settings › Overtime). Payroll hours = regular + each overtime kind × its rate + time off. */
+  const OT_RATES = { dot: 1.5, ddot: 2, rest: 1.5, hol: 1.5 };
   function payroll(c) {
-    const w = c.worked, out = { regular: 0, dot: 0, ddot: 0, rest: 0, hol: 0, off: 0 };
+    const w = c.worked /* breaks are unpaid, so overtime counts worked time only */, out = { worked: c.worked, regular: 0, pbrk: 0, dot: 0, ddot: 0, rest: 0, hol: 0, off: 0 }; /* pbrk: paid breaks; the sample break types are all unpaid, so it stays 0 */
     if (c.info.rest) out.rest = w;
     else if (c.info.holiday) out.hol = w;
-    else { out.regular = Math.min(w, 480); out.dot = Math.min(Math.max(w - 480, 0), 240); out.ddot = Math.max(w - 720, 0); }
-    if (c.info.timeoff && !c.info.rest && !c.info.holiday) out.off = 480;
-    out.total = out.regular + out.dot + out.ddot + out.rest + out.hol + out.off;
+    else if (w > 0) {
+      /* Regular hours = the member's schedule (PRODUCT.md decision 8): a worked day pays the scheduled 8:00 (4:00 part-time),
+         whatever was tracked; tracked time past the schedule is overtime (first 4h daily, then double). */
+      const T = c.target; out.regular = T; out.dot = Math.min(Math.max(w - T, 0), 240); out.ddot = Math.max(w - T - 240, 0);
+    }
+    if (c.info.timeoff && !c.info.future && !c.info.rest && !c.info.holiday) out.off = c.target; /* time off counts once the day has happened */
+    out.total = out.regular + out.pbrk + out.off + Object.entries(OT_RATES).reduce((s, [k, r]) => s + out[k] * r, 0);
     return out;
   }
 
@@ -302,7 +324,6 @@
     size: store.get("size", 10),
     detail: { mid: "am", day: key(addDays(TODAY, -1)), tab: "entries" },
     tzMode: "theirs",
-    open: { tracked: false, payroll: false, history: false },
     activity: savedClock?.activity ?? "meet", project: savedClock?.project ?? "app",
   };
 
@@ -421,23 +442,25 @@
     menu.oninput = e => { if (!e.target.matches("[data-msearch]")) return; menu.querySelector("[data-sclear]").hidden = !e.target.value; menuSearch(menu, e.target.value); };
     menu.onclick = e => {
       if (e.target.closest("[data-sclear]")) { e.preventDefault(); const i = menu.querySelector("[data-msearch]"); i.value = ""; i.dispatchEvent(new Event("input", { bubbles: true })); i.focus(); }
-      if (e.target.closest("[data-clear]")) { s.clear(); menu.querySelectorAll("input[type=checkbox]").forEach(i => { i.checked = false; }); state.page = 1; renderList(); renderFiltersKeepMenu(); }
+      if (e.target.closest("[data-clear]")) { s.clear(); menu.querySelectorAll("input[type=checkbox]").forEach(i => { i.checked = false; }); state.page = 1; renderList(); renderFiltersKeepMenu(); menu.querySelector("[data-msearch], input[type=checkbox]")?.focus(); }
     };
   }
   function buildHourMenu(menu, kind) {
     menu.classList.add("menu--hours");
     const f = state.hourFilters[kind] || {};
-    const radio = (op, label) => `<label class="menu__opt menu__opt--radio"><input type="radio" name="op-${kind}" value="${op}" ${f.op === op ? "checked" : ""}><span class="dot"></span><span>${label}</span></label>
+    /* Number field with the table's sort chevrons as a stepper (mouse only; the arrow keys already step the input). */
+    const num = (attr, v, label) => `<div class="field">${JibbleNum.html(`min="0" step="0.5" ${attr} value="${v}"`, label)}</div>`; /* shared/num-field.js */
+    const radio = (op, label) => `<label class="menu__opt menu__opt--radio"><input type="radio" name="op-${kind}" value="${op}" ${f.op === op ? "checked" : ""}><span class="radio-dot"></span><span>${label}</span></label>
       <div class="hrs" data-op="${op}" ${f.op === op ? "" : "hidden"}>${op === "between"
-        ? `<div class="field"><input type="number" min="0" step="0.5" data-a value="${f.op === op ? f.a : ""}" aria-label="From hours"></div> and <div class="field"><input type="number" min="0" step="0.5" data-b value="${f.op === op ? f.b : ""}" aria-label="To hours"></div> hours`
-        : `<div class="field"><input type="number" min="0" step="0.5" data-a value="${f.op === op ? f.a : ""}" aria-label="Hours"></div> hours`}</div>`;
+        ? `${num("data-a", f.op === op ? f.a : "", "From hours")} and ${num("data-b", f.op === op ? f.b : "", "To hours")} hours`
+        : `${num("data-a", f.op === op ? f.a : "", "Hours")} hours`}</div>`;
     menu.innerHTML = `
       <label class="menu__opt"><input type="checkbox" data-exrest ${f.exRest ? "checked" : ""}><span class="box">${icon("check")}</span><span>Exclude rest days &amp; public holidays</span></label>
       <label class="menu__opt"><input type="checkbox" data-exoff ${f.exOff ? "checked" : ""}><span class="box">${icon("check")}</span><span>Exclude time offs</span></label>
       <hr class="menu__sep">
       ${radio("more", "More than")}${radio("less", "Less than")}${radio("between", "Between")}${radio("equal", "Equal to")}
       <p class="form-error" data-err hidden></p>
-      <div class="menu__foot"><button type="button" data-clear>Clear selection</button><button type="button" data-apply class="is-primary">Apply</button></div>`;
+      <div class="menu__foot"><button type="button" data-clear ${state.hourFilters[kind] ? "" : "hidden"}>Clear selection</button><button type="button" data-apply class="is-primary">Apply</button></div>`;
     menu.onchange = e => {
       if (e.target.type === "radio") menu.querySelectorAll(".hrs").forEach(h => { h.hidden = h.dataset.op !== e.target.value; if (!h.hidden) h.querySelector("input").focus(); });
     };
@@ -556,25 +579,27 @@
   // ---------- List: table ----------
   function columns() {
     const days = periodDays();
-    if (state.period === "week") return days.map((d, i) => ({ id: "d" + i, kind: "day", day: d, head: `<span class="day-h">${DOW3[d.getDay()]} <span class="day-n">${d.getDate()}</span></span>`, today: key(d) === TODAY_KEY, future: cmpDay(d) > 0, label: fmtDay(d) }));
+    if (state.period === "week") return days.map((d, i) => ({ id: "d" + i, kind: "day", day: d, head: `<span class="day-h">${DOW3[d.getDay()]} <span class="day-n">${d.getDate()}</span></span>`, today: key(d) === TODAY_KEY, future: cmpDay(d) > 0, nosort: cmpDay(d) > 0 /* future days have no data: plain header, no sort or hover */, label: fmtDay(d) }));
     if (state.period === "day") {
       const d = days[0];
       return [
         { id: "first", kind: "first", day: d, head: "First in", label: "First in" },
         { id: "last", kind: "last", day: d, head: "Last out", label: "Last out" },
         { id: "reg", kind: "reg", day: d, head: "Regular", label: "Regular" },
+        { id: "ot", kind: "ot", day: d, head: "Overtime", label: "Overtime" },
       ];
     }
-    // Month: one heat square per day, as live; the Legend explains the bands.
-    return days.map((d, i) => ({ id: "d" + i, kind: "mday", day: d, head: `<span class="day-h day-h--stack"><span>${DOW3[d.getDay()][0]}</span><span class="day-n">${d.getDate()}</span></span>`, today: key(d) === TODAY_KEY, future: cmpDay(d) > 0, label: fmtDay(d), nosort: true }));
+    // Month: the weekly cells (durations, chips, live dot, overtime moon) in compact columns.
+    return days.map((d, i) => ({ id: "d" + i, kind: "day", compact: true, day: d, head: `<span class="day-h">${DOW3[d.getDay()]} <span class="day-n">${d.getDate()}</span></span>`, today: key(d) === TODAY_KEY, future: cmpDay(d) > 0, label: fmtDay(d), nosort: true }));
   }
   function cellValue(m, col) {
-    if (col.kind === "day" || col.kind === "mday") return trackedOf(compute(m, col.day));
+    if (col.kind === "day") return trackedOf(compute(m, col.day));
     if (col.kind === "week") return col.days.reduce((s, d) => s + compute(m, d).worked, 0);
     const c = compute(m, col.day);
     if (col.kind === "first") return c.first ? c.first.t : null;
     if (col.kind === "last") return c.lastOut ? c.lastOut.t : null;
-    if (col.kind === "reg") return payroll(c).regular;
+    if (col.kind === "reg") return schedReg(c);
+    if (col.kind === "ot") return otOf(payroll(c));
     return 0;
   }
   const totalFor = (m, days) => days.reduce((s, d) => s + trackedOf(compute(m, d)), 0);
@@ -621,11 +646,12 @@
     $("#todayBtn").textContent = { week: "This week", month: "This month" }[state.period] || "Today";
 
     // Columns: member 302 → 240 floor, total 140 → 100, days share the rest (≥104).
-    $("#gridCols").innerHTML = `<col data-col="member">${cols.map(() => "<col>").join("")}<col data-col="total">`;
-    const dayMin = state.period === "day" ? 140 : state.period === "month" ? 22 : 112;
+    /* Month: every day column is a fixed compact width that fits a duration plus the overtime moon, and the table scrolls sideways. Member and Total are sized as in Weekly. */
+    const MONTH_DAY = 84; /* narrowest width where the "Rest day" chip fits whole (63px chip + 4px air each side + 6px cell padding); longer chips clip with … */
+    $("#gridCols").innerHTML = `<col data-col="member">${cols.map(() => state.period === "month" ? `<col style="width:${MONTH_DAY}px">` : "<col>").join("")}<col data-col="total">`;
+    const dayMin = state.period === "day" ? 140 : state.period === "month" ? MONTH_DAY : 112;
     $("#grid").classList.toggle("grid--month", state.period === "month");
-    $("#legendWrap").hidden = state.period !== "month";
-    $("#grid").style.minWidth = `${(state.period === "month" ? 200 : 272) + cols.length * dayMin + 88}px`;
+    $("#grid").style.minWidth = `${272 + cols.length * dayMin + 88}px`;
     sizeColumns();
 
     const ariaSort = id => state.sort.key === id ? (state.sort.dir === "asc" ? "ascending" : "descending") : "none";
@@ -635,7 +661,7 @@
       <th scope="col" class="c-total" aria-sort="${ariaSort("total")}">${sortHead("total", state.period === "day" ? "Tracked" : "Total", "right")}</th></tr>`;
 
     $("#gridBody").innerHTML = rows.map(m => `<tr>
-      <th scope="row" class="c-member"><a class="mem" href="#/details/${m.id}/${key(defaultDay(days))}">${avatar(m)}<span class="mem__text"><span class="mem__name">${esc(m.name)}</span><span class="mem__role">${esc(m.pos)}</span></span></a></th>
+      <th scope="row" class="c-member">${JibbleMember.cell(m, { me: m.id === ME_ID, href: `#/details/${m.id}/${key(defaultDay(days))}` })}</th>
       ${cols.map(c => `<td${c.future ? ' class="is-future"' : ""}>${cellHtml(m, c)}</td>`).join("")}
       <td class="c-total">${totalHtml(m, days)}</td></tr>`).join("");
 
@@ -656,27 +682,10 @@
     if (info.rest) return `<span class="tag tag--rest"><span>Rest day</span></span>`;
     return "";
   }
-  // Monthly status tiles, as live Jibble: green = full day (8h+), yellow = under 8h, red = a past workday with no time.
-  // Days off show an icon instead: rest day, public holiday, time off. Overtime adds a corner dot.
-  const DAY_TARGET = 480;
-  // Jibble-style heatmap: tile colour = hours tracked (2h buckets), icon = day marker.
-  const HEAT_BUCKETS = [["h0", "0 hours"], ["h1", "0-2 hours"], ["h2", "2-4 hours"], ["h3", "4-6 hours"], ["h4", "6-8 hours"], ["h5", "8-10 hours"], ["h6", "10+ hours"]];
-  const HEAT_MARKS = [["holiday", "calendar", "Public holiday"], ["rest", "palm", "Rest day"], ["off", "case", "Time off"], ["short", "history", "Shortened workday"], ["ot", "moon", "Overtime"]];
-  const HEAT_ICON = Object.fromEntries(HEAT_MARKS.map(([k, ic]) => [k, ic]));
-  const bucketOf = v => v <= 0 ? "h0" : "h" + Math.min(6, Math.floor(v / 120) + 1);
-  const heatTile = mk => mk ? icon(HEAT_ICON[mk], "i i-14") : "";
-  function heatHtml(m, d) {
-    const c = compute(m, d), v = trackedOf(c), i = c.info, p = payroll(c);
-    const ot = p.dot + p.ddot + p.rest + p.hol > 0, short = m.emp === "pt" && !i.rest && !i.holiday && !i.timeoff;
-    const mk = i.timeoff ? "off" : i.holiday ? "holiday" : i.rest ? "rest" : ot ? "ot" : short ? "short" : "";
-    const words = [i.timeoff && TIME_OFF_NAME[i.timeoff], i.holiday && `Public Holiday (${i.holiday})`, i.rest && "Rest day", short && "Shortened workday", v ? `${hmm(v)} tracked` : "no time tracked", ot && "includes overtime"].filter(Boolean).join(", ");
-    if (i.future) return `<span class="hm hm--future" aria-hidden="true">${heatTile(i.timeoff ? "off" : i.holiday ? "holiday" : i.rest ? "rest" : "")}</span>`;
-    const lvl = i.today && !v ? "none" : bucketOf(v);
-    return `<a class="hm hm--${lvl}" href="#/details/${m.id}/${key(d)}" aria-label="${esc(m.name)}, ${fmtDay(d)}: ${esc(words)}" data-tip="${fmtDay(d)} · ${esc(words)}">${heatTile(mk)}</a>`;
-  }
 
+  // Live state: a status dot right of the running time (green = ongoing, yellow = on break), shared tooltip via data-tip.
+  const liveDot = c => c.status === "in" ? `<span class="live-dot live-dot--in" data-tip="Ongoing" aria-hidden="true"></span>` : c.status === "break" ? `<span class="live-dot live-dot--break" data-tip="On break" aria-hidden="true"></span>` : "";
   function cellHtml(m, col) {
-    if (col.kind === "mday") return heatHtml(m, col.day);
     if (col.kind === "week") {
       const v = cellValue(m, col);
       return `<button class="cell" data-goweek="${key(col.days[0])}" aria-label="${esc(m.name)}, ${esc(col.label)}: ${v ? hmm(v) + " tracked" : "no time"}. Open week"><span class="cell__h${v ? "" : " is-empty"}">${v ? hhmm(v) : "–"}</span></button>`;
@@ -685,25 +694,31 @@
     if (col.kind !== "day") {
       let body;
       if (col.kind === "first") body = c.first ? clock12(c.first.t) : null;
-      else if (col.kind === "last") body = c.lastOut ? clock12(c.lastOut.t) : c.status === "in" || c.status === "break" ? `<span class="tag tag--${c.status === "in" ? "ongoing" : "break"}">${c.status === "in" ? "ongoing" : "on break"}</span>` : null;
-      else if (col.kind === "reg") { const r = payroll(c).regular; body = r ? hhmm(r) : null; }
+      else if (col.kind === "last") body = c.status === "in" || c.status === "break" ? null : c.lastOut ? clock12(c.lastOut.t) : null; /* still clocked in: no last out yet; the live dot sits beside Tracked, as in Weekly */
+      else if (col.kind === "reg") { const r = schedReg(c); body = r ? hhmm(r) : null; }
+      else if (col.kind === "ot") { const o = otOf(payroll(c)); body = o ? hhmm(o) : null; }
       else if (col.kind === "brk") body = c.brk ? hmm(c.brk) : null;
       else body = c.acts.length ? `<span class="acts">${c.acts.map(a => { const A = ACTIVITIES.find(x => x.id === a); return A ? `<span class="dd-chip dd-chip--color" style="--chip:${A.color}">${esc(A.name)}</span>` : ""; }).join("")}</span>` : null;
       const tag = col.kind === "first" ? tagFor(c.info) : "";
-      return `<a class="cell" href="${href}" aria-label="${esc(m.name)}, ${esc(col.label)}: ${body ? String(body).replace(/<[^>]+>/g, " ").trim() : "none"}">${tag}${body && body.startsWith("<") ? body : `<span class="cell__h${body ? "" : " is-empty"}">${body || "–"}</span>`}</a>`;
+      return `<a class="cell" href="${href}" aria-label="${esc(m.name)}, ${esc(col.label)}: ${body ? String(body).replace(/<[^>]+>/g, " ").trim() : col.kind === "last" && c.status ? (c.status === "break" ? "none yet, on break" : c.status === "in" ? "none yet, ongoing" : "none") : "none"}">${tag}${body && body.startsWith("<") ? body : `<span class="cell__h${body ? "" : " is-empty"}">${body || "–"}</span>`}</a>`;
     }
-    const tag = tagFor(c.info);
+    const tag = tagFor(c.info); /* Monthly too: the chip is clipped with "…" when the compact column is narrower */
     const v = trackedOf(c);
-    const showH = v > 0 || !(c.info.rest || c.info.timeoff || c.info.holiday);
-    const hours = showH ? `<span class="cell__h${v ? "" : " is-empty"}">${v ? hhmm(v) : "–"}</span>` : "";
-    const live = c.status === "in" ? `<span class="tag tag--ongoing">ongoing</span>` : c.status === "break" ? `<span class="tag tag--break">on break</span>` : "";
-    const state_ = [c.info.timeoff && TIME_OFF_NAME[c.info.timeoff], c.info.holiday && `Public Holiday (${c.info.holiday})`, c.info.rest && "Rest day", v ? `${hmm(v)} tracked` : "no time tracked", c.status === "in" && "ongoing", c.status === "break" && "on break"].filter(Boolean).join(", ");
+    // Live state is a status dot to the right of the time (green = ongoing, yellow = on break); the link's aria-label names it; data-tip shows the shared tooltip on hover.
+    const live = liveDot(c);
+    const showH = v > 0 || live || !(c.info.rest || c.info.timeoff || c.info.holiday);
+    const ot = otOf(payroll(c));
+    const otMark = ot ? `<span class="ot-mark" data-tip="${hmm(ot)} overtime" aria-hidden="true">${icon("hours-overtime-fill", "i")}</span>` : "";
+    const hours = showH ? `<span class="cell__h${v ? "" : " is-empty"}${ot ? " is-ot" : ""}">${otMark}${v ? hhmm(v) : "–"}${live}</span>` : "";
+    const state_ = [c.info.timeoff && TIME_OFF_NAME[c.info.timeoff], c.info.holiday && `Public Holiday (${c.info.holiday})`, c.info.rest && "Rest day", v ? `${hmm(v)} tracked` : "no time tracked", ot && `${hmm(ot)} overtime`, c.status === "in" && "ongoing", c.status === "break" && "on break"].filter(Boolean).join(", ");
     const add = c.info.future ? "" : `<button class="cell__add" data-add="${m.id}|${key(d)}" aria-label="Add time for ${esc(m.name)} on ${fmtDay(d)}" title="Add time">${icon("plus")}</button>`;
-    return `<a class="cell${c.info.future ? " cell--future" : ""}" href="${href}" aria-label="${esc(m.name)}, ${fmtDay(d)}: ${esc(state_)}">${tag}${hours}${live}</a>${add}`;
+    // Future days are not interactive: no link, no hover, no add button.
+    if (c.info.future) return `<div class="cell cell--future">${tag}${hours}</div>`;
+    return `<a class="cell" href="${href}" aria-label="${esc(m.name)}, ${fmtDay(d)}: ${esc(state_)}">${tag}${hours}</a>${add}`;
   }
   function totalHtml(m, days) {
-    const t = totalFor(m, days);
-    return `<span class="t${t ? "" : " is-empty"}">${t ? hhmm(t) : "–"}</span>`;
+    const t = totalFor(m, days), live = state.period === "day" ? liveDot(compute(m, days[0])) : "";
+    return `<span class="t${t ? "" : " is-empty"}">${t ? hhmm(t) : "–"}${live}</span>`;
   }
 
   function renderPager(n, pages) {
@@ -725,7 +740,7 @@
     const w = $("#gridWrap").clientWidth || $("#content").clientWidth;
     const mc = $('#gridCols [data-col="member"]'), tc = $('#gridCols [data-col="total"]');
     if (!mc) return;
-    mc.style.width = (state.period === "month" ? 200 : Math.round(Math.min(340, Math.max(272, w * 0.28)))) + "px";
+    mc.style.width = Math.round(Math.min(340, Math.max(272, w * 0.28))) + "px";
     tc.style.width = Math.round(Math.min(104, Math.max(88, w * 0.09))) + "px";
   }
   function updateScrollCue() {
@@ -770,6 +785,9 @@
   // One table per day: Time · Type (with source flags) · Activity · Project · Note · Duration, edit/delete revealed on hover.
   function renderEntries(m, c, day) {
     const list = $("#entries");
+    // Day totals above the table: tracked = worked + breaks; auto deductions are not modelled (always 0).
+    const tot = (label, v, extra = "") => `<div class="day-total"><span class="day-total__label">${label}${extra}</span><span class="day-total__value">${hmm(v)}</span></div>`;
+    $("#dayTotals").innerHTML = tot("Tracked hours", trackedOf(c)) + tot("Worked hours", c.worked) + tot("Breaks", c.brk, `<span class="unpaid">(unpaid)</span>`) + tot("Auto deductions", 0);
     const rows = [...c.all].filter(e => e.type !== "hours").sort((a, b) => a.t - b.t || a.id - b.id);
     const hours = c.all.filter(e => e.type === "hours");
     if (!rows.length && !hours.length) {
@@ -779,13 +797,13 @@
     }
     const shift = viewerShift(m);
     const none = `<span class="is-empty">–</span>`;
-    list.innerHTML = `<table class="etable"><caption class="sr-only">Time entries, ${fmtDay(day)}</caption>
-      <colgroup><col class="col-time"><col class="col-type"><col class="col-act"><col class="col-proj"><col><col class="col-dur"><col class="col-ops"></colgroup>
-      <thead><tr><th scope="col">Time</th><th scope="col">Type</th><th scope="col">Activity</th><th scope="col">Project</th><th scope="col">Note</th><th scope="col" class="c-dur">Duration</th><th scope="col" class="c-ops"><span class="sr-only">Actions</span></th></tr></thead>
+    list.innerHTML = `<table class="elist"><caption class="sr-only">Time entries, ${fmtDay(day)}</caption>
+      <colgroup><col class="col-entry"><col class="col-type"><col class="col-flags"><col class="col-act"><col class="col-proj"><col><col class="col-dur"><col class="col-ops"></colgroup>
+      <thead><tr><th scope="col">Time entry</th><th scope="col">Type</th><th scope="col"><span class="sr-only">Details</span></th><th scope="col">Activity</th><th scope="col">Project</th><th scope="col">Note</th><th scope="col" class="c-dur">Duration</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
       <tbody>${rows.concat(hours).map(e => {
       const A = e.act && ACTIVITIES.find(a => a.id === e.act), Pj = e.proj && PROJECTS.find(p => p.id === e.proj);
       const d = c.durs.get(e.id);
-      const dur = e.deleted ? `<span class="tag tag--deleted">Deleted</span>` : d ? `<span class="entry__dur${d.live ? " is-live" : ""}">${hmm(d.len)}</span>` : none;
+      const dur = d ? `<span class="entry__dur${d.live ? " is-live" : ""}">${hmm(d.len)}</span>` : none;
       const typeChip = e.type === "in" ? `<span class="type type--in">${icon("login")}Clock in</span>` : e.type === "break" ? `<span class="type type--break">${icon("coffee")}Break</span>` : e.type === "out" ? `<span class="type type--out">${icon("logout")}Clock out</span>` : `<span class="type type--hours">${icon("clock")}Hour entry</span>`;
       const [pi, pl] = PLAT[e.plat] || PLAT.web;
       const flags = [
@@ -795,82 +813,58 @@
         e.flags.face ? `<span role="img" aria-label="Face recognition" data-tip="Face recognition">${icon("face")}</span>` : "",
         e.manual ? `<span role="img" aria-label="Manual entry" data-tip="Manual entry">${icon("hand")}</span>` : "",
       ].join("");
+      /* Clock photo: the member's selfie when the entry was face-verified, otherwise an empty person placeholder (as in the concept). */
+      const photo = e.flags.face
+        ? `<span class="avatar avatar--48 elist__photo" aria-hidden="true">${PHOTOS[m.name] ? `<img src="../shared/assets/avatars/${PHOTOS[m.name]}.png" alt="" width="48" height="48">` : initials(m.name)}</span>`
+        : `<span class="elist__photo elist__photo--none" aria-hidden="true">${icon("person")}</span>`;
       const timeTxt = e.type === "hours" ? none : clock12(e.t + shift);
       const label = `${e.type === "hours" ? "Hour entry " + hmm(e.dur) : `${{ in: "Clock in", break: "Break", out: "Clock out" }[e.type]} at ${clock12(e.t + shift)}`}`;
+      const act = A ? `<span class="dd-chip dd-chip--color" style="--chip:${A.color}" title="${esc(A.name)}">${esc(A.name)}</span>` : none;
+      const proj = Pj ? `<span class="dd-chip dd-chip--color" style="--chip:${Pj.color}" title="${esc(Pj.name)}${e.task ? ` · ${esc(e.task)}` : ""}">${esc(Pj.name)}${e.task ? ` · ${esc(e.task)}` : ""}</span>` : none;
+      const note = e.note ? `<p class="entry__note" data-tip="${esc(e.note)}" data-tip-overflow>${esc(e.note)}</p>` : none;
       return `<tr class="${e.deleted ? "is-deleted" : ""}" data-id="${e.id}">
-        <td class="c-time">${timeTxt}</td>
-        <td><span class="etable__type">${typeChip}<span class="flags">${flags}</span></span></td>
-        <td>${A ? `<span class="dd-chip dd-chip--color" style="--chip:${A.color}" title="${esc(A.name)}">${esc(A.name)}</span>` : none}</td>
-        <td>${Pj ? `<span class="dd-chip dd-chip--grey" title="${esc(Pj.name)}">${esc(Pj.name)}${e.task ? ` · ${esc(e.task)}` : ""}</span>` : none}</td>
-        <td class="c-note">${e.note ? `<p class="entry__note" data-tip="${esc(e.note)}" data-tip-overflow>${esc(e.note)}</p>` : none}</td>
+        <td><span class="elist__entry">${photo}<span class="c-time">${timeTxt}</span></span></td>
+        <td>${typeChip}</td>
+        <td><span class="flags">${flags}</span></td>
+        <td>${act}</td>
+        <td>${proj}</td>
+        <td>${note}</td>
         <td class="c-dur">${dur}</td>
-        <td class="c-ops">${e.deleted ? "" : `<span class="entry__acts"><button class="icon-btn" data-edit="${e.id}" aria-label="Edit ${esc(label)}" title="Edit">${icon("pencil")}</button><button class="icon-btn" data-del="${e.id}" aria-label="Delete ${esc(label)}" title="Delete">${icon("trash")}</button></span>`}</td>
+        <td class="c-ops">${e.deleted ? `<span class="tag tag--deleted">Deleted</span>` : `<span class="entry__acts"><button class="icon-btn" data-edit="${e.id}" aria-label="Edit ${esc(label)}" title="Edit">${icon("pencil")}</button><button class="icon-btn" data-del="${e.id}" aria-label="Delete ${esc(label)}" title="Delete">${icon("trash")}</button></span>`}</td>
       </tr>`;
     }).join("")}</tbody></table>`;
   }
 
   function renderAccordions(m, week) {
-    const comps = week.map(d => ({ d, c: compute(m, d) }));
-    const tot = comps.reduce((s, x) => ({ w: s.w + x.c.worked, b: s.b + x.c.brk }), { w: 0, b: 0 });
     const hist = HISTORY.filter(h => h.mid === m.id && week.some(d => key(d) === h.day));
-    const card = (title, sub, meta, body) => `<section class="tcard"><header class="tcard__head"><span class="acc__title"><h2 class="tcard__title">${title}</h2><p class="tcard__sub">${sub}</p></span><span class="acc__meta">${meta}</span></header>${body}</section>`;
     $("#historyCount").textContent = hist.length;
     $("#historyCount").hidden = !hist.length;
     $("#historyBody").innerHTML = hist.length
       ? `<p class="fs__hint">Time entries that were added or changed by hand, ${fmtD(week[0])} – ${fmtD(week[6])}</p><div class="kv-wrap"><table class="kv kv--text"><thead><tr><th>Change</th><th>Reason</th><th>Timestamp</th></tr></thead><tbody>${hist.map(h => `<tr><td>${esc(h.change)}<br><span class="cell__sub">by ${esc(h.by)}</span></td><td>${esc(h.reason || "-")}</td><td>${esc(h.ts)}</td></tr>`).join("")}</tbody></table></div>`
       : `<p class="panel-note">No manual changes this week.</p>`;
-    $("#accs").innerHTML =
-      card("Tracked hours", "Worked hours and breaks for each day", hmm(tot.w + tot.b), hoursGrid(m, week, ["tracked"]));
   }
-  // Week grid (Jibble's payroll layout): metrics down the side with the week total beside each label,
-  // days across with each day's tracked total, rest days grouped under one bar, week arrows at both ends.
-  // Rows and labels mirror the side panel's Weekly summary.
-  const HOUR_GROUPS = {
-    tracked: [
-      ["Tracked hours", c => trackedOf(c), true],
-      ["Worked hours", c => c.worked],
-      [`Breaks<span class="unpaid">UNPAID</span>`, c => c.brk],
-      ["Auto deductions", () => 0],
-    ],
-    payroll: [
-      ["Payroll hours", (c, p) => p.total, true],
-      ["Regular hours", (c, p) => p.regular],
-      ["Daily OT", (c, p) => p.dot],
-      ["Daily double OT", (c, p) => p.ddot],
-      ["Rest day OT", (c, p) => p.rest],
-      ["Public holiday OT", (c, p) => p.hol],
-      ["Time off", (c, p) => p.off],
-    ],
-  };
-  function hoursGrid(m, week, groups) {
-    const comps = week.map(d => compute(m, d)), pays = comps.map(payroll);
-    const infos = week.map(d => dayInfo(m, d));
-    const v = x => x ? hmm(x) : "-";
-    const cell = x => `<td class="${x ? "" : "is-muted"}">${v(x)}</td>`;
-    const atNow = weekStart(addDays(week[0], 7)) > weekStart(TODAY);
-    // Rest-day bar row: consecutive rest days share one bar
-    let bar = "", i = 0;
-    while (i < 7) {
-      if (!infos[i].rest) { bar += `<td></td>`; i++; continue; }
-      let n = 0; while (i + n < 7 && infos[i + n].rest) n++;
-      bar += `<td colspan="${n}"><span class="wk__rest">Rest day</span></td>`; i += n;
-    }
-    const head = `<thead>
-      <tr class="wk__bar" aria-hidden="true"><td colspan="3"></td>${bar}<td></td></tr>
-      <tr><th scope="col" class="wk__label"><span class="sr-only">Metric</span></th><th scope="col" class="wk__total">Week</th>
-        <td class="wk__nav"><button class="round-btn round-btn--36" data-wk="-1" aria-label="Previous week">${icon("chevron-left")}</button></td>
-        ${week.map((d, j) => `<th scope="col" class="wk__day${key(d) === TODAY_KEY ? " is-today" : ""}${infos[j].future || infos[j].rest ? " is-dim" : ""}">${DOW3[d.getDay()]}, ${d.getDate()}<span class="kv__sub">${v(trackedOf(comps[j]))}</span></th>`).join("")}
-        <td class="wk__nav">${atNow ? "" : `<button class="round-btn round-btn--36" data-wk="1" aria-label="Next week">${icon("chevron-right")}</button>`}</td></tr></thead>`;
-    const body = groups.map(g => `<tbody>${HOUR_GROUPS[g].map(([label, f, lead]) => {
-      const vals = comps.map((c, j) => f(c, pays[j])), tot = vals.reduce((a, b) => a + b, 0);
-      return `<tr class="${lead ? "kv__group" : "kv__sub-row"}"><th scope="row" class="wk__label">${label}</th><td class="wk__total">${v(tot)}</td><td class="wk__nav"></td>${vals.map(cell).join("")}<td class="wk__nav"></td></tr>`;
-    }).join("")}</tbody>`).join("");
-    return `<div class="kv-wrap"><table class="kv kv--week">${head}${body}</table></div>`;
-  }
+  // Payroll hours: the default table (card, 48px header, --border rows). Regular hours first, then paid breaks, overtime kinds and time off,
+  // Payroll hours as the bold total row, one column per day. Overtime rows carry an info tooltip with the rule and its rate (sample rule set).
+  const PAYROLL_ROWS = [
+    ["Regular hours", p => p.regular],
+    ["Paid breaks", p => p.pbrk],
+    ["Daily", p => p.dot, false, "After 8:00 worked in a day.", OT_RATES.dot],
+    ["Daily double", p => p.ddot, false, "After 12:00 worked in a day.", OT_RATES.ddot],
+    ["Rest day", p => p.rest, false, "Any time worked on a rest day.", OT_RATES.rest],
+    ["Public holiday", p => p.hol, false, "Any time worked on a public holiday.", OT_RATES.hol],
+    ["Time off", p => p.off],
+    ["Payroll hours", p => p.total, true],
+  ];
   function renderPayrollTab(m, week) {
-    $("#panelPayroll").innerHTML = `<div class="panel-head"><h2 class="panel-title">Payroll hours</h2><p class="panel-sub">Hours generated from tracked time to prepare for payroll, ${fmtD(week[0])} – ${fmtD(week[6])}</p></div>
-      <div class="tcard">${hoursGrid(m, week, ["tracked", "payroll"])}</div>
-      <p class="panel-note">Overtime here follows a sample rule set: daily overtime after 8 hours, double after 12, rest days and public holidays paid as overtime, 8 hours per day of time off.</p>`;
+    const pays = week.map(d => payroll(compute(m, d))), infos = week.map(d => dayInfo(m, d));
+    const v = x => x ? hmm(x) : `<span class="is-empty">-</span>`;
+    const head = `<thead><tr><th scope="col">Breakdown</th>${week.map((d, j) => `<th scope="col" class="c-day${key(d) === TODAY_KEY ? " is-today" : ""}${infos[j].future ? " is-future" : ""}"><span class="day-h">${DOW3[d.getDay()]} <span class="day-n">${d.getDate()}</span></span>${infos[j].rest ? `<span class="sr-only">, rest day</span>` : ""}</th>`).join("")}</tr></thead>`;
+    const body = `<tbody>${PAYROLL_ROWS.map(([label, f, lead, rule, rate]) => {
+      const vals = pays.map(f);
+      const tipBtn = rule ? `<span class="ptable__tip" tabindex="0" role="img" aria-label="${rule}" data-tip="${rule}">${icon("info")}</span>` : "";
+      return `<tr${lead ? ` class="is-lead"` : ""}><th scope="row"><span class="ptable__label">${label}${rate ? `<span class="ptable__rate">(×${rate.toFixed(1)})</span>` : ""}${tipBtn}</span></th>${vals.map(x => `<td class="c-day">${v(x)}</td>`).join("")}</tr>`;
+    }).join("")}</tbody>`;
+    $("#panelPayroll").innerHTML = `<div class="entries"><table class="ptable"><caption class="sr-only">Payroll hours, ${fmtD(week[0])} – ${fmtD(week[6])}</caption>${head}${body}</table></div>`;
   }
   function renderShots(m, day) {
     $("#panelShots").innerHTML = `<div class="day-empty">${icon("image")}<strong>No screenshots here</strong>You can use the desktop app for time tracking and screenshot recording.</div>`;
@@ -887,7 +881,7 @@
   function renderSide(m, week) {
     const off = TZ[m.tz].off;
     const st = memberStatus(m);
-    $("#whoBtn").innerHTML = `<span class="who__av" data-status="${st.s}">${avatar(m, 48)}</span><span class="who__text"><span class="who__name">${esc(m.name)}</span><span class="who__meta">${esc(st.text)}</span></span>`;
+    $("#whoBtn").innerHTML = `<span class="who__av" data-status="${st.s}">${avatar(m, 40)}</span><span class="who__text"><span class="who__name">${esc(m.name)}</span><span class="who__meta">${esc(st.text)}</span></span><svg class="i i-16 who__chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>`;
     $("#whoBtn").setAttribute("aria-label", `Member: ${m.name}. ${st.text}. Change member`);
 
     const comps = week.map(d => compute(m, d));
@@ -907,7 +901,7 @@
         <dl>
           <dt class="is-head">Tracked hours</dt><dd class="is-head">${v(w + b)}</dd>
           <dt>Worked hours</dt><dd>${v(w)}</dd>
-          <dt>Breaks<span class="unpaid">UNPAID</span></dt><dd>${v(b)}</dd>
+          <dt>Breaks<span class="unpaid">(unpaid)</span></dt><dd>${v(b)}</dd>
           <dt>Auto deductions</dt><dd>-</dd>
           <dt class="is-head">Payroll hours</dt><dd class="is-head">${v(sum("total"))}</dd>
           <dt>Regular hours</dt><dd>${v(sum("regular"))}</dd>
@@ -934,13 +928,13 @@
     const btn = $("#topClockBtn");
     btn.className = `round-btn ${st === "in" ? "round-btn--stop" : "round-btn--go is-pulsing"}`;
     btn.innerHTML = icon(st === "in" ? "stop" : "play");
-    btn.setAttribute("aria-label", st === "in" ? "Clock out" : st === "break" ? "End break" : "Clock in");
+    btn.setAttribute("aria-label", st === "in" ? "Clock out" : "Clock in");
     btn.title = btn.getAttribute("aria-label");
     $("#clockRun").hidden = !(st === "in" || st === "break");
     const rb = $("#runBreak");
     rb.className = `round-btn ${st === "break" ? "round-btn--go" : "round-btn--break"}`;
     rb.innerHTML = icon(st === "break" ? "play" : "coffee");
-    rb.setAttribute("aria-label", st === "break" ? "End break" : "Start break");
+    rb.setAttribute("aria-label", st === "break" ? "Clock in" : "Start break");
     rb.title = rb.getAttribute("aria-label");
     renderRunTime();
     const txt = st === "in" ? `Clocked in at ${clockShort(c.live.filter(e => e.type === "in").pop().t)}` : st === "break" ? "On break" : c.lastOut ? `Last out ${ago(nowMin() - c.lastOut.t)}` : "Not clocked in today";
@@ -953,9 +947,16 @@
     const top = $("#topResumeBtn");
     top.hidden = st !== "out";
     top.innerHTML = resume.html; top.title = resume.label; top.setAttribute("aria-label", resume.label);
+    /* On a break the top bar's Switch gives way to Resume (last activity and project, clocks in at once). */
+    const sw = $("#runSwitch"), swLabel = st === "break" ? resume.label : "Switch activity";
+    sw.className = st === "break" ? "resume resume-top" : "round-btn round-btn--go";
+    sw.innerHTML = st === "break" ? resume.html : icon("switch");
+    sw.setAttribute("aria-label", swLabel); sw.title = swLabel;
   }
+  /* Counts the current stretch from zero (since this clock in, or since the break started); clocked out, the day's total. */
   function renderRunTime() {
-    const secs = Math.floor(compute(ME, TODAY).worked * 60);
+    const c = compute(ME, TODAY), on = c.status === "in" || c.status === "break";
+    const secs = Math.max(0, Math.floor(on ? (nowMin() - (c.live.at(-1)?.t ?? nowMin())) * 60 : c.worked * 60));
     $("#runTime").textContent = `${Math.floor(secs / 3600)}:${String(Math.floor(secs / 60) % 60).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}`;
   }
   setInterval(renderRunTime, 1000);
@@ -991,24 +992,25 @@
       isOut ? null : state.activity, isOut ? null : state.project, fields.note, "web");
     entry.loc = fields.location;
     entriesFor(ME, TODAY).push(entry);
-    toast(isOut ? "You clocked out." : action === "endbreak" ? "Break ended. You're clocked in." : "You clocked in.");
+    toast(isOut ? "You clocked out." : action === "endbreak" ? "You clocked in." : "You clocked in.");
     rerender();
   };
   /* Clock state changes fade out / fade in through the top bar's view transition (shared/topbar.js). */
   const commitClock = (action, fields) => (window.jbClockSwap || (fn => fn()))(() => commitClockNow(action, fields));
   const openClockPanel = createClockPanel(ACTIVITIES, PROJECTS, LOCATIONS, commitClock);
-  $("#topResumeBtn").addEventListener("click", () => {
-    /* Resume starts the timer at once, no side panel. */
+  /* Resume starts the timer at once, no side panel. */
+  const resumeNow = () => {
     const prev = lastClockIn();
     commitClock("resume", { time: nowMin(), activity: prev?.act ?? "", project: prev?.proj ?? "", location: prev?.loc, note: "" });
-  });
+  };
+  $("#topResumeBtn").addEventListener("click", resumeNow);
   $("#topClockBtn").addEventListener("click", () => {
     const { status, live } = compute(ME, TODAY);
     const action = status === "in" ? "out" : status === "break" ? "endbreak" : "in";
     openClockPanel(action, nowMin(), "", "", live.at(-1)?.t ?? 0);
   });
 
-  $("#runSwitch").addEventListener("click", () => openClockPanel("switch", nowMin(), state.activity, state.project, compute(ME, TODAY).live.at(-1)?.t ?? 0));
+  $("#runSwitch").addEventListener("click", () => compute(ME, TODAY).status === "break" ? resumeNow() : openClockPanel("switch", nowMin(), state.activity, state.project, compute(ME, TODAY).live.at(-1)?.t ?? 0));
   $("#runBreak").addEventListener("click", () => {
     const { status, live } = compute(ME, TODAY);
     if (status === "break") { openClockPanel("endbreak", nowMin(), "", "", live.at(-1)?.t ?? 0); return; }
@@ -1253,7 +1255,7 @@
 
   // ---------- Roving groups ----------
   function roving(container, itemSel, onPick) {
-    const items = () => [...container.querySelectorAll(itemSel)];
+    const items = () => [...container.querySelectorAll(itemSel)].filter(el => el.dataset.proto !== "off");
     container.addEventListener("click", e => { const it = e.target.closest(itemSel); if (it) onPick(it); });
     container.addEventListener("keydown", e => {
       const keys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
@@ -1272,7 +1274,7 @@
     const h = location.hash.replace(/^#\/?/, "");
     const [p, a, b, c] = h.split("/");
     if (p === "approvals") return { view: "approvals", none: a === "no-pay-periods" };
-    if (p === "details" && byId(a) && /^\d{4}-\d{2}-\d{2}$/.test(b || "")) return { view: "detail", mid: a, day: b > TODAY_KEY ? TODAY_KEY : b, tab: ["payroll", "screenshots"].includes(c) ? c : "entries" };
+    if (p === "details" && byId(a) && /^\d{4}-\d{2}-\d{2}$/.test(b || "")) return { view: "detail", mid: a, day: b > TODAY_KEY ? TODAY_KEY : b, tab: c === "payroll" ? c : "entries" /* screenshots: not in this prototype */ };
     return { view: "list" };
   }
   function applyRoute() {
@@ -1330,6 +1332,7 @@
 
   // ---------- Approvals (live: weekly pay periods, Open / In progress / Approved / Reopened) ----------
   const AP = { week: weekStart(TODAY), status: new Map(), sel: new Set(), statuses: new Set(), none: false };
+  let apPicker = null;
   const AP_STATUS = { open: "Open", progress: "In progress", approved: "Approved", reopened: "Reopened" };
   const curWeek = () => key(weekStart(TODAY));
   const hm = v => { const t = Math.round(v); return `${Math.floor(t / 60)}h ${pad(t % 60)}m`; };
@@ -1347,7 +1350,7 @@
   }
   function apTotals(m, days) {
     const t = { tracked: 0, regular: 0, ot: 0, off: 0 };
-    days.forEach(d => { const c = compute(m, d), p = payroll(c); t.tracked += trackedOf(c); t.regular += p.regular; t.ot += p.dot + p.ddot + p.rest + p.hol; t.off += p.off; });
+    days.forEach(d => { const c = compute(m, d), p = payroll(c); t.tracked += trackedOf(c); t.regular += p.regular; t.ot += otOf(p); t.off += p.off; });
     return t;
   }
   const apCan = st => st === "open" || st === "reopened";
@@ -1357,6 +1360,7 @@
     if (AP.none) return;
     const days = apDays(), cur = key(AP.week) >= curWeek();
     $("#apRange").textContent = apRange();
+    if (apPicker) apPicker.value = AP.week;
     $("#apNext").disabled = cur; $("#apNext").style.visibility = cur ? "hidden" : "";
     reveal($("#apCurrentWrap"), !cur);
     const list = visibleMembers(days).map(m => ({ m, st: apStatus(m, AP.week), t: apTotals(m, days) }))
@@ -1370,9 +1374,9 @@
     const day1 = key(AP.week) > TODAY_KEY ? TODAY_KEY : key(AP.week);
     $("#apBody").innerHTML = list.map(({ m, st, t }) => `<tr class="${AP.sel.has(m.id) ? "is-selected" : ""}">
       <td class="c-check">${box(`data-apsel="${m.id}"${apPick(st) ? "" : " disabled"}`, AP.sel.has(m.id), apPick(st) ? `Select ${m.name}` : `${m.name}: ${AP_STATUS[st]}, nothing to approve or reopen`)}</td>
-      <th scope="row" class="c-member"><a class="mem" href="#/details/${m.id}/${day1}">${avatar(m)}<span class="mem__text"><span class="mem__name">${esc(m.name)}</span><span class="mem__role">${esc(m.pos)}</span></span></a></th>
+      <th scope="row" class="c-member">${JibbleMember.cell(m, { me: m.id === ME_ID, href: `#/details/${m.id}/${day1}` })}</th>
       <td>${v(t.tracked)}</td><td>${v(t.regular)}</td><td>${v(t.ot)}</td><td>${v(t.off)}</td>
-      <td><span class="tag tag--st-${st}">${AP_STATUS[st]}</span></td>
+      <td><span class="tag tag--line tag--st-${st}">${AP_STATUS[st]}</span></td>
       <td class="c-act">${apCan(st) ? `<button class="btn btn--positive btn--icon" data-approve="${m.id}" aria-label="Approve ${esc(m.name)}" title="Approve">${icon("check", "i i-16")}</button>` : st === "approved" ? `<button class="btn btn--outlined btn--icon" data-reopen="${m.id}" aria-label="Reopen ${esc(m.name)}" title="Reopen">${icon("history", "i i-16")}</button>` : ""}</td></tr>`).join("");
     $("#apGrid").classList.toggle("is-nocheck", !act.length);
     $("#apEmpty").hidden = list.length > 0; $("#apGridWrap").hidden = !list.length;
@@ -1411,7 +1415,7 @@
     menu.innerHTML = `<div>${Object.entries(AP_STATUS).map(([id, n]) => `<label class="menu__opt"><input type="checkbox" value="${id}" ${AP.statuses.has(id) ? "checked" : ""}><span class="box">${icon("check")}</span><span>${n}</span></label>`).join("")}</div>
       <div class="menu__foot"><button type="button" data-clear>Clear selection</button></div>`;
     menu.onchange = e => { const i = e.target; if (i.checked) AP.statuses.add(i.value); else AP.statuses.delete(i.value); renderApprovals(); };
-    menu.onclick = e => { if (e.target.closest("[data-clear]")) { AP.statuses.clear(); menu.querySelectorAll("input").forEach(i => { i.checked = false; }); renderApprovals(); } };
+    menu.onclick = e => { if (e.target.closest("[data-clear]")) { AP.statuses.clear(); menu.querySelectorAll("input").forEach(i => { i.checked = false; }); renderApprovals(); menu.querySelector("input")?.focus(); } };
   }
   // The scope switch and the filter bar are one control set, moved between Timesheets and Approvals.
   function placeSharedBars(view) {
@@ -1421,6 +1425,8 @@
     $("#statusWrap").hidden = !ap;
   }
   const apStep = dir => { const n = addDays(AP.week, 7 * dir); if (key(n) > curWeek()) return; AP.week = n; AP.sel.clear(); renderApprovals(); };
+  $("#apRangeBtn").addEventListener("click", () => closeMenus(false));
+  apPicker = createDatePicker($("#apRangeBtn"), { value: AP.week, max: TODAY, label: apRange, onChange: d => { AP.week = weekStart(d); AP.sel.clear(); renderApprovals(); } });
   $("#apPrev").addEventListener("click", () => apStep(-1));
   $("#apNext").addEventListener("click", () => apStep(1));
   $("#apCurrent").addEventListener("click", () => { AP.week = weekStart(TODAY); AP.sel.clear(); renderApprovals(); $("#apPrev").focus(); });
@@ -1447,24 +1453,6 @@
   $("#apBulkCount").addEventListener("click", () => { AP.sel.clear(); renderApprovals(); ($("#apAll:not(:disabled)") || $("#apPrev")).focus(); });
   $("#statusBtn").addEventListener("click", () => { buildStatusMenu(); toggleMenu($("#statusBtn"), $("#statusMenu")); });
 
-  // ---------- Monthly legend ----------
-  { const li = (vis, l) => `<li>${vis}<span>${l}</span></li>`;
-    $("#legendMenu").innerHTML = `<ul class="legend">${HEAT_BUCKETS.map(([k, l]) => li(`<span class="hm hm--${k}" aria-hidden="true"></span>`, l)).join("")}</ul>`
-      + `<ul class="legend">${HEAT_MARKS.map(([, ic, l]) => li(icon(ic, "i legend__ic"), l)).join("")}</ul>`; }
-  { // Info popover: hover/focus open, click toggles (touch), Esc/mouseleave/blur close.
-    const wrap = $("#legendWrap"), btn = $("#legendBtn"), pop = $("#legendMenu");
-    let pinned = false, t;
-    const show = () => { clearTimeout(t); pop.hidden = false; btn.setAttribute("aria-expanded", "true"); clampMenu(pop); };
-    const hide = () => { clearTimeout(t); pinned = false; pop.hidden = true; btn.setAttribute("aria-expanded", "false"); };
-    wrap.addEventListener("mouseenter", show);
-    wrap.addEventListener("mouseleave", () => { if (!pinned) t = setTimeout(hide, 120); });
-    btn.addEventListener("focus", show);
-    wrap.addEventListener("focusout", e => { if (!wrap.contains(e.relatedTarget)) hide(); });
-    btn.addEventListener("click", () => { if (pinned) hide(); else { pinned = true; show(); } });
-    document.addEventListener("pointerdown", e => { if (!pop.hidden && !wrap.contains(e.target)) hide(); });
-    wrap.addEventListener("keydown", e => { if (e.key === "Escape" && !pop.hidden) { e.stopPropagation(); hide(); btn.focus(); } });
-  }
-
   // ---------- Wire up: list ----------
   $("#periodBtn").addEventListener("click", () => toggleMenu($("#periodBtn"), $("#periodMenu")));
   listboxKeys($("#periodMenu"));
@@ -1484,7 +1472,7 @@
   $("#nextBtn").addEventListener("click", () => step(1));
   $("#todayBtn").addEventListener("click", () => { state.anchor = TODAY; renderList(); $("#rangeBtn").focus(); });
   $("#rangeBtn").addEventListener("click", () => closeMenus(false));
-  rangePicker = createDatePicker($("#rangeBtn"), { value: state.anchor, onChange: d => { state.anchor = d; renderList(); } });
+  rangePicker = createDatePicker($("#rangeBtn"), { value: state.anchor, mode: () => state.period === "month" ? "month" : "day", label: () => rangeLabel(periodDays()), onChange: d => { state.anchor = d; renderList(); } });
   rangePicker.value = state.anchor; $("#rangeLabel").textContent = rangeLabel();
   roving($("#scopeSeg"), ".seg__opt", b => {
     state.scope = b.dataset.scope; state.page = 1;
@@ -1571,7 +1559,6 @@
     state.detail.day = target; renderDetail();
   };
   $("#dPrev").addEventListener("click", () => weekStep(-1));
-  document.addEventListener("click", e => { const b = e.target.closest("[data-wk]"); if (b) weekStep(+b.dataset.wk); });
   $("#dNext").addEventListener("click", () => weekStep(1));
   $("#dRangeBtn").addEventListener("click", () => {
     buildCal($("#dCalMenu"), "detail", d => { const k = key(d) > TODAY_KEY ? TODAY_KEY : key(d); history.replaceState(null, "", detailHash(state.detail.mid, k, state.detail.tab)); state.detail.day = k; renderDetail(); });
@@ -1580,17 +1567,11 @@
   document.addEventListener("clock-manual-time", () => { openEntry(state.detail.mid, TODAY_KEY, null, null); setKind("hours"); });
   $("#historyBtn").addEventListener("click", () => showDrawer($("#historyDrawer"), $("#historyBtn")));
   $("#addTimeBtn").addEventListener("click", () => openEntry(state.detail.mid, state.detail.day, null, $("#addTimeBtn")));
-  roving($("#detailTabs"), "[data-tab]", t => { go(detailHash(state.detail.mid, state.detail.day, t.dataset.tab)); requestAnimationFrame(() => $(`#detailTabs [data-tab="${t.dataset.tab}"]`).focus()); });
+  roving($("#detailTabs"), "[data-tab]", t => { if (t.dataset.proto === "off") { toast("Screenshots aren't part of this prototype."); return; } go(detailHash(state.detail.mid, state.detail.day, t.dataset.tab)); requestAnimationFrame(() => $(`#detailTabs [data-tab="${t.dataset.tab}"]`).focus()); });
   $("#entries").setAttribute("tabindex", "-1");
   $("#entries").addEventListener("click", e => {
     const ed = e.target.closest("[data-edit]"); if (ed) { openEntry(state.detail.mid, state.detail.day, +ed.dataset.edit, ed); return; }
     const del = e.target.closest("[data-del]"); if (del) deleteEntry(+del.dataset.del);
-  });
-  $("#accs").addEventListener("click", e => {
-    const b = e.target.closest("[data-acc]"); if (!b) return;
-    state.open[b.dataset.acc] = !state.open[b.dataset.acc];
-    b.setAttribute("aria-expanded", state.open[b.dataset.acc]);
-    $("#acc-" + b.dataset.acc).hidden = !state.open[b.dataset.acc];
   });
   $("#whoBtn").addEventListener("click", () => { $("#whoSearch").value = ""; renderWhoList(); toggleMenu($("#whoBtn"), $("#whoMenu")); $("#whoSearch").focus(); });
   $("#whoSearch").addEventListener("input", renderWhoList);

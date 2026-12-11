@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jibble - Live locations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="../shared/tokens.css">
+<link rel="stylesheet" href="../shared/motion.css">
+<link rel="stylesheet" href="../shared/layout.css">
+<link rel="stylesheet" href="../shared/shell.css">
+<link rel="stylesheet" href="../shared/components.css">
+<link rel="stylesheet" href="live.css">
+<script src="../shared/spa-router.js"></script>
+</head>
+<body>
+
+<script src="../shared/icons.js"></script>
+
+
+<div class="app" id="app">
+  <!-- Sidebar: Figma concept appearance, live navigation items -->
+  <aside class="sidebar" aria-label="Main">
+    <div class="sidebar__head">
+      <a class="logo" href="#" aria-label="Jibble home">
+        <img class="logo__mark" src="../shared/assets/jibble-mark.svg" alt="" width="20" height="20">
+        <img class="logo__word" src="../shared/assets/jibble-wordmark.svg" alt="Jibble" width="60.3054" height="18">
+      </a>
+      <button class="icon-btn sidebar__collapse" id="collapseBtn" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar">
+        <svg class="i" aria-hidden="true"><use href="#i-collapse"/></svg>
+      </button>
+    </div>
+
+    <nav class="nav l-stack" aria-label="Primary">
+      <p class="nav__label"><span>Main</span></p>
+      <a class="nav__item" href="../dashboard/index.html"><svg class="i" aria-hidden="true"><use href="#i-nav-dashboard"/></svg><span>Dashboard</span></a>
+      <a class="nav__item" href="../timesheets/index.html"><svg class="i" aria-hidden="true"><use href="#i-nav-clock"/></svg><span>Timesheets</span></a>
+      <a class="nav__item is-current" href="./index.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-nav-live-location-fill"/></svg><span>Live locations</span></a>
+      <a class="nav__item" href="../timeoff/index.html"><svg class="i" aria-hidden="true"><use href="#i-nav-timeoff"/></svg><span>Time off</span></a>
+      <a class="nav__item" href="../overtime/index.html"><svg class="i" aria-hidden="true"><use href="#i-hours-overtime"/></svg><span>Overtime bank</span></a>
+      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-reports"/></svg><span>Reports</span></a>
+      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-invoice"/></svg><span>Invoices</span></a>
+      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg><span>Productivity</span></a>
+      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-spark"/></svg><span>Jibble AI</span></a>
+
+      <p class="nav__label"><span>Settings</span></p>
+      <div class="nav__sub l-stack">
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-people"/></svg><span>People</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-timetrack"/></svg><span>Time tracking</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-calendar"/></svg><span>Work schedules</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-timeoff"/></svg><span>Time off &amp; holidays</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-map"/></svg><span>Locations</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-activities"/></svg><span>Activities &amp; Projects</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-org"/></svg><span>Organization</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-integrations"/></svg><span>Integrations</span></a>
+      </div>
+    </nav>
+
+    <div class="sidebar__foot l-stack">
+      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span>Get the app</span></a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <!-- Top bar -->
+    <header class="topbar">
+      <h1 class="topbar__title">Live locations</h1>
+      <div class="topbar__right" id="topbarRight"></div>
+    </header>
+
+    <main class="content live" id="content">
+      <!-- Map: locations with their geofences, members on the map -->
+      <section class="live__map" aria-label="Map">
+        <div class="lmap" id="liveMap" role="region" aria-label="Live locations map"></div>
+        <div class="lmap__zoom" role="group" aria-label="Zoom">
+          <button type="button" class="lmap__zoom-btn" id="zoomIn" aria-label="Zoom in" title="Zoom in"><svg class="i i-16" aria-hidden="true"><use href="#i-plus"/></svg></button>
+          <button type="button" class="lmap__zoom-btn" id="zoomOut" aria-label="Zoom out" title="Zoom out"><svg class="i i-16" aria-hidden="true"><use href="#i-minus"/></svg></button>
+        </div>
+        <label class="lmap__fences">
+          <svg class="i i-16" aria-hidden="true"><use href="#i-geofence"/></svg>
+          <span>Geofences</span>
+          <input type="checkbox" class="switch" id="fenceSwitch" role="switch" checked>
+        </label>
+      </section>
+
+      <!-- Members Board -->
+      <aside class="board" aria-labelledby="boardTitle">
+        <h2 class="board__title" id="boardTitle">Members Board</h2>
+
+        <p class="board__loc" id="boardLoc" hidden>
+          <span class="board__loc-name" id="locName"></span>
+          <button type="button" class="link-btn" id="locAll">Show all locations</button>
+        </p>
+
+        <label class="field-search board__search">
+          <svg class="i i-16" aria-hidden="true"><use href="#i-search"/></svg>
+          <span class="sr-only">Search member</span>
+          <input type="search" id="memberSearch" placeholder="Search member" autocomplete="off">
+          <button type="button" class="field-search__clear" id="memberSearchClear" aria-label="Clear search" title="Clear search" hidden><svg class="i i-16" aria-hidden="true"><use href="#i-x-circle"/></svg></button>
+        </label>
+
+        <div class="seg seg--full board__seg" role="radiogroup" aria-label="Member status" id="statusTabs">
+          <button role="radio" class="seg__opt" data-status="in" aria-checked="true">In<span class="seg__count" data-tone="green" id="nIn">0</span></button>
+          <button role="radio" class="seg__opt" data-status="break" aria-checked="false" tabindex="-1">Break<span class="seg__count" data-tone="yellow" id="nBreak">0</span></button>
+          <button role="radio" class="seg__opt" data-status="out" aria-checked="false" tabindex="-1">Out<span class="seg__count" id="nOut">0</span></button>
+        </div>
+
+        <ul class="members board__list" id="memberList" aria-label="Members"></ul>
+      </aside>
+    </main>
+  </div>
+</div>
+
+<script src="../shared/topbar.js"></script>
+<script src="../shared/menu-motion.js"></script>
+<script src="../shared/avatar-colors.js"></script>
+<script src="../shared/menu-search.js"></script>
+<script src="../shared/date-picker.js"></script>
+<script src="../shared/dropdown.js"></script>
+<script src="../shared/clock-panel.js"></script>
+<script src="../shared/top-clock.js"></script>
+<script src="live.js"></script>
+<script src="../shared/nav-pill.js"></script>
+<script src="../shared/seg-pill.js"></script>
+<script type="module" src="./map.js"></script>
+<script src="../shared/account.js"></script>
+</body>
+</html>

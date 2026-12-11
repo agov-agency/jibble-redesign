@@ -7,7 +7,11 @@ window.JibbleTimeOff = (() => {
   const TODAY = "2026-11-18"; // the demo is anchored to Wed 18 Nov 2026, like the Dashboard and Timesheets
   const ME = "jl";
 
-  const M = (id, name, pos, group, managed) => ({ id, name, pos, group, managed });
+  /* Employment type per member, matching Timesheets' member data. */
+  const EMP_OF = { dz: "pt", pn: "ct", ok: "pt", tw: "pt", rb: "ct", mt: "pt" };
+  const M = (id, name, pos, group, managed) => ({ id, name, pos, group, managed, emp: EMP_OF[id] || "ft" });
+  const GROUPS = [{ id: "design", name: "Design" }, { id: "eng", name: "Engineering" }, { id: "support", name: "Support" }, { id: "ops", name: "Operations" }, { id: "sales", name: "Sales" }];
+  const EMP = [{ id: "ft", name: "Full-time" }, { id: "pt", name: "Part-time" }, { id: "ct", name: "Contractor" }];
   const MEMBERS = [
     M("am", "Angus MacGyver", "Customer Service Representative", "support", true),
     M("ab", "Angela Bower", "Marketing Manager", "sales", true),
@@ -42,6 +46,8 @@ window.JibbleTimeOff = (() => {
     { id: "personal", name: "Personal Leave", short: "Personal", color: "var(--ap-purple)", allowance: 3, paid: true },
     { id: "parental", name: "Parental Leave", short: "Parental", color: "var(--ap-turquoise)", allowance: null, paid: true },
     { id: "unpaid", name: "Unpaid Leave", short: "Unpaid", color: "var(--ap-none)", allowance: null, paid: false },
+    /* Time off in lieu, paid from the member's overtime bank (overtime/). No yearly allowance here: the bank is the limit. */
+    { id: "overtime", name: "Overtime Bank", short: "Overtime", color: "var(--ap-green)", allowance: null, paid: true, bank: true },
   ];
 
   const HOLIDAYS = {
@@ -84,6 +90,12 @@ window.JibbleTimeOff = (() => {
     id: "r" + seq++, m, policy, from, to: to || from, half: null, note: "", status,
     created: addDays(from, -14), decidedBy: status === "pending" ? null : ME, ...extra,
   });
+  /* Pending Overtime Bank requests: Overtime bank holds these hours until they're decided. */
+  const otSeed = () => [
+    R("hk", "overtime", "2026-11-30", null, "pending", { half: "pm", note: "Family appointment." }),
+    R("tw", "overtime", "2026-12-10", null, "pending", { half: "pm", note: "School play." }),
+    R("mt", "overtime", "2026-12-15", null, "pending", { half: "am", note: "Family appointment." }),
+  ].map(r => ({ ...r, created: "2026-11-16" }));
   function seed() {
     seq = 1;
     const list = [
@@ -120,6 +132,7 @@ window.JibbleTimeOff = (() => {
       R("ys", "vacation", "2026-08-24", "2026-09-04"), R("nb", "vacation", "2026-04-13", "2026-04-17"),
       R("am", "sick", "2026-10-01", "2026-10-02"), R("ab", "personal", "2026-03-20"), R("hk", "sick", "2026-09-09"),
     ];
+    list.push(...otSeed());
     list.forEach(r => { r.created = addDays(r.from, -12); r.decidedAt = r.decidedBy ? addDays(r.from, -10) : null; if (r.created > TODAY) r.created = TODAY; if (r.decidedAt && r.decidedAt > TODAY) r.decidedAt = TODAY; });
     return list;
   }
@@ -128,6 +141,8 @@ window.JibbleTimeOff = (() => {
   let requests, amendments = [];
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(s?.requests)) { requests = s.requests; seq = s.seq || requests.length + 1; } if (Array.isArray(s?.amendments)) amendments = s.amendments; } catch { /* storage unavailable */ }
   if (!requests) requests = seed();
+  /* Saved data from before the Overtime Bank policy: add its pending requests once. */
+  else if (!requests.some(r => r.policy === "overtime")) { requests.push(...otSeed().map(r => ({ ...r, id: "r" + seq++ }))); try { localStorage.setItem(KEY, JSON.stringify({ requests, seq, amendments })); } catch { /* storage unavailable */ } }
   const subs = new Set();
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify({ requests, seq, amendments })); } catch { /* storage unavailable: changes last until reload */ }
@@ -232,7 +247,7 @@ window.JibbleTimeOff = (() => {
   const fmtDays = n => `${String(n).replace(/\.0$/, "")} ${n === 1 ? "day" : "days"}`;
 
   return {
-    TODAY, ME, MEMBERS, POLICIES, HOLIDAYS,
+    TODAY, ME, MEMBERS, POLICIES, HOLIDAYS, GROUPS, EMP,
     get requests() { return requests; },
     memberById, policyById, days, workdays, excluded, balance, validate, overlaps,
     amend, amendmentsFor,

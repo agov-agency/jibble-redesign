@@ -76,13 +76,6 @@
   ];
   const ME = MEMBERS[0];
 
-  const TIME_OFF = [
-    { member: "m5", type: "Sick leave", status: "approved", from: [11, 19], to: [11, 19], days: 1 },
-    { member: "m1", type: "Vacation leave", status: "approved", from: [11, 23], to: [11, 27], days: 5 },
-    { member: "m2", type: "Vacation leave", status: "pending", from: [11, 30], to: [12, 4], days: 5 },
-    { member: "me", type: "Annual leave", status: "pending", from: [12, 21], to: [12, 31], days: 7 },
-    { member: "m10", type: "Vacation leave", status: "approved", from: [12, 14], to: [12, 18], days: 5 },
-  ];
   const HOLIDAYS = [
     { name: "Thanksgiving Day", cal: "Imported calendar (United States)", from: [11, 26], to: [11, 26], days: 1 },
     { name: "Christmas Day", cal: "Imported calendar (United States)", from: [12, 25], to: [12, 25], days: 1 },
@@ -173,7 +166,8 @@
   function visibleMembers(forRail = false) {
     const f = state.filters;
     return MEMBERS.filter(m => {
-      if (state.scope === "personal" && m.id !== "me" && !forRail) return false;
+      // Personal hides the team filters, so they don't apply there.
+      if (state.scope === "personal") return forRail || m.id === "me";
       if (state.scope === "managed" && !m.managed) return false;
       if (f.locations.size && !f.locations.has(m.loc)) return false;
       if (f.groups.size && !f.groups.has(m.group)) return false;
@@ -228,9 +222,10 @@
     }
     renderTimer();
 
-    /* While clocked in (or on break), show what the running time is tracked against, with the side panel's chips. */
+    /* While clocked in, show what the running time is tracked against, with the side panel's chips. On a break
+       nothing is tracked against an activity, so the chips give way to the break line. */
     const now = $("#clockNow");
-    const cur = st === "out" ? null : lastWork();
+    const cur = st === "in" ? lastWork() : null;
     const act = cur && ACTIVITIES.find(x => x.id === cur.act);
     const proj = cur && PROJECTS.find(x => x.id === cur.project && x.id !== "none");
     now.hidden = !act && !proj;
@@ -249,12 +244,13 @@
     const resume = lastResume();
     const btns = {
       out: `<button class="btn btn--outlined btn--lg resume" data-act="resume" title="${esc(resume.label)}" aria-label="${esc(resume.label)}">${resume.html}</button>
-            <button class="btn btn--green btn--lg" data-act="in">${icon("play", "i")} Clock in</button>`,
-      in: `<button class="btn btn--green btn--lg" data-act="switch">${icon("switch-activity", "i")} Swap activity</button>
-           <button class="btn clock-break btn--lg" data-act="break">${icon("pause-fill", "i")} Start break</button>
-           <button class="btn clock-stop btn--lg" data-act="out">${icon("stop", "i")} Clock out</button>`,
-      break: `<button class="btn btn--green btn--lg" data-act="endbreak">${icon("play", "i")} End break</button>
-              <button class="btn clock-stop btn--lg" data-act="out">${icon("stop", "i")} Clock out</button>`,
+            <button class="btn btn--green btn--lg" data-act="in" title="Clock in">${icon("play", "i")} <span class="clock__lbl">Clock in</span></button>`,
+      in: `<button class="btn btn--green btn--lg" data-act="switch" title="Swap activity">${icon("switch-activity", "i")} <span class="clock__lbl">Swap activity</span></button>
+           <button class="btn clock-break btn--lg" data-act="break" title="Start break">${icon("pause-fill", "i")} <span class="clock__lbl">Start break</span></button>
+           <button class="btn clock-stop btn--lg" data-act="out" title="Clock out">${icon("stop", "i")} <span class="clock__lbl">Clock out</span></button>`,
+      break: `<button class="btn btn--outlined btn--lg resume" data-act="resume" title="${esc(resume.label)}" aria-label="${esc(resume.label)}">${resume.html}</button>
+              <button class="btn btn--green btn--lg" data-act="endbreak" title="Clock in">${icon("play", "i")} <span class="clock__lbl">Clock in</span></button>
+              <button class="btn clock-stop btn--lg" data-act="out" title="Clock out">${icon("stop", "i")} <span class="clock__lbl">Clock out</span></button>`,
     }[st];
     const key = st + "|" + resume.label;
     if (a.dataset.st !== key) { a.innerHTML = btns; a.dataset.st = key; }
@@ -266,30 +262,42 @@
 
     const top = $("#topClockBtn");
     top.className = "round-btn " + (st === "in" ? "round-btn--stop" : "round-btn--go is-pulsing");
-    top.setAttribute("aria-label", st === "in" ? "Clock out" : st === "break" ? "End break" : "Clock in");
+    top.setAttribute("aria-label", st === "in" ? "Clock out" : "Clock in");
     top.title = top.getAttribute("aria-label");
     top.innerHTML = icon(st === "in" ? "stop" : "play");
     $("#topState").innerHTML = icon(st === "break" ? "pause" : "play", "i");
     $("#clockRun").hidden = st === "out";
+    /* On a break the top bar's Switch gives way to Resume (last activity and project, clocks in at once). */
+    const sw = $("#runSwitch");
+    const swLabel = st === "break" ? resume.label : "Switch activity";
+    sw.className = st === "break" ? "resume resume-top" : "round-btn round-btn--go";
+    sw.innerHTML = st === "break" ? resume.html : icon("switch");
+    sw.setAttribute("aria-label", swLabel);
+    sw.title = swLabel;
     const rb = $("#runBreak");
     rb.innerHTML = icon(st === "break" ? "play" : "coffee");
     rb.className = "round-btn " + (st === "break" ? "round-btn--go" : "round-btn--break");
-    rb.setAttribute("aria-label", st === "break" ? "End break" : "Start break");
+    rb.setAttribute("aria-label", st === "break" ? "Clock in" : "Start break");
     rb.title = rb.getAttribute("aria-label");
   }
+  /* The timer counts the current stretch from zero: since this clock in (in, resume, end break, switch) while
+     working, since the break started while on a break. Clocked out it shows the total tracked today. */
   function renderTimer() {
     const st = myStatus();
-    const secs = Math.floor(myWorkedToday() * 60);
+    const last = state.entries[state.entries.length - 1];
+    const secs = Math.max(0, Math.floor(st === "out" ? myWorkedToday() * 60 : (nowMin() - last.start) * 60));
     const h = Math.floor(secs / 3600), m = Math.floor(secs / 60) % 60, s = secs % 60;
     $("#timerHM").textContent = `${h}:${String(m).padStart(2, "0")}`;
     $("#timerS").textContent = `:${String(s).padStart(2, "0")}`;
     $("#runTime").textContent = `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-    $("#clockTimer").setAttribute("aria-label", `${h} hours ${m} minutes tracked today`);
-    const last = state.entries[state.entries.length - 1];
+    $("#runTime").setAttribute("aria-label", st === "break" ? `On break for ${h} hours ${m} minutes` : `Clocked in for ${h} hours ${m} minutes`);
+    $("#clockTimer").setAttribute("aria-label", st === "out" ? `${h} hours ${m} minutes tracked today`
+      : st === "break" ? `On break for ${h} hours ${m} minutes` : `Clocked in for ${h} hours ${m} minutes`);
+    const total = fmtHText(myWorkedToday() / 60);
     let sub;
     if (st === "out") sub = "Tracked today";
-    else if (st === "in") sub = `Tracked today · In since ${fmtClock(last.start)}`;
-    else sub = `Tracked today · Break ${fmtHText((nowMin() - last.start) / 60)}`;
+    else if (st === "in") sub = `In since ${fmtClock(last.start)} · ${total} today`;
+    else sub = `On break since ${fmtClock(last.start)} · ${total} tracked today`;
     $("#clockSub").textContent = sub;
     $("#topLast").textContent = st === "out" && last ? `Last out ${ago(last.end)}` : st === "in" ? `In since ${fmtClock(last.start)}` : `On break since ${fmtClock(last.start)}`;
     const ctl = $("#clockCtl");
@@ -336,7 +344,7 @@
       sessionStorage.setItem("jb-dashboard-clock", JSON.stringify({ day: sessionDay, loadedAt, activity, project, entries }));
     } catch { /* The current page still tracks time without storage. */ }
     renderAll(true); /* quiet: charts update in place without replaying their grow-in */
-    announce({ in: "Clocked in", resume: "Activity resumed", switch: "Activity switched", break: "Break started", endbreak: "Break ended", out: "Clocked out" }[act]);
+    announce({ in: "Clocked in", resume: "Activity resumed", switch: "Activity switched", break: "Break started", endbreak: "Clocked in", out: "Clocked out" }[act]);
   }
   const live = el("div", "sr-only"); live.setAttribute("aria-live", "polite"); document.body.append(live);
   const announce = msg => { live.textContent = ""; setTimeout(() => { live.textContent = msg; }, 30); };
@@ -352,7 +360,8 @@
     const rail = $(".rail");
     if (!rail) return;
     if (getComputedStyle(rail).position !== "sticky") { rail.style.height = ""; rail.style.minHeight = ""; return; }
-    const top = parseFloat(getComputedStyle(rail).top) || 0;
+    /* Measure from where the rail actually sits: before it sticks it starts lower than its sticky top. */
+    const top = Math.max(parseFloat(getComputedStyle(rail).top) || 0, rail.getBoundingClientRect().top);
     const full = window.innerHeight - top - 16;
     const room = rail.parentElement.getBoundingClientRect().bottom - top;
     const h = Math.max(160, Math.min(full, room));
@@ -474,42 +483,61 @@
   window.JBDashboard = { subscribe: chartStore.subscribe, getSnapshot: chartStore.getSnapshot };
 
   // ---------- Render: upcoming ----------
-  function renderUpcoming(members) {
-    const ids = new Set(members.map(m => m.id));
-    const key = (mo, d, y) => (y || (mo < 11 ? 2027 : 2026)) * 10000 + mo * 100 + d;
+  // Time off requests come from the shared store (the same ones the Time off page lists); holidays stay local.
+  // The Group and Schedule filters do not apply here: store member ids differ from this page's demo members.
+  const T = window.JibbleTimeOff;
+  const iso = (mo, d, y) => `${y || (mo < 11 ? 2027 : 2026)}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  const parts = k => [+k.slice(5, 7), +k.slice(8, 10)];
+  const reqAvatar = (m, size, cls = "") => `<span class="${cls}avatar avatar--${size}${m.id === T.ME ? " avatar--me" : ""}" aria-hidden="true">${PHOTOS[m.name] ? `<img src="../shared/assets/avatars/${PHOTOS[m.name]}.png" alt="" width="${size}" height="${size}">` : esc(initials(m.name))}</span>`;
+  function renderUpcoming() {
+    const scope = state.scope;
+    const pool = scope === "personal" ? T.MEMBERS.filter(m => m.id === T.ME) : scope === "managed" ? T.MEMBERS.filter(m => m.managed) : T.MEMBERS;
+    const ids = new Set(pool.map(m => m.id));
     const items = [
-      ...TIME_OFF.filter(t => ids.has(t.member)).map(t => {
-        const m = MEMBERS.find(x => x.id === t.member);
-        return { sort: key(...t.from), from: t.from, to: t.to, days: t.days, title: m.id === "me" ? "Your leave" : m.name, meta: `${t.type}<span class="tag tag--${t.status}">${t.status === "approved" ? "Approved" : "Pending"}</span>` };
+      ...T.requests.filter(r => ids.has(r.m) && (r.status === "pending" || r.status === "approved") && r.from >= T.TODAY).map(r => {
+        const m = T.memberById(r.m);
+        return { id: r.id, sort: r.from, from: r.from, to: r.to, days: T.days(r), title: m.id === T.ME ? "Your leave" : m.name, member: m, type: T.policyById(r.policy).name, status: r.status };
       }),
-      ...(state.scope === "personal" ? [] : HOLIDAYS.map(hd => ({ sort: key(...hd.from, hd.year), from: hd.from, to: hd.to, days: hd.days, title: hd.name, meta: hd.cal }))),
-    ].filter(x => x.sort >= key(11, TODAY)).sort((a, b) => a.sort - b.sort).slice(0, 5);
+      ...(scope === "personal" ? [] : HOLIDAYS.map(hd => ({ sort: iso(...hd.from, hd.year), from: iso(...hd.from, hd.year), to: iso(...hd.to, hd.year), days: hd.days, title: hd.name }))),
+    ].filter(x => x.from >= T.TODAY).sort((a, b) => a.sort.localeCompare(b.sort)).slice(0, 6);
     const ul = $("#eventList");
     if (!items.length) { ul.innerHTML = `<li class="empty"><strong>Nothing coming up</strong>Approved and pending time off, and holidays, appear here.</li>`; return; }
+    const date = k => { const [mo, d] = parts(k); return `${d} ${MONTHS[mo - 1].toUpperCase()}`; };
     ul.innerHTML = items.map(x => {
-      const sameMonth = x.from[0] === x.to[0];
-      const day = x.from[1] === x.to[1] && sameMonth ? `${x.from[1]}` : `${x.from[1]} – ${x.to[1]}`;
-      const mon = sameMonth ? MONTHS[x.from[0] - 1] : `${MONTHS[x.from[0] - 1]} – ${MONTHS[x.to[0] - 1]}`;
-      const days = `${x.days} day${x.days === 1 ? "" : "s"}`;
-      return `<li class="event"><span class="event__date"><span class="event__mon">${mon}</span><span class="event__day">${day}</span></span>
-        <span class="event__body"><span class="event__title" title="${esc(x.title)}">${esc(x.title)}</span><span class="event__meta">${x.meta.replace(/(<span class="tag|$)/, ` · ${days} $1`)}</span></span></li>`;
+      const when = x.from === x.to ? `<span>${date(x.from)}</span>` : `<span>${date(x.from)}</span><span aria-hidden="true">–</span><span class="sr-only">to</span><span>${date(x.to)}</span>`;
+      const m = x.member;
+      const av = m ? reqAvatar(m, 32, "event__av ") : "";
+      const desc = m ? `<span class="event__meta"><span class="event__type" title="${esc(x.type)}">${esc(x.type)}</span><span class="tag tag--line tag--${x.status}">${x.status === "approved" ? "Approved" : "Pending"}</span></span>` : "";
+      const hit = m ? `<button type="button" class="event__hit" data-req="${x.id}" aria-label="${esc(`${x.type}, ${m.name}, ${T.fmtRange(x.from, x.to)}, ${x.status}. Open details`)}"></button>` : "";
+      return `<li class="event${m ? " event--link" : ""}"><span class="event__head"><span class="event__title" title="${esc(x.title)}">${esc(x.title)}</span>${av}</span>${desc}
+        <span class="event__foot"><span class="event__when">${when}</span><span class="tag tag--days">${x.days} ${x.days === 1 ? "Day" : "Days"}</span></span>${hit}</li>`;
     }).join("");
   }
+
+  // Request detail drawer: shared/time-off-detail.js. Edit hands off to the Time off page's edit drawer.
+  const TD = window.JibbleTimeOffDetail;
+  const detail = TD.mount({ drawers: TD.drawers(), avatar: reqAvatar, onEdit: id => { location.href = `../timeoff/index.html?edit=${encodeURIComponent(id)}`; } });
+  $("#eventList").addEventListener("click", e => {
+    const b = e.target.closest(".event__hit"); if (!b) return;
+    const id = b.dataset.req;
+    detail.open(id, () => document.querySelector(`.event__hit[data-req="${id}"]`));
+  });
+  T.subscribe(() => renderUpcoming());
 
   // ---------- Render: locations ----------
   function renderLocations(members) {
     const scoped = MEMBERS.filter(m => (state.scope === "org" || (state.scope === "managed" ? m.managed : m.id === "me"))
-      && (!state.filters.groups.size || state.filters.groups.has(m.group))
-      && (!state.filters.schedules.size || state.filters.schedules.has(m.sched)));
+      && (state.scope === "personal" || !state.filters.groups.size || state.filters.groups.has(m.group))
+      && (state.scope === "personal" || !state.filters.schedules.size || state.filters.schedules.has(m.sched)));
     const counts = id => { const ms = scoped.filter(m => m.loc === id); return ["in", "break", "out"].map(s => ms.filter(m => m.status === s).length); };
 
     const lab = { in: "Clocked in", break: "On break", out: "Clocked out" };
     const pins = LOCATIONS.filter(l => l.lat != null).map(l => {
       const ms = scoped.filter(m => m.loc === l.id), by = s => ms.filter(m => m.status === s);
-      const [i, b] = counts(l.id);
+      const [i, b, o] = counts(l.id);
       return {
-        id: l.id, name: l.name, lat: l.lat, lng: l.lng, tone: i ? "in" : b ? "break" : "out",
-        label: `${l.name} on map: ${i} in, ${b} on break`,
+        id: l.id, name: l.name, lat: l.lat, lng: l.lng, tone: i ? "in" : b ? "break" : "out", counts: [i, b, o],
+        label: `${l.name} on map: ${i} in, ${b} on break, ${o} out`,
         popup: `<strong>${esc(l.name)}</strong><p class="map__pop-addr">${esc(l.addr)}</p>`
           + (ms.length ? ["in", "break", "out"].filter(s => by(s).length).map(s => `<div class="map__pop-grp"><span class="map__pop-lbl" data-tone="${s}">${lab[s]} · ${by(s).length}</span>${by(s).map(m => `<span class="map__pop-who">${esc(m.name)}</span>`).join("")}</div>`).join("") : `<p class="map__pop-addr">No members here</p>`),
       };
@@ -552,7 +580,7 @@
         const i = menu.querySelector("[data-msearch]");
         i.value = ""; i.dispatchEvent(new Event("input", { bubbles: true })); i.focus();
       });
-      menu.querySelector("[data-clear]").addEventListener("click", () => { state.filters[key].clear(); renderAll(); });
+      menu.querySelector("[data-clear]").addEventListener("click", () => { state.filters[key].clear(); renderAll(); menu.querySelector("[data-msearch]")?.focus(); });
     });
   }
   function renderFilters() {
@@ -665,6 +693,7 @@
     document.body.classList.toggle("is-quiet", quiet);
     syncMe();
     const members = visibleMembers();
+    $(".toolbar").hidden = state.scope === "personal";
     renderFilters();
     renderClock();
     // Who's in/out shows the whole team in every scope, including Personal.
@@ -677,7 +706,7 @@
       projects: breakdownData(members, "projects"),
       activities: breakdownData(members, "activities"),
     }, quiet);
-    renderUpcoming(members);
+    renderUpcoming();
     renderLocations(members);
     $("#rangeLabel").textContent = RANGE[state.period];
     placeRailList(); fitRail();
@@ -714,7 +743,7 @@
   searchClear.addEventListener("click", e => { e.preventDefault(); setSearch(""); searchInput.focus(); });
   $("#clockActions").addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b) clockAction(b.dataset.act); });
   $("#topResumeBtn").addEventListener("click", () => clockAction("resume"));
-  $("#runSwitch").addEventListener("click", () => clockAction("switch"));
+  $("#runSwitch").addEventListener("click", () => clockAction(myStatus() === "break" ? "resume" : "switch"));
   $("#runBreak").addEventListener("click", () => clockAction(myStatus() === "break" ? "endbreak" : "break"));
   $("#runStop").addEventListener("click", () => clockAction("out"));
   $("#topClockBtn").addEventListener("click", () => { const st = myStatus(); clockAction(st === "in" ? "out" : st === "break" ? "endbreak" : "in"); });
@@ -741,6 +770,27 @@
   buildConfigure();
   applyWidgets();
   renderAll();
+
+  // Top bar clock: hidden while the time clock widget is in view (it has the same actions), shown once the
+  // widget has scrolled up under the top bar or is turned off in Configure. Toggles #topbarRight[data-no-clock];
+  // the change runs as a view transition, so the clock fades in or out and Members Board slides aside.
+  const topRight = $("#topbarRight"), clockCard = $(".clock");
+  if (topRight && clockCard && "IntersectionObserver" in window) {
+    const topH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--topbar-h")) || 60;
+    let first = true;
+    // Compare against the wanted state, not the DOM: a view transition applies its flip a frame later, so a quick
+    // scroll down and back read the stale DOM, skipped the hide, and the late flip left the clock showing at the top.
+    let want = !topRight.hasAttribute("data-no-clock");
+    new IntersectionObserver(([e]) => {
+      const show = !e.isIntersecting && e.boundingClientRect.bottom <= topH;
+      const animate = !first && !document.hidden && document.startViewTransition && matchMedia("(prefers-reduced-motion: no-preference)").matches;
+      first = false;
+      if (show === want) return;
+      want = show;
+      const flip = () => topRight.toggleAttribute("data-no-clock", !want);
+      if (animate) document.startViewTransition(flip).ready.catch(() => {}); else flip();
+    }, { rootMargin: `-${topH}px 0px 0px 0px` }).observe(clockCard);
+  }
 
   // Tick: timer each second; live figures each minute.
   let lastMinute = Math.floor(nowMin());

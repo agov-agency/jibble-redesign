@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jibble - Overtime bank</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="../shared/tokens.css">
+<link rel="stylesheet" href="../shared/motion.css">
+<link rel="stylesheet" href="../shared/layout.css">
+<link rel="stylesheet" href="../shared/shell.css">
+<link rel="stylesheet" href="../shared/components.css">
+<link rel="stylesheet" href="overtime.css">
+<script src="../shared/spa-router.js"></script>
+</head>
+<body>
+
+<script src="../shared/icons.js"></script>
+
+
+<div class="app" id="app">
+  <aside class="sidebar" aria-label="Main">
+    <div class="sidebar__head">
+      <a class="logo" href="../dashboard/index.html" aria-label="Jibble home">
+        <img class="logo__mark" src="../shared/assets/jibble-mark.svg" alt="" width="20" height="20">
+        <img class="logo__word" src="../shared/assets/jibble-wordmark.svg" alt="Jibble" width="60.3054" height="18">
+      </a>
+      <button class="icon-btn sidebar__collapse" id="collapseBtn" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar">
+        <svg class="i" aria-hidden="true"><use href="#i-collapse"/></svg>
+      </button>
+    </div>
+
+    <nav class="nav l-stack" aria-label="Primary">
+      <p class="nav__label"><span>Main</span></p>
+      <a class="nav__item" href="../dashboard/index.html"><svg class="i" aria-hidden="true"><use href="#i-nav-dashboard"/></svg><span>Dashboard</span></a>
+      <a class="nav__item" href="../timesheets/index.html"><svg class="i" aria-hidden="true"><use href="#i-nav-clock"/></svg><span>Timesheets</span></a>
+      <a class="nav__item" href="../live/index.html"><svg class="i" aria-hidden="true"><use href="#i-nav-live-location"/></svg><span>Live locations</span></a>
+      <a class="nav__item" href="../timeoff/index.html"><svg class="i" aria-hidden="true"><use href="#i-nav-timeoff"/></svg><span>Time off</span></a>
+      <a class="nav__item is-current" href="#/balances" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-hours-overtime-fill"/></svg><span>Overtime bank</span></a>
+      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-reports"/></svg><span>Reports</span></a>
+      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-invoice"/></svg><span>Invoices</span></a>
+      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg><span>Productivity</span></a>
+      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-spark"/></svg><span>Jibble AI</span></a>
+
+      <p class="nav__label"><span>Settings</span></p>
+      <div class="nav__sub l-stack">
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-people"/></svg><span>People</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-timetrack"/></svg><span>Time tracking</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-calendar"/></svg><span>Work schedules</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-timeoff"/></svg><span>Time off &amp; holidays</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-map"/></svg><span>Locations</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-activities"/></svg><span>Activities &amp; Projects</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-org"/></svg><span>Organization</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-integrations"/></svg><span>Integrations</span></a>
+      </div>
+    </nav>
+
+    <div class="sidebar__foot l-stack">
+      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span>Get the app</span></a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar__left">
+        <div class="tabs" role="tablist" aria-label="Overtime bank" id="viewTabs">
+          <a role="tab" class="tabs__tab" href="#/balances" id="tabBalances" data-view="balances" aria-controls="viewBalances" aria-selected="true">Balances</a>
+          <a role="tab" class="tabs__tab" href="#/payouts" id="tabPayouts" data-view="payouts" aria-controls="viewPayouts" aria-selected="false" tabindex="-1">Payouts <span class="count-pill" id="dueCount" hidden></span></a>
+        </div>
+      </div>
+      <div class="topbar__right" id="topbarRight"></div>
+    </header>
+
+    <main class="content" id="content">
+      <h1 class="sr-only">Overtime bank</h1>
+
+      <!-- ============ Balances ============ -->
+      <section id="viewBalances" class="view" role="tabpanel" aria-labelledby="tabBalances">
+        <div class="ot-banner" id="balBanner" role="status" hidden></div>
+        <div class="stat-cards" id="balStats"></div>
+        <div class="bar bar--filters">
+          <label class="field-search">
+            <svg class="i i-16" aria-hidden="true"><use href="#i-search"/></svg>
+            <span class="sr-only">Search members</span>
+            <input type="search" id="balSearch" placeholder="Search" autocomplete="off">
+            <button type="button" class="field-search__clear" data-field-clear aria-label="Clear search" title="Clear search" hidden><svg class="i i-16" aria-hidden="true"><use href="#i-x-circle"/></svg></button>
+          </label>
+          <div class="filter">
+            <button class="filter__btn" id="bgrpBtn" aria-haspopup="true" aria-expanded="false" aria-controls="bgrpMenu"><span>Groups</span><span class="filter__count" id="bgrpCount" hidden></span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+            <div class="menu menu--legend" id="bgrpMenu" role="group" aria-label="Filter by groups" hidden></div>
+          </div>
+          <button class="filter__btn filter__btn--chip" id="pendingChip" hidden><span>With pending time off</span><span class="filter__x" aria-label="Clear filter"><svg class="i i-16" aria-hidden="true"><use href="#i-x"/></svg></span></button>
+          <button class="link-btn" id="balClear" hidden>Clear filters</button>
+          <div class="bar__group bar__group--end">
+            <button class="btn btn--ink btn--36" data-add-toil><svg class="i i-16" aria-hidden="true"><use href="#i-plus"/></svg>Add TOIL</button>
+          </div>
+        </div>
+        <div class="tbl-wrap" role="region" aria-label="Overtime balances" tabindex="0">
+          <table class="tbl tbl--ot" id="balTable">
+            <thead id="balHead"></thead>
+            <tbody id="balBody"></tbody>
+          </table>
+        </div>
+        <p class="grid-empty" id="balEmpty" hidden></p>
+      </section>
+
+      <!-- ============ Payouts ============ -->
+      <section id="viewPayouts" class="view" role="tabpanel" aria-labelledby="tabPayouts" hidden>
+        <div class="bar">
+          <div class="bar__group">
+            <div class="filter">
+              <button class="filter__btn" id="periodBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="periodMenu"><span id="periodLabel">Monthly</span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+              <div class="menu" id="periodMenu" role="listbox" aria-label="Payout period" hidden>
+                <button class="menu__opt" role="option" data-period="week">Weekly payouts<svg class="i i-16 tick" aria-hidden="true"><use href="#i-check"/></svg></button>
+                <button class="menu__opt" role="option" data-period="month">Monthly payouts<svg class="i i-16 tick" aria-hidden="true"><use href="#i-check"/></svg></button>
+              </div>
+            </div>
+            <div class="stepper">
+              <button class="round-btn round-btn--outline round-btn--36" id="perPrev" aria-label="Previous month"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+              <div class="filter"><button type="button" class="filter__btn" id="perBtn"><span id="perLabel" aria-live="polite"></span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button></div>
+              <button class="round-btn round-btn--outline round-btn--36" id="perNext" aria-label="Next month"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+            </div>
+            <div class="reveal is-hidden" id="perTodayWrap" inert><div><button class="btn btn--outlined btn--36" id="perToday">This month</button></div></div>
+          </div>
+          <div class="bar__group bar__group--end">
+            <button class="btn btn--outlined btn--36" id="exportBtn"><svg class="i i-16" aria-hidden="true"><use href="#i-download"/></svg>Export XLSX</button>
+          </div>
+        </div>
+        <div class="stat-cards ot-pay-stats" id="payStats"></div>
+        <div class="bar bar--filters">
+          <label class="field-search">
+            <svg class="i i-16" aria-hidden="true"><use href="#i-search"/></svg>
+            <span class="sr-only">Search members</span>
+            <input type="search" id="paySearch" placeholder="Search" autocomplete="off">
+            <button type="button" class="field-search__clear" data-field-clear aria-label="Clear search" title="Clear search" hidden><svg class="i i-16" aria-hidden="true"><use href="#i-x-circle"/></svg></button>
+          </label>
+          <div class="filter">
+            <button class="filter__btn" id="pgrpBtn" aria-haspopup="true" aria-expanded="false" aria-controls="pgrpMenu"><span>Groups</span><span class="filter__count" id="pgrpCount" hidden></span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+            <div class="menu menu--legend" id="pgrpMenu" role="group" aria-label="Filter by groups" hidden></div>
+          </div>
+          <div class="filter">
+            <button class="filter__btn" id="srcBtn" aria-haspopup="true" aria-expanded="false" aria-controls="srcMenu"><span>Sources</span><span class="filter__count" id="srcCount" hidden></span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+            <div class="menu menu--legend" id="srcMenu" role="group" aria-label="Filter by source" hidden></div>
+          </div>
+          <div class="filter">
+            <button class="filter__btn" id="stBtn" aria-haspopup="true" aria-expanded="false" aria-controls="stMenu"><span>Statuses</span><span class="filter__count" id="stCount" hidden></span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+            <div class="menu menu--legend" id="stMenu" role="group" aria-label="Filter by status" hidden></div>
+          </div>
+          <button class="link-btn" id="payClear" hidden>Clear filters</button>
+        </div>
+        <div class="tbl-wrap" role="region" aria-label="Payouts" tabindex="0">
+          <table class="tbl tbl--ot tbl--pay" id="payTable">
+            <thead id="payHead"></thead>
+            <tbody id="payBody"></tbody>
+          </table>
+        </div>
+        <p class="grid-empty" id="payEmpty" hidden></p>
+        <div class="bulk-bar" id="payBulk" role="region" aria-label="Selection" hidden>
+          <button type="button" class="bulk-bar__count" id="payBulkCount" title="Clear selection"><span id="payBulkCountText" aria-live="polite"></span><svg class="i i-16" aria-hidden="true"><use href="#i-x"/></svg></button>
+          <button class="btn btn--outlined btn--36" id="payBulkDue" hidden><svg class="i i-16" aria-hidden="true"><use href="#i-history"/></svg><span id="payBulkDueLbl">Mark as due</span></button>
+          <button class="btn btn--positive btn--36" id="payBulkPaid" hidden><svg class="i i-16" aria-hidden="true"><use href="#i-check"/></svg><span id="payBulkPaidLbl">Mark as paid</span></button>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+
+<!-- Adjust overtime bank -->
+<aside class="drawer" id="adjDrawer" role="dialog" aria-modal="true" aria-labelledby="adjTitle" hidden>
+  <header class="drawer__head">
+    <div class="ot-head"><h2 class="drawer__title" id="adjTitle">Adjust overtime bank</h2><p class="ot-head__sub" id="adjSub"></p></div>
+    <button type="button" class="round-btn drawer__close" data-close aria-label="Close panel"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <form class="drawer__body" id="adjForm" novalidate>
+    <div class="field"><span class="field__label">Overtime type <span class="field__aside" id="adjRatio"></span></span><select id="adjType" required data-no-search></select></div>
+    <div class="field"><label class="field__label" for="adjHours">Overtime hours <span class="field__aside">Use a minus to deduct</span></label>
+      <div class="ot-num">
+        <input type="number" id="adjHours" step="0.5" value="1" required aria-describedby="adjTotal">
+        <span class="ot-num__total" id="adjTotal" aria-live="polite"></span>
+      </div>
+    </div>
+    <label class="field"><span class="field__label">Reason <span class="field__aside">Optional</span></span><textarea id="adjNote" rows="3" maxlength="200" placeholder="For example, birthday gift"></textarea></label>
+    <p class="form-error" id="adjError" role="alert" hidden></p>
+  </form>
+  <footer class="drawer__foot">
+    <button class="btn btn--outlined" data-close>Cancel</button>
+    <button class="btn btn--ink" form="adjForm" type="submit">Save adjustment</button>
+  </footer>
+</aside>
+
+<!-- Add time off from the bank (TOIL) -->
+<aside class="drawer" id="toilDrawer" role="dialog" aria-modal="true" aria-labelledby="toilTitle" hidden>
+  <header class="drawer__head">
+    <h2 class="drawer__title" id="toilTitle">Add TOIL</h2>
+    <button type="button" class="round-btn drawer__close" data-close aria-label="Close panel"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <form class="drawer__body" id="toilForm" novalidate>
+    <div class="field"><span class="field__label">Member <span class="field__aside" id="tAvail"></span></span><select id="tMember" required></select></div>
+    <div class="field" id="tUnitField"><span class="field__label">Take time off in</span>
+      <div class="seg seg--full" id="tUnit" role="radiogroup" aria-label="Unit">
+        <button type="button" class="seg__opt" role="radio" aria-checked="true" data-unit="hours">Hours</button>
+        <button type="button" class="seg__opt" role="radio" aria-checked="false" tabindex="-1" data-unit="days">Days</button>
+      </div>
+    </div>
+    <div class="pair" id="tDaysRow" hidden>
+      <div class="field"><span class="field__label">Start date</span><input type="date" id="tFrom"></div>
+      <div class="field"><span class="field__label">End date <span class="field__aside">Optional</span></span><input type="date" id="tTo"></div>
+    </div>
+    <label class="check" id="tHalfRow" hidden><input type="checkbox" id="tHalf"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>Half day</label>
+    <div class="pair" id="tHoursRow">
+      <div class="field"><span class="field__label">Date</span><input type="date" id="tDate"></div>
+      <label class="field"><span class="field__label">Hours</span><input type="number" id="tHours" min="0.25" max="24" step="0.25" value="2"></label>
+    </div>
+    <div class="ot-use" id="tSummary" aria-live="polite" hidden></div>
+    <label class="field"><span class="field__label">Note <span class="field__aside">Optional</span></span><textarea id="tNote" rows="3" maxlength="300" placeholder="Add a reason or note"></textarea></label>
+    <p class="form-error" id="toilError" role="alert" hidden></p>
+  </form>
+  <footer class="drawer__foot">
+    <button class="btn btn--outlined" data-close>Cancel</button>
+    <button class="btn btn--ink" form="toilForm" type="submit">Save</button>
+  </footer>
+</aside>
+
+<!-- Balance history -->
+<aside class="drawer" id="histDrawer" role="dialog" aria-modal="true" aria-labelledby="histTitle" hidden>
+  <header class="drawer__head">
+    <h2 class="drawer__title" id="histTitle">Balance history</h2>
+    <button type="button" class="round-btn drawer__close" data-close aria-label="Close panel"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="drawer__body" id="histBody"></div>
+</aside>
+
+<!-- Bank rule -->
+<aside class="drawer" id="ruleDrawer" role="dialog" aria-modal="true" aria-labelledby="ruleTitle" hidden>
+  <header class="drawer__head">
+    <h2 class="drawer__title" id="ruleTitle">Overtime bank rule</h2>
+    <button type="button" class="round-btn drawer__close" data-close aria-label="Close panel"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <form class="drawer__body" id="ruleForm" novalidate>
+    <fieldset class="fs">
+      <legend class="fs__legend">Hours banked per overtime hour</legend>
+      <div class="ot-ratios" id="ruleRatios"></div>
+      <p class="fs__hint">For example, ×1.5 banks 1h 30m of time off for every hour of overtime.</p>
+    </fieldset>
+    <div class="field"><span class="field__label">Post overtime to the bank</span><select id="rulePost"><option value="weekly">Every week, on Monday</option><option value="monthly">Every month, on the 1st</option></select></div>
+    <div class="field"><span class="field__label">Members take time off in</span>
+      <div class="seg seg--full" id="ruleUnit" role="radiogroup" aria-label="Time off unit">
+        <button type="button" class="seg__opt" role="radio" data-unit="both">Hours or days</button>
+        <button type="button" class="seg__opt" role="radio" data-unit="hours">Hours</button>
+        <button type="button" class="seg__opt" role="radio" data-unit="days">Days</button>
+      </div>
+    </div>
+    <label class="field"><span class="field__label">Hours in one day off</span><input type="number" id="ruleDay" min="1" max="24" step="0.5"></label>
+    <div class="field"><span class="field__label">Unused hours at the yearly reset (1 Jan)</span><select id="ruleReset"><option value="payout">Add to Payouts as due</option><option value="carry">Carry over to next year</option><option value="expire">Expire</option></select></div>
+    <p class="form-error" id="ruleError" role="alert" hidden></p>
+  </form>
+  <footer class="drawer__foot">
+    <button class="btn btn--outlined" data-close>Cancel</button>
+    <button class="btn btn--ink" form="ruleForm" type="submit">Save rule</button>
+  </footer>
+</aside>
+
+<div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="../shared/topbar.js"></script>
+<script src="../shared/menu-motion.js"></script>
+<script src="../shared/avatar-colors.js"></script>
+<script src="../shared/menu-search.js"></script>
+<script src="../shared/date-picker.js"></script>
+<script src="../shared/xlsx.js"></script>
+<script src="../shared/dropdown.js"></script>
+<script src="../shared/num-field.js"></script>
+<script src="../shared/clock-panel.js"></script>
+<script src="../shared/top-clock.js"></script>
+<script src="../shared/member-cell.js"></script>
+<script src="../shared/time-off-store.js"></script>
+<script src="../shared/time-off-detail.js"></script>
+<script src="overtime.js"></script>
+<script src="../shared/nav-pill.js"></script>
+<script src="../shared/seg-pill.js"></script>
+<script src="../shared/account.js"></script>
+</body>
+</html>

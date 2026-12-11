@@ -29,7 +29,7 @@
   color: var(--ink-750); text-decoration: none; white-space: nowrap;
   transition: background-color var(--dur-fast), color var(--dur-fast);
 }
-.nav__item .i { color: var(--ink-750); flex: none; }
+.nav__item .i { width: 18px; height: 18px; translate: 0 1px; color: var(--ink-750); flex: none; } /* sidebar icons are 18px (user decision 2026-12-11); ds-allow: 1px down to the optical middle of the label (between cap-height and x-height centres of PolySans 14/20) */
 .nav__item:not(.is-current):hover { background: color-mix(in srgb, var(--surface) 50%, transparent); color: var(--ink); } /* 50% white on the gray rail; the current page has no hover */
 .nav__item.is-current { background: var(--surface); color: var(--ink); cursor: default; }
 .nav__item.is-current .i { color: var(--ink); }
@@ -77,7 +77,7 @@
 .app.is-collapsed .nav__label span { opacity: 0; }
 .app.is-collapsed .nav__label span { max-width: 0; }
 .app.is-collapsed .sidebar__head { padding: 0 0 0 22px; } /* ds-allow: centres the 20px logo mark in the collapsed rail */
-.app.is-collapsed .nav__item { padding: var(--space-2) var(--space-3-5); } /* centres the 20px icon in the collapsed rail */
+.app.is-collapsed .nav__item { padding: var(--space-2) 15px; } /* ds-allow: centres the 18px icon in the 64px rail; no 15px space token */
 .app.is-collapsed .nav__label:not(:first-child) { margin-top: var(--space-3); }
 /* Collapsed rail: a divider takes the hidden label's place, centred between the two lists
    (label centre shifted by half the margin difference: (margin-bottom - margin-top) / 2). */
@@ -158,9 +158,18 @@
 .tag--vacation { background: var(--surface-200); color: var(--ink-750); }
 .tag--sick { background: var(--surface-200); color: var(--ink-750); }
 .tag--holiday { background: var(--surface-200); color: var(--ink-750); }
+.tag--personal, .tag--parental, .tag--unpaid { background: var(--surface-200); color: var(--ink-750); }
+/* Square day-off chip, same as the Timesheets cell chips (time off policy, holiday, rest day) */
+.tag--sq { border-radius: var(--radius); }
+/* Medium size: 14px text for chips that sit in a table column rather than a dense cell */
+.tag--md { height: 24px; padding: 0 var(--space-2); font-size: var(--text-sm); line-height: var(--leading-sm); }
 .tag--ongoing { background: var(--green-tint); color: var(--green-text); }
 .tag--ongoing::before { content: ""; width: 6px; height: 6px; border-radius: var(--radius-round); background: var(--green); }
 .tag--break { background: var(--yellow-tint); color: var(--yellow-text); }
+/* PolySans sits low in its line box, so a lowercase label reads 2px under the pill centre.
+   Lift the label 2px (bottom padding) and keep the dot on the true centre (translate back), so both sit on the pill's midline. */
+.tag--ongoing, .tag--break { padding-bottom: var(--space-1); }
+.tag--ongoing::before, .tag--break::before { translate: 0 var(--space-0-5); }
 .tag--break::before { content: ""; width: 6px; height: 6px; border-radius: var(--radius-round); background: var(--yellow); }
 .tag--deleted { background: var(--red-tint); color: var(--red-text); }
 /* Request and approval statuses (Time off, Dashboard) */
@@ -173,6 +182,12 @@
 .tag--st-progress { background: var(--yellow-tint); color: color-mix(in srgb, var(--yellow-text) 80%, #000); } /* --yellow-text alone is 4.96:1 here; darker text */
 .tag--st-approved { background: var(--green-tint); color: var(--green-text); }
 .tag--st-reopened { background: var(--red-tint); color: var(--red-text); }
+/* Outlined status (Dashboard time-off cards, Timesheets approvals): any status tag + .tag--line drops the fill for a 1px tint ring in the label colour. */
+.tag--line { background: none; font-weight: var(--weight-regular); line-height: 12px; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 16%, #fff); }
+.tag--line.tag--pending, .tag--line.tag--st-progress { color: var(--ap-orange); }
+/* Payout statuses (Overtime bank › Payouts): outlined only, use as `tag tag--line tag--due|paid` */
+.tag--line.tag--due { color: var(--ap-orange); }
+.tag--line.tag--paid { color: var(--green-text); }
 /* Same look as .dd-chip--color / .dd-chip--grey so activities and projects read identically everywhere. */
 .chip--activity { --chip: var(--ap-none); color: color-mix(in srgb, var(--chip) 62%, #000); background: color-mix(in srgb, var(--chip) 8%, white); border: 1px solid color-mix(in srgb, var(--chip) 14%, white); }
 .chip--project { color: var(--ink); background: var(--surface-200); border: 1px solid var(--border); }
@@ -319,6 +334,8 @@
   background: var(--surface); color: var(--ink); white-space: nowrap;
   transition: border-color var(--dur-fast), color var(--dur-fast);
 }
+/* A trailing 20px chevron carries ~4px of built-in air on its right: trim the padding there so it reads like the 12px before the label. */
+.filter__btn:not(.filter__btn--field):has(> .i:last-child use[href="#i-chevron-down"]) { padding-right: var(--space-2); }
 .filter__btn .i { color: currentColor; transition: transform var(--dur-fast); }
 .filter__btn:hover { border-color: var(--hover-support); }
 .filter__btn:active { border-color: var(--pressed-support); }
@@ -407,6 +424,10 @@
 .menu__foot button + button { flex: none; text-align: right; }
 .menu__foot button:hover { background: var(--surface-150); }
 .menu__foot .is-primary { font-weight: var(--weight-regular); }
+/* Clear selection shows only when there is something to clear: a checkbox list with nothing ticked, or a JS-hidden [data-clear], drops its foot. */
+.menu:not(:has(input[type="checkbox"]:checked)) > .menu__foot:has(> [data-clear]:only-child),
+.menu__foot:has(> [data-clear][hidden]:only-child) { display: none; }
+.menu__foot { justify-content: flex-end; } /* Apply stays right when its Clear selection is hidden */
 
 .menu__sep { height: 1px; margin: var(--space-1-5) var(--space-1); background: var(--border); border: 0; }
 
@@ -495,7 +516,7 @@
 .clock-member__text { display: flex; flex-direction: column; min-width: 0; }
 .clock-member__name { font-size: var(--text-md); line-height: 20px; font-weight: var(--weight-regular); color: var(--ink); }
 .clock-member__meta { font-size: var(--text-xs); line-height: 16px; font-weight: var(--weight-light); color: var(--ink-muted); }
-.clock-member__chips { display: flex; gap: var(--space-1); margin-top: var(--space-4); }
+.clock-member__chips { display: flex; gap: var(--space-1); margin-top: var(--space-2); } /* 8px under the status line (was 16px) */
 .clock-member__chip { padding: 3px var(--space-2) 5px; border-radius: var(--radius-pill); background: var(--surface-200); font-size: var(--text-xs); line-height: 12px; color: var(--ink-650); } /* ds-allow: optical: lifts 12/12 text to the visual centre */
 .clock-dialog__row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); align-items: start; }
 .time-field--static { cursor: default; font-size: var(--text-sm); line-height: 18px; font-weight: var(--weight-light); }
@@ -653,19 +674,29 @@
 #clockCtl { view-transition-name: tc-ctl; }
 #runTime { view-transition-name: tc-time; }
 #runSwitch { view-transition-name: tc-switch; }
+#runSwitch.resume { view-transition-name: tc-swresume; }
 #runBreak { view-transition-name: tc-break; }
 #runStop { view-transition-name: tc-stop; }
 #topResumeBtn { view-transition-name: tc-resume; }
 #topClockBtn { view-transition-name: tc-btn; }
 #boardBtn { view-transition-name: tc-board; }
-#clockActions { view-transition-name: tc-actions; }
-::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+/* The widget's action row takes part only in a clock swap (html.is-clock-swap, set by jbClockSwap). Named in other
+   transitions (the dashboard's scroll toggle of the top bar clock) its snapshot froze in place while the page scrolled. */
+.is-clock-swap #clockActions { view-transition-name: tc-actions; }
+/* The page itself is never snapshotted: only the named controls above animate and everything else stays live.
+   A captured root froze as a still image while the page scrolled under it, so a fast scroll that toggled the top
+   bar clock (dashboard) left a doubled ghost of the sidebar and top bar on screen. */
+:root { view-transition-name: none; }
+/* Groups move on the emphasized curve; fades stay on the even opacity curve (inherited emphasized made them pop in
+   at once: 83% opaque a quarter of the way through). */
 ::view-transition-group(*) { animation-duration: var(--dur-slow); animation-timing-function: var(--ease-emphasized); }
+::view-transition-old(*), ::view-transition-new(*) { animation-timing-function: var(--ease-standard); }
 /* Dashboard widget action row: old buttons slide out right, new ones slide in from the right. */
 ::view-transition-old(tc-actions) { animation: swap-out var(--dur-fast) var(--ease-in) both; }
 ::view-transition-new(tc-actions) { animation: swap-in var(--dur-base) var(--ease-out) var(--dur-fast) both; }
-/* The widget's action row keeps its height; its old and new buttons are drawn at their own size, not stretched. */
-::view-transition-old(tc-actions), ::view-transition-new(tc-actions) { height: 100%; width: auto; object-fit: none; object-position: left center; }
+/* The widget's action row keeps its height; its old and new buttons are drawn at their own size, not stretched,
+   pinned to the right edge where the row is aligned, so a wider set grows leftward instead of spilling past the card. */
+::view-transition-old(tc-actions), ::view-transition-new(tc-actions) { height: 100%; width: auto; object-fit: none; object-position: right center; left: auto; right: 0; }
 /* Leaving controls slide out to the right; arriving ones slide in from the right, both fading. */
 @keyframes swap-out { to { opacity: 0; transform: translateX(16px); } }
 @keyframes swap-in { from { opacity: 0; transform: translateX(16px); } }
@@ -676,8 +707,10 @@ body:not([data-clock]) .topbar__right { visibility: hidden; }
 /* Reserve the scrollbar gutter so the top bar and content keep the same width on pages with and without a scrollbar. */
 html { scrollbar-gutter: stable; }
 /* Dropdown field: clear (x) sits inside the field, left of the chevron; search + list live in the menu */
-.dd__clear { position: absolute; right: 32px; bottom: 10px; display: grid; place-items: center; width: 16px; height: 16px; padding: 0; border: 0; border-radius: var(--radius-round); background: none; color: var(--ink-subtle); cursor: pointer; }
+/* Clear (×): vertically centred on the field at any height, 8px left of the chevron (1px border + 8px padding + 16px chevron + 8px gap = 33px), and the value stops 8px before it. */
+.dd__clear { position: absolute; right: 33px; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 16px; height: 16px; padding: 0; border: 0; border-radius: var(--radius-round); background: none; color: var(--ink-subtle); cursor: pointer; }
 .dd__clear[hidden] { display: none; }
+.dd:has(> .dd__clear:not([hidden])) .dd__value { margin-right: 24px; }
 .dd__clear:hover { color: var(--ink); }
 .dd__clear:focus-visible { box-shadow: var(--focus-ring); }
 .dd__menu { overflow: auto; }
@@ -686,4 +719,3 @@ html { scrollbar-gutter: stable; }
 /* Fixed height so picking or clearing a chip value never resizes the field */
 .dd__btn { height: 36px; padding-block: 0; box-sizing: border-box; }
 .clock-dialog .dd__btn { height: 40px; }
-.clock-dialog .dd__clear { bottom: 12px; } /* (40 - 16) / 2: centre on the chevron in the taller field */

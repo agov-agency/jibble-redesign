@@ -1,10 +1,10 @@
 /* Dropdown exit motion. Menus close by setting `hidden` (unchanged everywhere); this keeps a just-hidden
-   .menu or .dp painted with .is-closing until its exit animation ends. `el.hidden` stays true the whole
+   .menu, .dp or .rp painted with .is-closing until its exit animation ends. `el.hidden` stays true the whole
    time, so open/close checks in page scripts keep working. The account menu runs its own exit (account.js). */
 (() => {
   if (window.__menuMotion) return;
   window.__menuMotion = true;
-  const SEL = ".menu:not(.menu--account), .dp";
+  const SEL = ".menu:not(.menu--account), .dp, .rp";
   const finish = (el, tok) => { if (!tok || el._closeTok === tok) { el._closeTok = null; el.classList.remove("is-closing"); } };
   new MutationObserver(records => {
     for (const r of records) {

@@ -51,7 +51,9 @@
     const m = new Map();
     for (const [id, name] of Object.entries(NAMES)) {
       const el = document.getElementById(id);
-      if (el && el.getClientRects().length) m.set(name, el.getBoundingClientRect());
+      // On a break Switch turns into the Resume pill: a different control, so it flies in as new rather than stretching.
+      const n = id === "runSwitch" && el?.classList.contains("resume") ? "tc-swresume" : name;
+      if (el && el.getClientRects().length) m.set(n, el.getBoundingClientRect());
     }
     return m;
   };
@@ -68,24 +70,34 @@
   }, true);
 
   window.jbClockSwap = (fn) => {
-    if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return fn();
+    // A hidden page skips view transitions anyway (and rejects them); just update.
+    if (!document.startViewTransition || document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return fn();
     const before = boxes();
     const from0 = pressed && Date.now() - pressedAt < 30000 && pressed.getClientRects().length ? mid(pressed.getBoundingClientRect()) : null;
     pressed = null;
+    const root = document.documentElement;
+    root.classList.add("is-clock-swap"); // lets the dashboard widget's action row join this transition (shell.css)
     const t = document.startViewTransition(fn);
+    t.finished.finally(() => root.classList.remove("is-clock-swap"));
     t.ready.then(() => {
       const after = boxes();
       const gone = [...before].filter(([n]) => !after.has(n)), came = [...after].filter(([n]) => !before.has(n));
       const from = from0 || hub(gone.map(([, r]) => r)), to = hub(came.map(([, r]) => r)) || from;
       if (!from || !to) return;
-      const root = document.documentElement, ease = css("--ease-emphasized") || "ease-out";
+      const move = css("--ease-emphasized") || "ease-out", fade = css("--ease-standard") || "ease";
       const away = (p, c) => `translate(${p.x - c.x}px, ${p.y - c.y}px) scale(.3)`;
-      came.forEach(([n, r], i) => root.animate(
-        [{ transform: away(from, mid(r)), opacity: 0 }, { transform: "none", opacity: 1 }],
-        { duration: 420, delay: 40 + i * 40, easing: ease, fill: "both", pseudoElement: `::view-transition-new(${n})` }));
-      gone.forEach(([n, r]) => root.animate(
-        [{ transform: "none", opacity: 1 }, { transform: away(to, mid(r)), opacity: 0 }],
-        { duration: 260, easing: css("--ease-in") || "ease-in", fill: "both", pseudoElement: `::view-transition-old(${n})` }));
+      // Path and fade run on separate curves: the path on the emphasized curve, the fade on the even opacity
+      // curve over the first half, so a control is visible for most of its flight instead of popping in at once.
+      came.forEach(([n, r], i) => {
+        const pseudoElement = `::view-transition-new(${n})`, delay = 40 + i * 40;
+        root.animate([{ transform: away(from, mid(r)) }, { transform: "none" }], { duration: 420, delay, easing: move, fill: "both", pseudoElement });
+        root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 210, delay, easing: fade, fill: "both", pseudoElement });
+      });
+      gone.forEach(([n, r]) => {
+        const pseudoElement = `::view-transition-old(${n})`;
+        root.animate([{ transform: "none" }, { transform: away(to, mid(r)) }], { duration: 260, easing: css("--ease-in") || "ease-in", fill: "both", pseudoElement });
+        root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: fade, fill: "both", pseudoElement });
+      });
     }).catch(() => {});
   };
 })();

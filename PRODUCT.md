@@ -69,6 +69,7 @@ The decisions made so far, recorded once here. DESIGN.md and the surface briefs 
 | 5 | **Review** | Ordinary review with the user is sufficient. No agency or client approval process has to be defined before work can proceed. |
 | 6 | **Functional fidelity** | Reproduce the current app's functionality, workflows, business rules and Admin permissions (see Functional Fidelity). |
 | 7 | **Demo scenario** | Not selected. It waits until the existing Admin Timesheets workflow has been inspected. |
+| 8 | **Regular hours** | Regular hours come from the member's work schedule: the hours they are scheduled to work that day (e.g. 8:00 on a full-time workday, 0 on a rest day, public holiday or day off). They are round schedule values, not raw tracked minutes such as 7:05. Time worked beyond the schedule is overtime (daily, daily double, rest day, public holiday). Payroll hours = regular (the full schedule on any day with tracked time, 0 on a day with none) + each overtime kind × its multiplier + time off. Overtime counts worked time only; unpaid breaks are excluded. Sample multipliers: daily 1.5×, daily double 2.0×, rest day 1.5×, public holiday 1.5× (`OT_RATES`). (User, 2026-12-11.) Prototype: `regularOf()` / `payroll()` in `timesheets/timesheets.js`. (User, 2026-12-11.) |
 
 ### Resolved questions
 

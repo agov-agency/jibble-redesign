@@ -136,9 +136,9 @@ function HoursWidget({ data, period, version }) {
   const { parentRef, width } = useParentSize({ debounceTime: 0 });
   const tot = data.cols.reduce((a, c) => ({ w: a.w + c.worked, b: a.b + c.brk, o: a.o + c.over }), { w: 0, b: 0, o: 0 });
   const stats = [
-    ["worked", "login", "Worked hours", tot.w],
-    ["break", "coffee", "Break hours", tot.b],
-    ["over", "moon", "Overtime hours", tot.o],
+    ["worked", "hours-worked", "Worked hours", tot.w],
+    ["break", "hours-break", "Break hours", tot.b],
+    ["over", "hours-overtime", "Overtime hours", tot.o],
   ];
   return (
     <div className="hours__body">
@@ -159,10 +159,10 @@ function HoursWidget({ data, period, version }) {
 
 // ---------- Top 10 breakdown ----------
 // Each row: name inside the bar, percentage to the right of it, duration (small, muted) below it.
-const BAR_H = 28;
-const HRS_GAP = 6;
+const BAR_H = 32;
+const HRS_GAP = 4;
 const HRS_H = 12;
-const ROW_GAP = 12;  // from the duration line to the next bar
+const ROW_GAP = 16;  // from the duration line to the next bar
 const ROW_H = BAR_H + HRS_GAP + HRS_H + ROW_GAP;
 const PAD = 12;       // name inset inside the bar
 const PCT_ROOM = 64;  // column for the percentage ("100.0%")

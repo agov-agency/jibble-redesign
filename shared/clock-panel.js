@@ -25,7 +25,7 @@ function createClockPanel(activities, projects, locations, onSave) {
     </div>
     <div class="clock-dialog__row">
     <div class="dp-wrap">
-      <button type="button" class="time-field time-field--static" id="clockDate" aria-label="Date"><span>Today</span><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg></button>
+      <button type="button" class="time-field time-field--static" id="clockDate" aria-label="Date"><span>Today</span><svg class="i i-16" aria-hidden="true"><use href="#i-nav-calendar"/></svg></button>
     </div>
     <div class="tf" id="clockTimeWrap">
       <label class="tf__label" for="clockEntryTime">Time · Today</label>
@@ -129,7 +129,7 @@ function createClockPanel(activities, projects, locations, onSave) {
     closePanel();
     onSave(dialog.dataset.action, { date: datePicker.value, time: minutes, location: location.value, activity: activity.value, project: project.value, note: note.value.trim() });
   };
-  const titles = { in: "Confirm Clock In", resume: "Resume last activity", switch: "Switch activity", endbreak: "End break", out: "Clock out" };
+  const titles = { in: "Confirm Clock In", resume: "Resume last activity", switch: "Switch activity", endbreak: "Confirm Clock In", out: "Clock out" };
   return function open(act, now, selectedActivity, selectedProject, earliest) {
     action = act;
     dialog.dataset.action = act;

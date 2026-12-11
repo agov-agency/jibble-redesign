@@ -1,4 +1,4 @@
-/* SPA navigation for the app pages (Dashboard, Timesheets, Time off). Load as a classic script in <head>,
+/* SPA navigation for the app pages (Dashboard, Timesheets, Live locations, Time off, Overtime bank). Load as a classic script in <head>,
    before any other script, so it can scope the page's listeners, timers and observers.
 
    Sidebar links to another app page are fetched and swapped in place instead of a full page load:
@@ -17,7 +17,7 @@
   if (window.__jbSpa || !window.fetch || !window.DOMParser || !history.pushState) return;
   window.__jbSpa = true;
 
-  var APP_PAGES = /\/(dashboard|timesheets|timeoff)\/(index\.html)?$/;
+  var APP_PAGES = /\/(dashboard|timesheets|timeoff|overtime|live)\/(index\.html)?$/;
   var PERSIST = /\/shared\/(spa-router|icons|avatar-colors|menu-search)\.js(\?|$)/;
   var KEEP_BODY = function (el) { return el.id === "ds-icons" || el.tagName === "VITE-ERROR-OVERLAY"; };
 

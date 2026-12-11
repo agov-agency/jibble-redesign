@@ -27,8 +27,8 @@
     view: "calendar",
     scope: prefs.get("scope", "org"),
     month: { y: THIS_YEAR, m: +TODAY.slice(5, 7) - 1 },
-    hidden: new Set(prefs.get("hidden", [])),
-    stat: new Set(["pending"]), when: "upcoming", pol: new Set(), q: "", member: null,
+    hidden: new Set(), /* policy filter starts with every policy shown; not remembered between visits */
+    stat: new Set(), pol: new Set(), mf: { grp: new Set(), posn: new Set(), emp: new Set() }, q: "", member: null, range: null, /* range: { from, to } Dates or null; filters always start empty */
     year: THIS_YEAR, balQ: "", balM: null,
   };
 
@@ -65,54 +65,13 @@
   });
 
   // ---------- Drawers ----------
-  // Slide the panel out like the clock-in panel, then hide it (instant when motion is reduced).
-  function animateOut(el, scrim) {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { el.hidden = true; scrim.hidden = true; return; }
-    el.classList.add("is-closing"); scrim.classList.add("is-closing");
-    const done = () => { if (!el.classList.contains("is-closing")) return; el.classList.remove("is-closing"); scrim.classList.remove("is-closing"); el.hidden = true; if (!document.querySelector(".drawer:not([hidden]):not(.is-closing)")) scrim.hidden = true; };
-    el.addEventListener("animationend", e => { if (e.target === el) done(); });
-    setTimeout(done, 300); // fallback if animationend never fires
-  }
-  let openDrawer = null, drawerReturn = null;
-  function showDrawer(el, focusSel) {
-    if (openDrawer && openDrawer !== el) openDrawer.hidden = true;
-    else drawerReturn = document.activeElement;
-    closeMenus(false);
-    el.classList.remove("is-closing"); $("#scrim").classList.remove("is-closing");
-    $("#scrim").hidden = false; el.hidden = false; openDrawer = el;
-    requestAnimationFrame(() => (el.querySelector(focusSel || "select, input, textarea, button:not([data-close])") || el.querySelector("[data-close]")).focus());
-  }
-  function hideDrawer() {
-    if (!openDrawer) return;
-    animateOut(openDrawer, $("#scrim")); openDrawer = null;
-    if (drawerReturn && document.contains(drawerReturn)) drawerReturn.focus();
-    drawerReturn = null;
-  }
-  $("#scrim").addEventListener("click", hideDrawer);
-  document.addEventListener("click", e => { if (e.target.closest("[data-close]")) { e.preventDefault(); hideDrawer(); } });
+  // Shared drawer controller and toast: shared/time-off-detail.js. Menus close first on Escape.
+  const D = window.JibbleTimeOffDetail, toast = D.toast;
   document.addEventListener("keydown", e => {
-    if (e.key === "Escape") {
-      if (openMenu) { e.preventDefault(); closeMenus(true); return; }
-      if (openDrawer && !document.querySelector("dialog[open]")) { e.preventDefault(); hideDrawer(); }
-      return;
-    }
-    if (e.key === "Tab" && openDrawer) { // keep focus inside the open drawer
-      const f = $$("button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea, [tabindex='0']", openDrawer).filter(x => x.offsetParent);
-      if (!f.length) return;
-      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f.at(-1).focus(); }
-      else if (!e.shiftKey && document.activeElement === f.at(-1)) { e.preventDefault(); f[0].focus(); }
-    }
+    if (e.key === "Escape" && openMenu) { e.preventDefault(); closeMenus(true); }
   });
-
-  // ---------- Toast ----------
-  let toastTimer;
-  function toast(msg, action, fn) {
-    const t = $("#toast");
-    t.innerHTML = `<span>${esc(msg)}</span>${action ? `<button type="button">${esc(action)}</button>` : ""}`;
-    t.hidden = false;
-    if (action) t.querySelector("button").onclick = () => { fn(); t.hidden = true; };
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, action ? 6000 : 3200);
-  }
+  const drawers = D.drawers({ beforeShow: () => closeMenus(false) });
+  const showDrawer = drawers.show, hideDrawer = drawers.hide;
 
   // ---------- Roving radio groups ----------
   function roving(group, sel, onPick) {
@@ -142,6 +101,7 @@
       $("#view" + x[0].toUpperCase() + x.slice(1)).hidden = !on;
     });
     $("#yearBar").hidden = state.view !== "balances";
+    $("#rangeFilter").hidden = state.view !== "requests";
     // Calendar: the scope switch shares the month bar's row (as on Timesheets › Approvals); other views keep it in .scope-row.
     const cal = state.view === "calendar";
     if (cal) $("#viewCalendar > .bar > .bar__group").prepend($("#scopeSeg")); else $(".scope-row").prepend($("#scopeSeg"));
@@ -191,11 +151,13 @@
       .filter(r => (r.status === "approved" || r.status === "pending") && ids.has(r.m) && !state.hidden.has(r.policy) && r.from <= k && r.to >= k)
       .sort((a, b) => (a.status === b.status ? 0 : a.status === "approved" ? -1 : 1) || S.memberById(a.m).name.localeCompare(S.memberById(b.m).name));
   }
-  function evBtn(r, long) {
+  /* seg: in the month grid, whether the bar continues from the day before (cl) or into the next day (cr), so consecutive days read as one bar. */
+  function evBtn(r, long, seg = {}) {
     const m = S.memberById(r.m), p = S.policyById(r.policy);
     const label = `${m.name}, ${p.name}${r.half ? `, ${HALF_LABEL[r.half].toLowerCase()} only` : ""}, ${STATUS_LABEL[r.status].toLowerCase()}`;
-    const meta = long ? `<span class="ev__meta">${esc(p.name)}${r.half ? ` · ${HALF_LABEL[r.half]}` : ""}${r.status === "pending" ? " · Pending" : ""}</span>` : (r.half ? `<span class="ev__half">½</span>` : "");
-    return `<button type="button" class="ev ev--${r.status}" style="--c:${p.color}" data-rid="${r.id}" aria-label="${esc(label)}" title="${esc(label)}"><span class="dot"></span><span class="ev__name">${esc(long ? m.name : shortName(m))}</span>${meta}</button>`;
+    const meta = long ? `<span class="ev__meta">${esc(p.name)}${r.half ? ` · ${HALF_LABEL[r.half]}` : ""}${r.status === "pending" ? " · Pending" : ""}</span>` : "";
+    const cls = ["ev", `ev--${r.status}`, seg.cl && "is-cl", seg.cr && "is-cr", !long && r.to < TODAY && "is-past", !long && r.half && !seg.cl && !seg.cr && `ev--half ev--${r.half}`].filter(Boolean).join(" ");
+    return `<button type="button" class="${cls}" style="--c:${p.color}" data-rid="${r.id}" aria-label="${esc(label)}" title="${esc(label)}">${long ? `<span class="dot"></span>` : ""}<span class="ev__name">${esc(long ? m.name : shortName(m))}</span>${meta}</button>`;
   }
   // Today slides in and out (same as Timesheets' Today / current-period shortcuts).
   function reveal(wrap, on) {
@@ -203,30 +165,46 @@
     wrap.classList.toggle("is-hidden", !on);
     wrap.inert = !on;
   }
+  /* Lanes per week: a request keeps one row across the days it covers, so its bar runs unbroken through the week. */
+  function weekLanes(evs) {
+    const info = new Map();
+    evs.forEach((list, i) => list.forEach(r => { let o = info.get(r.id); if (!o) info.set(r.id, o = { r, first: i, days: new Set() }); o.days.add(i); }));
+    const lanes = [];
+    [...info.values()]
+      .sort((a, b) => a.first - b.first || b.days.size - a.days.size || (a.r.status === b.r.status ? 0 : a.r.status === "approved" ? -1 : 1) || S.memberById(a.r.m).name.localeCompare(S.memberById(b.r.m).name))
+      .forEach(o => {
+        let L = lanes.findIndex(used => ![...o.days].some(d => used.has(d)));
+        if (L < 0) { L = lanes.length; lanes.push(new Set()); }
+        o.days.forEach(d => lanes[L].add(d)); o.lane = L;
+      });
+    return { info, n: lanes.length };
+  }
   function renderCalendar() {
     const { y, m } = state.month, ids = inScope();
-    $("#monLabel").textContent = `${MONTHS[m]} ${y}`;
+    monPicker.value = new Date(y, m, 1);
     reveal($("#monTodayWrap"), !(y === THIS_YEAR && m === +TODAY.slice(5, 7) - 1));
-    const days = monthDays(), MAX = 3;
-    let html = `<div role="row" style="display:contents">${DOW.map(d => `<div class="cal__dow" role="columnheader">${d}</div>`).join("")}</div>`;
+    const days = monthDays(), MAX = 4;
+    let html = `<div role="row" style="display:contents">${DOW.map((d, i) => `<div class="cal__dow${days.includes(TODAY) && (S.parse(TODAY).getDay() + 6) % 7 === i ? " is-today" : ""}" role="columnheader">${d}</div>`).join("")}</div>`;
     for (let w = 0; w < days.length; w += 7) {
-      html += `<div role="row" style="display:contents">` + days.slice(w, w + 7).map(k => {
+      const week = days.slice(w, w + 7), evs = week.map(k => eventsOn(k, ids)), { info, n } = weekLanes(evs), cap = n > MAX + 1 ? MAX : n;
+      html += `<div role="row" style="display:contents">` + week.map((k, i) => {
         const d = S.parse(k), out = d.getMonth() !== m, hol = S.HOLIDAYS[k];
-        const ev = eventsOn(k, ids), shown = ev.length > MAX + 1 ? ev.slice(0, MAX) : ev;
+        const ev = evs[i], slots = [];
+        ev.forEach(r => { const o = info.get(r.id); if (o.lane < cap) slots[o.lane] = evBtn(r, false, { cl: o.days.has(i - 1), cr: o.days.has(i + 1) }); });
+        const placed = slots.filter(Boolean).length;
         const cls = ["cal__day", S.isWeekend(k) && "is-weekend", out && "is-out", k === TODAY && "is-today", hol && "is-hol"].filter(Boolean).join(" ");
         return `<div class="${cls}" role="gridcell" data-day="${k}" aria-label="${esc(S.fmtDate(k))}${hol ? ", " + esc(hol) : ""}${ev.length ? `, ${ev.length} off` : ""}">
-          <div class="cal__top"><span class="cal__num"${k === TODAY ? ' aria-current="date"' : ""}>${d.getDate()}</span>${hol ? `<span class="cal__hol" title="${esc(hol)}">${esc(hol)}</span>` : ""}</div>
-          ${shown.map(r => evBtn(r)).join("")}
-          ${ev.length > shown.length ? `<button type="button" class="cal__more" data-more="${k}">+${ev.length - shown.length} more</button>` : ""}
+          <div class="cal__top"><span class="cal__num"${k === TODAY ? ' aria-current="date"' : ""}${hol ? ` title="${esc(hol)}"` : ""}>${d.getDate()}</span></div>
+          ${Array.from(slots, x => x || `<span class="ev-gap" aria-hidden="true"></span>`).join("")}
+          ${ev.length > placed ? `<button type="button" class="cal__more" data-more="${k}">+${ev.length - placed} more</button>` : ""}
           <button type="button" class="cal__add" data-add-day="${k}" aria-label="Add time off on ${esc(S.fmtDate(k))}" title="Add time off">${icon("plus")}</button>
         </div>`;
       }).join("") + `</div>`;
     }
     $("#cal").innerHTML = html;
     if (!$("#calLegend")) $("#cal").insertAdjacentHTML("afterend", `<div class="cal-legend" id="calLegend" aria-hidden="true">
-      <span><span class="ev ev--approved" style="--c:var(--ink-subtle)"><span class="dot"></span>Approved</span></span>
-      <span><span class="ev ev--pending" style="--c:var(--ink-subtle)"><span class="dot"></span>Pending</span></span>
-      <span>Weekends and public holidays are not counted as time off.</span></div>`);
+      <span><i class="cal-legend__sw"></i>Approved</span>
+      <span><i class="cal-legend__sw cal-legend__sw--pending"></i>Pending</span></div>`);
     renderLegendMenu();
   }
   function renderLegendMenu() {
@@ -239,12 +217,12 @@
   $("#legendMenu").addEventListener("change", e => {
     const id = e.target.dataset.pol; if (!id) return;
     e.target.checked ? state.hidden.delete(id) : state.hidden.add(id);
-    prefs.set("hidden", [...state.hidden]); renderCalendarKeepMenu();
+    renderCalendarKeepMenu();
   });
   $("#legendMenu").addEventListener("click", e => {
     const b = e.target.closest("[data-legend]"); if (!b) return;
     state.hidden = new Set(b.dataset.legend === "all" ? [] : S.POLICIES.filter(p => !p.paid).map(p => p.id));
-    prefs.set("hidden", [...state.hidden]); renderCalendarKeepMenu(b.dataset.legend);
+    renderCalendarKeepMenu(b.dataset.legend);
   });
   function renderCalendarKeepMenu(focusLegend) {
     const active = document.activeElement?.dataset?.pol;
@@ -253,6 +231,22 @@
     if (f) f.focus();
   }
   function stepMonth(n) { const d = new Date(state.month.y, state.month.m + n, 1); state.month = { y: d.getFullYear(), m: d.getMonth() }; renderCalendar(); }
+  const monPicker = createDatePicker($("#monBtn"), { value: new Date(state.month.y, state.month.m, 1), mode: "month", label: d => `${MONTHS[d.getMonth()]} ${d.getFullYear()}`, onChange: d => { state.month = { y: d.getFullYear(), m: d.getMonth() }; renderCalendar(); } });
+  /* Hovering one day of a multi-day bar highlights that unbroken bar only (not the same request's bars in other weeks). */
+  function barRun(ev) {
+    const id = ev.dataset.rid, run = [ev];
+    for (const [cls, step] of [["is-cl", "previousElementSibling"], ["is-cr", "nextElementSibling"]]) {
+      let e = ev;
+      while (e?.classList.contains(cls)) { e = e.closest(".cal__day")[step]?.querySelector(`[data-rid="${id}"]`); if (e) run.push(e); }
+    }
+    return run;
+  }
+  $("#cal").addEventListener("mouseover", e => {
+    const ev = e.target.closest("[data-rid]"), run = ev ? barRun(ev) : [];
+    $$("#cal .ev.is-hot").forEach(x => !run.includes(x) && x.classList.remove("is-hot"));
+    run.forEach(x => x.classList.add("is-hot"));
+  });
+  $("#cal").addEventListener("mouseleave", () => $$("#cal .ev.is-hot").forEach(x => x.classList.remove("is-hot")));
   $("#monPrev").addEventListener("click", () => stepMonth(-1));
   $("#monNext").addEventListener("click", () => stepMonth(1));
   $("#monToday").addEventListener("click", () => { state.month = { y: THIS_YEAR, m: +TODAY.slice(5, 7) - 1 }; renderCalendar(); $("#monNext").focus(); });
@@ -279,51 +273,81 @@
 
   // ---------- Requests ----------
   const STATUS_OPTS = [["pending", "Pending"], ["approved", "Approved"], ["declined", "Rejected & cancelled"]];
+  /* Member filters on Requests (multi-select, same pattern as Policy) */
+  const MEMBER_FILTERS = {
+    grp: { opts: () => S.GROUPS, of: m => m.group },
+    posn: { opts: () => [...new Set(S.MEMBERS.map(m => m.pos))].sort().map(p => ({ id: p, name: p })), of: m => m.pos },
+    emp: { opts: () => S.EMP, of: m => m.emp },
+  };
+  /* Date range filter (Requests): keeps requests that overlap the range. "Today" is the store's demo date, not the real clock. */
+  const rel = (n = 0) => { const t = S.parse(TODAY); return new Date(t.getFullYear(), t.getMonth(), t.getDate() + n); };
+  const monday = (n = 0) => rel(-((S.parse(TODAY).getDay() + 6) % 7) + n);
+  const span = (a, b) => ({ from: a, to: b });
+  const monthSpan = off => { const t = S.parse(TODAY); return span(new Date(t.getFullYear(), t.getMonth() + off, 1), new Date(t.getFullYear(), t.getMonth() + off + 1, 0)); };
+  const quarter = off => { const t = S.parse(TODAY), q = Math.floor(t.getMonth() / 3) + off; return span(new Date(t.getFullYear(), q * 3, 1), new Date(t.getFullYear(), q * 3 + 3, 0)); };
+  const RANGE_PRESETS = [
+    { label: "This week", range: () => span(monday(), monday(6)) },
+    { label: "Next week", range: () => span(monday(7), monday(13)) },
+    { label: "This month", range: () => monthSpan(0) },
+    { label: "Next month", range: () => monthSpan(1) },
+    { label: "Last month", range: () => monthSpan(-1) },
+    { label: "This quarter", range: () => quarter(0) },
+    { label: "Next quarter", range: () => quarter(1) },
+    { label: "This year", range: () => { const y = S.parse(TODAY).getFullYear(); return span(new Date(y, 0, 1), new Date(y, 11, 31)); } },
+    { label: "Next 30 days", range: () => span(rel(), rel(29)) },
+    { label: "Last 30 days", range: () => span(rel(-29), rel()) },
+  ];
+  const rangePicker = createRangePicker($("#rangeBtn"), { value: state.range, presets: RANGE_PRESETS, today: rel(), emptyLabel: "Any dates", onChange: v => { state.range = v; renderRequests(); } });
   function filteredRequests() {
-    const ids = inScope(), mon = TODAY.slice(0, 7), yr = String(THIS_YEAR), q = state.q.trim().toLowerCase();
+    const ids = inScope(), q = state.q.trim().toLowerCase();
     return S.requests.filter(r => {
       if (!ids.has(r.m)) return false;
       if (state.member && r.m !== state.member) return false;
       if (state.stat.size && !state.stat.has(r.status === "rejected" || r.status === "cancelled" ? "declined" : r.status)) return false;
-      if (state.when === "upcoming" && r.to < TODAY) return false;
-      if (state.when === "month" && !(r.from.slice(0, 7) <= mon && r.to.slice(0, 7) >= mon)) return false;
-      if (state.when === "year" && !(r.from.slice(0, 4) <= yr && r.to.slice(0, 4) >= yr)) return false;
       if (state.pol.size && !state.pol.has(r.policy)) return false;
+      const mem = S.memberById(r.m);
+      if (Object.entries(state.mf).some(([k, s]) => s.size && !s.has(MEMBER_FILTERS[k].of(mem)))) return false;
       if (q && !S.memberById(r.m).name.toLowerCase().includes(q)) return false;
+      if (state.range && (r.to < S.key(state.range.from) || r.from > S.key(state.range.to))) return false; /* overlaps [from, to] */
       return true;
-    }).sort((a, b) => state.when === "upcoming" ? a.from.localeCompare(b.from) : b.from.localeCompare(a.from));
+    }).sort((a, b) => b.from.localeCompare(a.from));
   }
+  /* Duration, not "days": time off can also be hourly. Days for now (0.5 for a half day). */
+  const duration = d => `${String(d)} ${d === 1 ? "day" : "days"}`;
   function renderRequests() {
     const list = filteredRequests();
     $("#reqBody").innerHTML = list.map(r => {
       const m = S.memberById(r.m), p = S.policyById(r.policy), d = S.days(r);
       return `<tr data-rid="${r.id}">
-        <td class="c-member"><div class="mem">${avatar(m)}<span class="mem__text"><span class="mem__name">${esc(m.name)}</span><span class="mem__role">${esc(m.pos)}</span></span></div></td>
-        <td><span class="pol"><span class="dot" style="--c:${p.color}"></span>${esc(p.name)}</span>${r.note ? `<span class="sub note" title="${esc(r.note)}">${esc(r.note)}</span>` : ""}</td>
-        <td>${esc(S.fmtRange(r.from, r.to))}${r.half ? `<span class="sub">Half day · ${HALF_LABEL[r.half].toLowerCase()}</span>` : ""}</td>
-        <td class="c-num">${String(d)}</td>
-        <td><span class="tag tag--${r.status}">${STATUS_LABEL[r.status]}</span></td>
+        <td class="c-member">${JibbleMember.cell(m, { me: m.id === S.ME })}</td>
+        <td>${esc(p.name)}</td>
+        <td>${esc(S.fmtRange(r.from, r.to))}</td>
+        <td class="c-num">${duration(d)}</td>
+        <td><span class="tag tag--line tag--${r.status}">${STATUS_LABEL[r.status]}</span></td>
         <td>${esc(S.fmtDate(r.created))}${r.decidedAt && r.status !== "pending" ? `<span class="sub">${STATUS_LABEL[r.status]} ${esc(S.fmtDate(r.decidedAt, false))}</span>` : ""}</td>
         <td class="c-acts">${r.status === "pending" ? `<span class="acts-row">
           <button type="button" class="round-btn round-btn--outline round-btn--36" data-act="reject" aria-label="Reject ${esc(m.name)}’s ${esc(p.name)}" title="Reject">${icon("x")}</button>
           <button type="button" class="round-btn round-btn--go round-btn--36" data-act="approve" aria-label="Approve ${esc(m.name)}’s ${esc(p.name)}" title="Approve">${icon("check")}</button></span>`
-          : `<button type="button" class="round-btn round-btn--36" data-act="open" aria-label="Open ${esc(m.name)}’s ${esc(p.name)}">${icon("chevron-right")}</button>`}</td>
+          : `<button type="button" class="round-btn round-btn--36 row-open" data-act="open" aria-label="Open ${esc(m.name)}’s ${esc(p.name)}">${icon("chevron-right")}</button>`}</td>
       </tr>`;
     }).join("");
-    const empty = $("#reqEmpty"), filtered = state.q || state.pol.size || state.member;
+    const empty = $("#reqEmpty"), filtered = state.q || state.pol.size || state.member || state.range || state.stat.size || Object.values(state.mf).some(s => s.size);
     empty.hidden = !!list.length;
     $("#reqTable").closest(".tbl-wrap").hidden = !list.length;
-    if (!list.length) empty.innerHTML = state.stat.size === 1 && state.stat.has("pending") && !filtered
-      ? `<strong>Nothing waiting on you</strong>New time off requests from your team show up here for approval.`
-      : `<strong>No time off matches</strong>Try another status, date range or filter.`;
+    if (!list.length) empty.innerHTML = !filtered
+      ? `<strong>No time off requests yet</strong>Requests from your team show up here for approval.`
+      : `<strong>No time off matches</strong>Try another status, policy or member.`;
     const polN = state.pol.size;
     $("#polCount").hidden = !polN; $("#polCount").textContent = polN;
-    $("#polMenu").innerHTML = S.POLICIES.map(p => `<label class="menu__opt"><input type="checkbox" data-pol="${p.id}" ${state.pol.has(p.id) ? "checked" : ""}><span class="box">${icon("check")}</span><span class="dot" style="--c:${p.color}"></span>${esc(p.name)}</label>`).join("");
+    $("#polMenu").innerHTML = S.POLICIES.map(p => `<label class="menu__opt"><input type="checkbox" data-pol="${p.id}" ${state.pol.has(p.id) ? "checked" : ""}><span class="box">${icon("check")}</span>${esc(p.name)}</label>`).join("");
+    for (const [k, def] of Object.entries(MEMBER_FILTERS)) {
+      const s = state.mf[k];
+      $(`#${k}Count`).hidden = !s.size; $(`#${k}Count`).textContent = s.size;
+      $(`#${k}Menu`).innerHTML = def.opts().map(o => `<label class="menu__opt"><input type="checkbox" data-mf="${esc(o.id)}" ${s.has(o.id) ? "checked" : ""}><span class="box">${icon("check")}</span>${esc(o.name)}</label>`).join("");
+    }
     $("#memberChip").hidden = !state.member;
     if (state.member) $("#memberChipLabel").textContent = S.memberById(state.member).name;
     $("#reqClear").hidden = !filtered;
-    $("#whenLabel").textContent = { upcoming: "Upcoming", month: "This month", year: "This year", all: "Any time" }[state.when];
-    $$("#whenMenu [data-when]").forEach(o => o.setAttribute("aria-selected", o.dataset.when === state.when));
     const stN = state.stat.size;
     $("#statusCount").hidden = !stN; $("#statusCount").textContent = stN;
     $("#statusMenu").innerHTML = STATUS_OPTS.map(([id, name]) => `<label class="menu__opt"><input type="checkbox" data-status="${id}" ${state.stat.has(id) ? "checked" : ""}><span class="box">${icon("check")}</span>${name}</label>`).join("");
@@ -335,16 +359,22 @@
     renderRequests(); $(`#statusMenu [data-status="${id}"]`).focus();
   });
   $("#reqSearch").addEventListener("input", e => { state.q = e.target.value; renderRequests(); });
-  $("#whenBtn").addEventListener("click", () => toggleMenu($("#whenBtn"), $("#whenMenu")));
-  $("#whenMenu").addEventListener("click", e => { const o = e.target.closest("[data-when]"); if (!o) return; state.when = o.dataset.when; closeMenus(true); renderRequests(); });
   $("#polBtn").addEventListener("click", () => toggleMenu($("#polBtn"), $("#polMenu")));
   $("#polMenu").addEventListener("change", e => {
     const id = e.target.dataset.pol; if (!id) return;
     e.target.checked ? state.pol.add(id) : state.pol.delete(id);
     renderRequests(); $(`#polMenu [data-pol="${id}"]`).focus();
   });
+  for (const k of Object.keys(MEMBER_FILTERS)) {
+    $(`#${k}Btn`).addEventListener("click", () => toggleMenu($(`#${k}Btn`), $(`#${k}Menu`)));
+    $(`#${k}Menu`).addEventListener("change", e => {
+      const id = e.target.dataset.mf; if (id == null) return;
+      e.target.checked ? state.mf[k].add(id) : state.mf[k].delete(id);
+      renderRequests(); $$(`#${k}Menu [data-mf]`).find(x => x.dataset.mf === id)?.focus();
+    });
+  }
   $("#memberChip").addEventListener("click", () => { state.member = null; renderRequests(); $("#reqSearch").focus(); });
-  $("#reqClear").addEventListener("click", () => { state.q = ""; $("#reqSearch").value = ""; fieldSearchSync($("#reqSearch")); state.pol.clear(); state.member = null; renderRequests(); $("#reqSearch").focus(); });
+  $("#reqClear").addEventListener("click", () => { state.q = ""; $("#reqSearch").value = ""; fieldSearchSync($("#reqSearch")); state.pol.clear(); state.stat.clear(); Object.values(state.mf).forEach(s => s.clear()); state.member = null; state.range = null; rangePicker.value = null; renderRequests(); $("#reqSearch").focus(); });
   $("#reqBody").addEventListener("click", e => {
     const tr = e.target.closest("tr[data-rid]"); if (!tr) return;
     const act = e.target.closest("[data-act]")?.dataset.act;
@@ -353,31 +383,13 @@
     else openDetail(tr.dataset.rid);
   });
 
-  function decide(id, status, extra = {}) {
-    const r = S.requests.find(x => x.id === id), before = { status: r.status, decidedBy: r.decidedBy, decidedAt: r.decidedAt, reason: r.reason };
-    const m = S.memberById(r.m), p = S.policyById(r.policy);
-    let over = "";
-    if (status === "approved" && p.allowance != null) {
-      const b = S.balance(r.m, r.policy, r.from.slice(0, 4), r.id), need = S.workdays(r.from, r.to, r.half, r.from.slice(0, 4));
-      if (need > b.available) over = ` It goes ${S.fmtDays(need - b.available)} over ${m.name.split(" ")[0]}’s allowance.`;
-    }
-    S.update(id, { status, ...extra });
-    const verb = { approved: "Approved", rejected: "Rejected", cancelled: "Cancelled" }[status];
-    toast(`${verb} ${m.name}’s ${p.name}.${over}`, "Undo", () => S.update(id, before));
-  }
-
-  // CSV export of what the Requests table shows
+  // XLSX export of what the Requests table shows
   $("#exportBtn").addEventListener("click", () => {
     const list = filteredRequests();
     if (!list.length) { toast("Nothing to export with these filters."); return; }
-    const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const rows = [["Member", "Position", "Policy", "Start date", "End date", "Half day", "Working days", "Status", "Requested", "Note"]]
+    const rows = [["Member", "Position", "Policy", "Start date", "End date", "Half day", "Duration (days)", "Status", "Requested", "Note"]]
       .concat(list.map(r => { const m = S.memberById(r.m); return [m.name, m.pos, S.policyById(r.policy).name, r.from, r.to, r.half ? HALF_LABEL[r.half] : "", S.days(r), STATUS_LABEL[r.status], r.created, r.note]; }));
-    const blob = new Blob([rows.map(r => r.map(q).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = `time-off-requests-${TODAY}.csv`;
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    downloadXlsx(`time-off-requests-${TODAY}.xlsx`, rows, "Time off requests");
     toast(`Exported ${list.length} ${list.length === 1 ? "request" : "requests"}.`);
   });
 
@@ -439,8 +451,8 @@
     const tr = e.target.closest("tr[data-p]"); if (!tr) return;
     if (e.target.closest("[data-amend]")) openAmend(tr.dataset.p);
     else if (e.target.closest("[data-reqs]")) {
-      state.member = state.balM; state.pol = new Set([tr.dataset.p]); state.stat = new Set(); state.when = state.year === THIS_YEAR ? "year" : "all";
-      state.q = ""; $("#reqSearch").value = ""; fieldSearchSync($("#reqSearch"));
+      state.member = state.balM; state.pol = new Set([tr.dataset.p]); state.stat = new Set();
+      state.q = ""; $("#reqSearch").value = ""; fieldSearchSync($("#reqSearch")); state.range = null; rangePicker.value = null;
       location.hash = "#/requests";
     }
   });
@@ -479,56 +491,9 @@
   });
 
   // ---------- Detail drawer ----------
-  let detId = null, rejecting = false;
-  function openDetail(id) { detId = id; rejecting = false; renderDetail(); showDrawer($("#detDrawer"), "#detFoot .btn--approve, #detFoot .btn--ink, #detFoot .btn"); }
-  function renderDetail() {
-    const r = S.requests.find(x => x.id === detId);
-    if (!r) { hideDrawer(); return; }
-    const m = S.memberById(r.m), p = S.policyById(r.policy), d = S.days(r), ex = S.excluded(r.from, r.to);
-    const exTxt = [ex.weekend && `${ex.weekend} weekend ${ex.weekend === 1 ? "day" : "days"}`, ...ex.holidays].filter(Boolean).join(", ");
-    $("#detTitle").textContent = p.name;
-    let bal = "";
-    if (p.allowance != null && (r.status === "pending" || r.status === "approved")) {
-      const y = r.from.slice(0, 4), b = S.balance(r.m, r.policy, y, r.id), after = b.available - S.workdays(r.from, r.to, r.half, y);
-      bal = `<p class="det-bal">${r.status === "pending" ? "If approved, " : ""}${esc(m.name.split(" ")[0])} ${r.status === "pending" ? "will have" : "has"} <strong>${after}</strong> of ${b.entitled} ${esc(p.short.toLowerCase())} days left in ${y}.${after < 0 ? " That is over the allowance." : ""}</p>`;
-    }
-    $("#detBody").innerHTML = `
-      <div class="det-head">${avatar(m, 40)}<span class="mem__text"><span class="mem__name">${esc(m.name)}</span><span class="mem__role">${esc(m.pos)}</span></span></div>
-      <dl class="kv-list">
-        <dt>Status</dt><dd><span class="tag tag--${r.status}">${STATUS_LABEL[r.status]}</span></dd>
-        <dt>Policy</dt><dd><span class="pol"><span class="dot" style="--c:${p.color}"></span>${esc(p.name)}</span>${p.paid ? "" : `<span class="sub">Unpaid</span>`}</dd>
-        <dt>Dates</dt><dd>${esc(S.fmtRange(r.from, r.to))}${r.half ? ` · ${HALF_LABEL[r.half]}` : ""}</dd>
-        <dt>Working days</dt><dd>${d}${exTxt ? `<span class="sub">Not counted: ${esc(exTxt)}</span>` : ""}</dd>
-        ${r.note ? `<dt>Note</dt><dd>${esc(r.note)}</dd>` : ""}
-        <dt>Requested</dt><dd>${esc(S.fmtDate(r.created))}</dd>
-        ${r.decidedBy && r.status !== "pending" ? `<dt>${STATUS_LABEL[r.status]}</dt><dd>${esc(S.memberById(r.decidedBy).name)} · ${esc(S.fmtDate(r.decidedAt))}</dd>` : ""}
-        ${r.reason ? `<dt>Reason</dt><dd>${esc(r.reason)}</dd>` : ""}
-      </dl>
-      ${bal}
-      ${rejecting ? `<label class="field"><span class="field__label">Reason for rejecting <span class="field__aside">Optional, shown to ${esc(m.name.split(" ")[0])}</span></span><textarea id="rejReason" rows="3" maxlength="300" placeholder="Add a reason"></textarea></label>` : ""}`;
-    const B = (act, label, cls) => `<button type="button" class="btn ${cls}" data-det="${act}">${label}</button>`;
-    let foot;
-    if (rejecting) foot = B("back", "Back", "btn--outlined") + B("reject-confirm", "Reject request", "btn--ink");
-    else if (r.status === "pending") foot = B("edit", `${icon("pencil", "i i-16")}Edit`, "btn--outlined") + `<span class="spacer"></span>` + B("reject", "Reject", "btn--outlined") + B("approve", `${icon("check", "i i-16")}Approve`, "btn--approve");
-    else if (r.status === "approved") foot = B("cancel", r.to < TODAY ? "Remove" : "Cancel time off", "btn--outlined btn--danger") + `<span class="spacer"></span>` + B("edit", `${icon("pencil", "i i-16")}Edit`, "btn--ink");
-    else foot = B("delete", `${icon("trash", "i i-16")}Delete`, "btn--outlined btn--danger") + `<span class="spacer"></span>` + B("reopen", "Move back to pending", "btn--outlined");
-    $("#detFoot").innerHTML = foot;
-  }
-  $("#detFoot").addEventListener("click", e => {
-    const act = e.target.closest("[data-det]")?.dataset.det; if (!act) return;
-    const id = detId;
-    if (act === "approve") { decide(id, "approved"); hideDrawer(); }
-    else if (act === "reject") { rejecting = true; renderDetail(); $("#rejReason").focus(); }
-    else if (act === "back") { rejecting = false; renderDetail(); $("#detFoot [data-det=reject]").focus(); }
-    else if (act === "reject-confirm") { decide(id, "rejected", { reason: $("#rejReason").value.trim() || undefined }); hideDrawer(); }
-    else if (act === "cancel") { decide(id, "cancelled"); hideDrawer(); }
-    else if (act === "reopen") { const r = S.requests.find(x => x.id === id), v = S.validate(r, id); if (v.error) { toast(v.error); return; } S.update(id, { status: "pending", decidedBy: null, decidedAt: null, reason: undefined }); renderDetail(); toast("Moved back to pending."); }
-    else if (act === "delete") {
-      const r = S.remove(id); hideDrawer();
-      toast(`Deleted ${S.memberById(r.m).name}’s ${S.policyById(r.policy).name}.`, "Undo", () => S.restore(r));
-    }
-    else if (act === "edit") openAdd({ editId: id });
-  });
+  // Markup, actions and decide() live in shared/time-off-detail.js (also used by Dashboard).
+  const det = D.mount({ drawers, avatar, onEdit: id => openAdd({ editId: id }) });
+  const openDetail = det.open, decide = det.decide;
 
   // ---------- Add / edit drawer ----------
   const F = { m: $("#fMember"), policy: $("#fPolicy"), from: $("#fFrom"), to: $("#fTo"), half: $("#fHalf"), note: $("#fNote") };
@@ -613,7 +578,7 @@
   document.addEventListener("click", e => { if (e.target.closest("[data-add]")) openAdd({}); });
 
   // Re-render whenever the store changes (also keeps an open detail drawer current)
-  S.subscribe(() => { render(); if (openDrawer === $("#detDrawer")) renderDetail(); });
+  S.subscribe(render);
   addEventListener("storage", e => { if (e.key === "jb-timeoff-v1") location.reload(); });
 
   // ---------- Shell: sidebar ----------
@@ -633,5 +598,16 @@
 
   // Top-bar clock: shared/top-clock.js (same session as Dashboard and Timesheets).
 
+  /* Overtime bank "Review requests" arrives as ?status=pending&policy=overtime: open Requests with those filters, then tidy the URL. */
+  const qs = new URLSearchParams(location.search), statusParam = qs.get("status"), policyParam = qs.get("policy");
+  if (statusParam && STATUS_OPTS.some(([id]) => id === statusParam)) state.stat = new Set([statusParam]);
+  if (policyParam && S.policyById(policyParam)) state.pol = new Set([policyParam]);
+  if (statusParam || policyParam) history.replaceState(null, "", location.pathname + location.hash);
   route();
+  // Dashboard "Edit" arrives as ?edit=<request id>: open that request's edit drawer, then tidy the URL.
+  const editParam = new URLSearchParams(location.search).get("edit");
+  if (editParam) {
+    history.replaceState(null, "", location.pathname + location.hash);
+    if (S.requests.some(r => r.id === editParam)) openAdd({ editId: editParam });
+  }
 })();

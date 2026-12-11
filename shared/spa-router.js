@@ -193,10 +193,12 @@
   function token(name, fallback) {
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
   }
+  // Duration tokens in ms. The build's CSS minifier rewrites 150ms as .15s, so read the unit too.
+  function ms(v) { return parseFloat(v) * (/[^m]s$/.test(v) ? 1000 : 1); }
   function fadeOut(app) { return fadeEls(fadeTargets(app)); }
   function fadeEls(els) {
     if (!motionOK() || !els.length) return Promise.resolve();
-    var dur = parseFloat(token("--dur-fast", "150")), ease = token("--ease-standard", "ease");
+    var dur = ms(token("--dur-fast", "150")), ease = token("--ease-standard", "ease");
     var anims = els.map(function (el) { return el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur, easing: ease, fill: "forwards" }); });
     var done = Promise.all(anims.map(function (a) { return a.finished.catch(function () {}); }));
     return Promise.race([done, new Promise(function (r) { O.setTimeout.call(window, r, dur + 100); })]).then(function () {
@@ -212,7 +214,7 @@
     var els = fadeTargets(app);
     var clear = function () { els.forEach(function (el) { el.style.removeProperty("opacity"); }); };
     if (!motionOK()) { clear(); return; }
-    var dur = parseFloat(token("--dur-slow", "240")), ease = token("--ease-standard", "ease");
+    var dur = ms(token("--dur-slow", "240")), ease = token("--ease-standard", "ease");
     var anims = els.map(function (el) {
       return el.animate([{ opacity: 0, translate: "0 4px" }, { opacity: 1, translate: "0 0" }], { duration: dur, easing: ease, fill: "forwards" });
     });

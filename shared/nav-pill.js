@@ -6,10 +6,13 @@
 (function () {
   var KEY = "nav-pill-from";
 
+  // Duration tokens in ms. The build's CSS minifier rewrites 400ms as .4s, so read the unit too.
+  function ms(v) { v = v.trim(); return parseFloat(v) * (/[^m]s$/.test(v) ? 1000 : 1); }
+
   function tokens() {
     var root = getComputedStyle(document.documentElement);
     return {
-      dur: parseFloat(root.getPropertyValue("--dur-page")),
+      dur: ms(root.getPropertyValue("--dur-page")),
       ease: root.getPropertyValue("--ease-spring").trim(),
       easeFallback: root.getPropertyValue("--ease-emphasized").trim(), // engines without linear()
       standard: root.getPropertyValue("--ease-standard").trim(), // colour/opacity

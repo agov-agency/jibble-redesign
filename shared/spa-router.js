@@ -249,7 +249,10 @@
     if (!nextApp || !oldApp) throw new Error("no #app");
 
     // Collect the next page's scripts (by absolute URL) and drop them from the parsed body.
-    var scripts = Array.prototype.map.call(doc.body.querySelectorAll("script"), function (s) {
+    // The build moves page modules into <head> (script type="module" src="/assets/…"), so take those too.
+    var found = Array.prototype.slice.call(doc.head.querySelectorAll('script[type="module"][src]'))
+      .concat(Array.prototype.slice.call(doc.body.querySelectorAll("script")));
+    var scripts = found.map(function (s) {
       var info = { src: s.getAttribute("src") ? abs(s.getAttribute("src"), url) : null, module: s.type === "module", text: s.textContent };
       s.remove();
       return info;
@@ -341,19 +344,31 @@
       // Run the scripts in document order: classic ones first, modules after (as defer would).
       var ordered = scripts.filter(function (s) { return !s.module; }).concat(scripts.filter(function (s) { return s.module; }));
       var stamp = Date.now();
+      // Modules run once per URL, so give page modules a fresh one each visit.
+      ordered.forEach(function (s) { if (s.src) s.url = s.module ? s.src + (s.src.indexOf("?") < 0 ? "?" : "&") + "t=" + stamp : s.src; });
+      // Download every script at once; they still run one by one below. Loading them in turn took about a
+      // second on the deployed site, so the sidebar pill's glide had already run out when nav-pill.js started.
+      var preloads = ordered.filter(function (s) { return s.url; }).map(function (s) {
+        var l = document.createElement("link");
+        l.rel = s.module ? "modulepreload" : "preload";
+        if (!s.module) l.as = "script";
+        l.href = s.url;
+        document.head.appendChild(l);
+        return l;
+      });
       return ordered.reduce(function (p, s) {
         return p.then(function () {
           var el = document.createElement("script");
           if (s.module) el.type = "module";
           if (!s.src) { el.textContent = s.text; document.body.appendChild(el); return; }
-          // Modules run once per URL, so give page modules a fresh one each visit.
-          el.src = s.module ? s.src + (s.src.indexOf("?") < 0 ? "?" : "&") + "t=" + stamp : s.src;
+          el.src = s.url;
           if (!s.module) el.async = false;
           var done = waitLoad(el);
           document.body.appendChild(el);
           return done;
         });
       }, Promise.resolve()).then(function () {
+        preloads.forEach(function (l) { l.remove(); });
         var fonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
         return Promise.race([fonts, new Promise(function (r) { O.setTimeout.call(window, r, 300); })]);
       }).then(function () {

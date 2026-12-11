@@ -3,7 +3,8 @@
    (aside.drawer with #detTitle, #detBody, #detFoot). Exposes window.JibbleTimeOffDetail:
      drawers({ scrim, beforeShow })  slide-in drawer controller: show, hide, current, focus trap, Escape, scrim click
      toast(msg, action, fn)           the page toast (#toast)
-     mount({ drawers, onEdit, avatar }) wires #detDrawer; returns { open(id, ret), refresh, isOpen, decide }  */
+     mount({ drawers, onEdit, avatar }) wires #detDrawer; returns { open(id, ret, anchor), refresh, isOpen, decide }
+     open() with `anchor` (an element or a list of them, e.g. a calendar chip's bar) shows the panel as a popover beside it.  */
 (() => {
   "use strict";
   const $ = s => document.querySelector(s);
@@ -41,6 +42,7 @@
       else ret = returnTo || document.activeElement;
       if (beforeShow) beforeShow();
       el.classList.remove("is-closing"); scrim.classList.remove("is-closing");
+      scrim.classList.toggle("is-clear", el.classList.contains("drawer--pop")); /* a popover has no dimmed backdrop; the clear scrim still closes it */
       scrim.hidden = false; el.hidden = false; open = el;
       requestAnimationFrame(() => (el.querySelector(focusSel || "select, input, textarea, button:not([data-close])") || el.querySelector("[data-close]")).focus());
     }
@@ -73,7 +75,7 @@
   function mount({ drawers: D, onEdit, avatar } = {}) {
     const S = window.JibbleTimeOff, drawer = $("#detDrawer");
     const initials = n => { const w = n.split(" ").filter(x => !x.endsWith(".")); return (w[0][0] + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase(); };
-    const av = avatar || ((m, size) => `<span class="avatar avatar--${size}${m.id === S.ME ? " avatar--me" : ""}" aria-hidden="true">${initials(m.name)}</span>`);
+    const av = avatar || ((m, size) => `<span class="avatar avatar--${size}${m.id === S.ME ? " avatar--me" : ""}" aria-hidden="true">${window.JibbleAvatars.img(m.name, size)}</span>`);
     let detId = null, rejecting = false;
 
     function decide(id, status, extra = {}) {
@@ -89,10 +91,29 @@
       toast(`${verb} ${m.name}’s ${p.name}.${over}`, "Undo", () => S.update(id, before));
     }
 
-    function open(id, returnTo) {
-      detId = id; rejecting = false; render();
-      if (S.requests.some(x => x.id === id)) D.show(drawer, "#detFoot .btn--approve, #detFoot .btn--ink, #detFoot .btn", returnTo);
+    /* Popover placement: beside the anchor's box (right, else left), else under or over it; kept on screen. */
+    let anchorBox = null;
+    const GAP = 8;
+    function place() {
+      if (!anchorBox || drawer.hidden) return;
+      const a = anchorBox, w = drawer.offsetWidth, h = drawer.offsetHeight, vw = innerWidth, vh = innerHeight;
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
+      let x, y;
+      if (a.right + GAP + w <= vw - GAP) { x = a.right + GAP; y = a.top - GAP; }
+      else if (a.left - GAP - w >= GAP) { x = a.left - GAP - w; y = a.top - GAP; }
+      else { x = a.left; y = a.bottom + GAP + h <= vh - GAP ? a.bottom + GAP : a.top - GAP - h; }
+      drawer.style.left = `${clamp(x, GAP, vw - w - GAP)}px`;
+      drawer.style.top = `${clamp(y, GAP, vh - h - GAP)}px`;
     }
+    function open(id, returnTo, anchor) {
+      const els = anchor ? [].concat(anchor) : [];
+      anchorBox = els.length ? els.map(e => e.getBoundingClientRect()).reduce((u, r) => ({ left: Math.min(u.left, r.left), top: Math.min(u.top, r.top), right: Math.max(u.right, r.right), bottom: Math.max(u.bottom, r.bottom) })) : null;
+      drawer.classList.toggle("drawer--pop", !!anchorBox);
+      if (!anchorBox) { drawer.style.left = drawer.style.top = ""; }
+      detId = id; rejecting = false; render();
+      if (S.requests.some(x => x.id === id)) { D.show(drawer, "#detFoot .btn--approve, #detFoot .btn--ink, #detFoot .btn", returnTo || els[0]); place(); }
+    }
+    addEventListener("resize", () => { if (anchorBox && D.current() === drawer) D.hide(); });
     function render() {
       const r = S.requests.find(x => x.id === detId);
       if (!r) { if (D.current() === drawer) D.hide(); return; }
@@ -125,6 +146,7 @@
       else if (r.status === "approved") foot = B("cancel", r.to < S.TODAY ? "Remove" : "Cancel time off", "btn--outlined btn--danger") + `<span class="spacer"></span>` + B("edit", `${icon("pencil", "i i-16")}Edit`, "btn--ink");
       else foot = B("delete", `${icon("trash", "i i-16")}Delete`, "btn--outlined btn--danger") + `<span class="spacer"></span>` + B("reopen", "Move back to pending", "btn--outlined");
       $("#detFoot").innerHTML = foot;
+      place(); /* the popover grows or shrinks with its content (e.g. the reject reason) */
     }
 
     $("#detFoot").addEventListener("click", e => {

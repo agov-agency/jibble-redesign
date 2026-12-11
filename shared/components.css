@@ -2,7 +2,7 @@
    drawers and form fields. Moved out of timesheets.css so Timesheets and Time off stay identical. */
 .topbar__left { display: flex; align-items: center; min-width: 0; }
 .tabs a.tabs__tab { color: var(--ink-650); text-decoration: none; }
-.round-btn--outline { border: 1px solid var(--border); background: var(--surface); color: var(--ink-750); text-decoration: none; }
+.round-btn--outline { border: 1px solid var(--border-control); background: var(--surface); color: var(--ink-750); text-decoration: none; }
 .round-btn--outline:hover { border-color: var(--hover-support); color: var(--ink); }
 .round-btn--36 { width: 36px; height: 36px; }
 /* Go-to arrow (widget heads): borderless round button; on hover or keyboard focus the arrow tilts 45° up-right. */
@@ -11,17 +11,19 @@
 .round-btn--arrow:hover { color: var(--ink); }
 .round-btn--arrow .i { transition: transform var(--dur-fast) var(--ease-standard); }
 .round-btn--arrow:is(:hover, :focus-visible) .i { transform: rotate(-45deg); }
-.btn--36 { height: 36px; padding: 0 var(--space-4); }
-/* A leading 16px icon carries ~3px of built-in air: trim the left padding so the button reads even (12 + 3 ≈ 16 on the right). */
-.btn--36:has(> .i:first-child) { padding-left: var(--space-3); }
+.btn--36 { height: 36px; padding: 0 var(--space-3); }
+/* A leading 16px icon carries ~3-4px of built-in air: trim the left padding so the glyph sits ~13-14px in, like the label's 13px on the right. */
+.btn--36:where(:has(> .i:first-child)) { padding-left: var(--space-2-5); }
 .bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-4); flex-wrap: wrap; }
-.bar__group { display: flex; align-items: center; gap: var(--space-2) var(--space-4); flex-wrap: wrap; }
+.bar__group { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .scope-switch + .bar { margin-top: var(--space-6); }
 .bar--filters { justify-content: flex-start; gap: var(--space-2); margin-top: var(--space-4); }
 .bar__filters { display: contents; }
 .stepper { display: flex; align-items: center; gap: var(--space-1); }
-/* Stepper range button: one component everywhere (Daily, Weekly, Monthly, Approvals). No min-width, so it hugs the label and the padding is always the shared .filter__btn padding (12px left, 8px right of the chevron, 4px gap). */
+/* Stepper range button: one component everywhere (Daily, Weekly, Monthly, Approvals). No min-width, so it hugs the label and the padding is always the shared .filter__btn padding (12px left, 4px gap; 10px right of the chevron, see below). */
 .stepper .filter__btn { font-variant-numeric: tabular-nums; }
+/* Optical: a tabular leading "1" carries ~2px of extra air on its left (tabular 9px vs proportional 5px), so the chevron side gets 10px to match. */
+.stepper .filter__btn:has(> .i:last-child use[href="#i-chevron-down"]) { padding-right: var(--space-2-5); }
 
 /* Positive action (Approve): filled green that keeps white 14px text at AA. Plain --green with white text is 3.2:1. */
 .btn--positive { background: var(--green-text); color: var(--surface); }
@@ -35,7 +37,8 @@
 /* Reveal: a shortcut button (Today, Current period) that slides in beside the stepper instead of popping in. Same motion as the date picker footer. */
 .reveal { display: grid; grid-template-columns: 1fr; opacity: 1; }
 .reveal > div { min-width: 0; overflow: hidden; padding: var(--space-0-5); margin: -2px; } /* padding keeps the focus ring from being clipped */
-.reveal.is-hidden { grid-template-columns: 0fr; opacity: 0; margin-left: -16px; }
+/* Hidden: cancel the parent .bar__group gap (--space-2) so the collapsed slot adds no width; keep the two in step or the row wraps early. */
+.reveal.is-hidden { grid-template-columns: 0fr; opacity: 0; margin-left: calc(-1 * var(--space-2)); }
 @media (prefers-reduced-motion: no-preference) {
   .reveal { transition: grid-template-columns var(--dur-slow) var(--ease-emphasized), margin-left var(--dur-slow) var(--ease-emphasized), opacity var(--dur-fast) var(--ease-standard); }
 }
@@ -44,7 +47,7 @@
 
 .field-search {
   display: flex; align-items: center; gap: var(--space-2); flex: 0 1 274px; min-width: 200px;
-  height: 36px; padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius);
+  height: 36px; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-control); border-radius: var(--radius);
   background: var(--surface); color: var(--ink); cursor: text; transition: border-color var(--dur-fast);
 }
 .field-search:hover { border-color: var(--hover-support); }
@@ -62,7 +65,7 @@
 .pager[hidden] { display: none; }
 .pager__pages { display: flex; align-items: center; gap: var(--space-2); }
 .pager__pages[hidden] { display: none; }
-.pg { width: 36px; height: 36px; border-radius: var(--radius-round); border: 1px solid var(--border); background: var(--surface); display: inline-grid; place-items: center; color: var(--ink-750); font-variant-numeric: tabular-nums; transition: border-color var(--dur-fast); }
+.pg { width: 36px; height: 36px; border-radius: var(--radius-round); border: 1px solid var(--border-control); background: var(--surface); display: inline-grid; place-items: center; color: var(--ink-750); font-variant-numeric: tabular-nums; transition: border-color var(--dur-fast); }
 .pg:hover:not(:disabled) { border-color: var(--hover-support); }
 .pg[aria-current="page"] { color: var(--primary-text); border-color: var(--primary-350); background: var(--primary-25); }
 .pg:disabled { color: var(--hover-key); cursor: default; }
@@ -83,7 +86,7 @@
 .drawer {
   position: fixed; top: var(--space-2); right: var(--space-2); bottom: var(--space-2); z-index: var(--z-drawer); width: min(480px, calc(100vw - 2 * var(--space-2))); /* floats 8px from the screen edges */
   display: flex; flex-direction: column; color: var(--ink); background: var(--surface);
-  border: 1px solid var(--border); border-radius: var(--radius-card); overflow: hidden;
+  border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
   box-shadow: var(--shadow-panel);
 }
 .drawer[hidden] { display: none; }
@@ -96,12 +99,25 @@
 @keyframes fade-out { to { opacity: 0; } }
 .drawer__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); min-height: 80px; padding: var(--space-6) var(--space-6) var(--space-2); }
 .drawer__title { margin: 0; font-size: var(--text-lg); line-height: 32px; font-weight: var(--weight-regular); }
-.drawer__close { flex: none; width: 32px; height: 32px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
+.drawer__close { flex: none; width: 32px; height: 32px; border: 1px solid var(--border-control); background: var(--surface); color: var(--ink); }
 .drawer__close:hover { border-color: var(--hover-support); background: var(--surface-100); }
 .drawer__close:active { border-color: var(--pressed-support); background: var(--surface-150); }
 .drawer__close .i { width: 16px; height: 16px; }
 .drawer__body { flex: 1; overflow-y: auto; padding: var(--space-2) var(--space-5) var(--space-5); display: flex; flex-direction: column; gap: var(--space-4); }
 .drawer__foot { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-4) var(--space-5); border-top: 1px solid var(--border); }
+/* Popover variant (.drawer--pop): the same panel anchored beside what opened it (a Time off calendar chip), placed by
+   shared/time-off-detail.js. Popover shadow, compact paddings, no dimmed backdrop (.scrim.is-clear still catches outside clicks). */
+.drawer.drawer--pop { right: auto; bottom: auto; width: min(380px, calc(100vw - 2 * var(--space-2))); max-height: calc(100dvh - 2 * var(--space-2)); box-shadow: var(--shadow-pop); }
+.drawer--pop .drawer__head { min-height: 0; padding: var(--space-4) var(--space-4) var(--space-1) var(--space-5); align-items: center; }
+.drawer--pop .drawer__title { font-size: var(--text-md); line-height: 24px; }
+.drawer--pop .drawer__body { padding: var(--space-2) var(--space-5) var(--space-4); gap: var(--space-3); }
+.drawer--pop .drawer__foot { padding: var(--space-3) var(--space-4); }
+.drawer--pop .kv-list { grid-template-columns: 104px 1fr; gap: var(--space-2) var(--space-3); }
+.scrim.is-clear { background: transparent; }
+@media (prefers-reduced-motion: no-preference) {
+  .drawer.drawer--pop { animation: menu-in var(--dur-fast) var(--ease-emphasized); }
+  .drawer.drawer--pop.is-closing { animation: menu-out var(--dur-fast) var(--ease-emphasized) forwards; }
+}
 
 .fs { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2-5); }
 .fs__legend { padding: 0; margin-bottom: var(--space-2-5); font-size: var(--text-sm); line-height: 20px; }
@@ -111,7 +127,7 @@
 .format input { position: absolute; opacity: 0; pointer-events: none; }
 .format__card {
   position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-1-5); padding: var(--space-4) var(--space-2) var(--space-3);
-  border: 1px solid var(--border); border-radius: var(--radius-lg); cursor: pointer; transition: border-color var(--dur-fast), background-color var(--dur-fast);
+  border: 1px solid var(--border-control); border-radius: var(--radius-lg); cursor: pointer; transition: border-color var(--dur-fast), background-color var(--dur-fast);
 }
 .format__card:hover { border-color: var(--hover-support); }
 .format__file { display: grid; place-items: center; width: 40px; height: 48px; border: 1.5px solid var(--border-450); border-radius: var(--radius) var(--radius-card) var(--radius) var(--radius); font-size: var(--text-xs); letter-spacing: .02em; color: var(--ink-650); }
@@ -133,7 +149,7 @@
 .field__label { display: flex; justify-content: space-between; font-size: var(--text-xs); line-height: 12px; color: var(--ink); }
 .field__aside { color: var(--ink-muted); font-weight: var(--weight-light); }
 .field input, .field select, .field textarea {
-  width: 100%; min-width: 0; height: 36px; padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius);
+  width: 100%; min-width: 0; height: 36px; padding: var(--space-2); border: 1px solid var(--border-control); border-radius: var(--radius);
   background: var(--surface); color: var(--ink); font-size: var(--text-sm); font-weight: var(--weight-light); line-height: 18px; caret-color: var(--primary); font-variant-numeric: tabular-nums; transition: border-color var(--dur-fast);
 }
 .field select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23070717' stroke-width='1.5'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; background-size: 16px; padding-right: var(--space-8); }
@@ -251,7 +267,7 @@
 .rp__cell.is-selected::before { background: var(--primary); }
 .rp__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); margin-top: var(--space-6); }
 .rp__chips { display: flex; flex-wrap: wrap; gap: var(--space-2); min-width: 0; }
-.rp__chip { height: 32px; padding: 0 var(--space-3-5); border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface); font-size: var(--text-sm); line-height: 18px; color: var(--ink); white-space: nowrap; transition: border-color var(--dur-fast), background var(--dur-fast); }
+.rp__chip { height: 32px; padding: 0 var(--space-3-5); border: 1px solid var(--border-control); border-radius: var(--radius-pill); background: var(--surface); font-size: var(--text-sm); line-height: 18px; color: var(--ink); white-space: nowrap; transition: border-color var(--dur-fast), background var(--dur-fast); }
 .rp__chip:hover { background: var(--surface-150); }
 .rp__chip[aria-pressed="true"] { border-color: var(--ink); }
 .rp__clear-all { flex: none; margin-left: auto; font-size: var(--text-sm); line-height: 18px; text-decoration: underline; }
@@ -334,7 +350,7 @@
 /* ---------- Stat cards (Overtime bank totals) ----------
    A row of bordered cards that wraps by width (min 200px each): 14px --ink-650 label (optional 14px info icon with data-tip), 24px figure, optional muted .sub after it. */
 .stat-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--space-4); } /* as many 200px+ cards per row as fit, sharing the width */
-.stat-card { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.stat-card { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .stat-card__label { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); line-height: 18px; color: var(--ink-650); }
 .stat-card__label .i { color: var(--ink-subtle); }
 .stat-card__value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-xl); line-height: var(--leading-xl); font-variant-numeric: tabular-nums; color: var(--ink); }

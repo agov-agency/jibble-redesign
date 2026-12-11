@@ -80,7 +80,7 @@ if (L && host) {
 
   const countMarkers = LOCATIONS.map(l => {
     const el = wrap(`<button type="button" class="lpin lpin--count">${BALLOON}<span class="lpin__n" aria-hidden="true"></span></button>`);
-    el.firstChild.addEventListener("click", e => { e.stopPropagation(); L.selectLocation(l.id, "map"); });
+    el.firstChild.addEventListener("click", e => { e.stopPropagation(); fitLocation(l); }); // zoom only: the board is not filtered
     const mk = new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, -2], subpixelPositioning: true }).setLngLat([l.lng, l.lat]).addTo(map); // the tip lands on the geofence centre dot
     return { l, el, mk };
   });
@@ -148,8 +148,7 @@ if (L && host) {
       const n = members.filter(m => m.loc === l.id && onMap(m)).length;
       const btn = el.firstChild;
       btn.querySelector(".lpin__n").textContent = n;
-      btn.setAttribute("aria-label", `${l.name}: ${n} member${n === 1 ? "" : "s"} clocked in or on a break. Show this location`);
-      btn.setAttribute("aria-pressed", state.loc === l.id);
+      btn.setAttribute("aria-label", `${l.name}: ${n} member${n === 1 ? "" : "s"} clocked in or on a break. Zoom to this location`);
       if (!item.anim && !crossed) el.hidden = split || n === 0;
     });
     memberMarkers.forEach(item => {
@@ -185,10 +184,6 @@ if (L && host) {
 
   L.subscribe((s, patch, origin) => {
     if ("fences" in patch) showFences(s.fences);
-    if ("loc" in patch && origin) {
-      const l = locOf(s.loc);
-      if (l) fitLocation(l); else fitAll(600);
-    }
     if ("sel" in patch && s.sel && origin === "board") {
       const m = members.find(x => x.id === s.sel);
       if (m && onMap(m)) map.flyTo({ center: posOf(m), zoom: Math.max(map.getZoom(), MEMBER_ZOOM), duration: ms(700), essential: true });

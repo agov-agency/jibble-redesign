@@ -122,8 +122,7 @@
   const byId = id => MEMBERS.find(m => m.id === id);
   const ME = byId(ME_ID);
   // Neutral initials, as on the Dashboard; Activities & Projects colours stay on chips and the timeline.
-  const PHOTOS = { "Jane Long": "jane-long", "Hanna Ingveldardóttir": "hanna-ingveldardottir", "Dalma Zayas Orta": "dalma-zayas-orta", "Scott R. Maag": "scott-r-maag", "Devon Miles": "devon-miles", "Chikayo Kodama": "chikayo-kodama" };
-  const avatar = (m, size = 48, extra = "") => `<span class="avatar avatar--${size}${m.id === ME_ID ? " avatar--me" : ""} ${extra}" aria-hidden="true">${initials(m.name)}</span>`;
+  const avatar = (m, size = 48, extra = "") => `<span class="avatar avatar--${size}${m.id === ME_ID ? " avatar--me" : ""} ${extra}" aria-hidden="true">${window.JibbleAvatars.img(m.name, size)}</span>`;
 
   const HOLIDAYS = window.JibbleTimeOff ? window.JibbleTimeOff.HOLIDAYS : { "2026-11-11": "Veterans Day", "2026-11-26": "Thanksgiving Day", "2026-11-27": "Day after Thanksgiving", "2026-12-25": "Christmas Day" };
   // Approved time off comes from the shared store (edited on the Time off page); the list below is the fallback.
@@ -660,8 +659,10 @@
       ${cols.map(c => `<th scope="col" class="${c.today ? "is-today" : c.future ? "is-future" : ""}" ${c.nosort ? "" : `aria-sort="${ariaSort(c.id)}"`}>${c.nosort ? c.head : sortHead(c.id, c.head)}</th>`).join("")}
       <th scope="col" class="c-total" aria-sort="${ariaSort("total")}">${sortHead("total", state.period === "day" ? "Tracked" : "Total", "right")}</th></tr>`;
 
-    $("#gridBody").innerHTML = rows.map(m => `<tr>
-      <th scope="row" class="c-member">${JibbleMember.cell(m, { me: m.id === ME_ID, href: `#/details/${m.id}/${key(defaultDay(days))}` })}</th>
+    /* Row click (and the member link) opens the period's first day; a future first day falls back to the default day. */
+    const rowDay = key(cmpDay(days[0]) > 0 ? defaultDay(days) : days[0]);
+    $("#gridBody").innerHTML = rows.map(m => `<tr class="is-link" data-row="#/details/${m.id}/${rowDay}">
+      <th scope="row" class="c-member">${JibbleMember.cell(m, { me: m.id === ME_ID, href: `#/details/${m.id}/${rowDay}` })}</th>
       ${cols.map(c => `<td${c.future ? ' class="is-future"' : ""}>${cellHtml(m, c)}</td>`).join("")}
       <td class="c-total">${totalHtml(m, days)}</td></tr>`).join("");
 
@@ -797,10 +798,15 @@
     }
     const shift = viewerShift(m);
     const none = `<span class="is-empty">–</span>`;
-    list.innerHTML = `<table class="elist"><caption class="sr-only">Time entries, ${fmtDay(day)}</caption>
-      <colgroup><col class="col-entry"><col class="col-type"><col class="col-flags"><col class="col-act"><col class="col-proj"><col><col class="col-dur"><col class="col-ops"></colgroup>
-      <thead><tr><th scope="col">Time entry</th><th scope="col">Type</th><th scope="col"><span class="sr-only">Details</span></th><th scope="col">Activity</th><th scope="col">Project</th><th scope="col">Note</th><th scope="col" class="c-dur">Duration</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
-      <tbody>${rows.concat(hours).map(e => {
+    // Flat layout variant (timesheets-flat/): a borderless list, activity and project chips with the note under them in one column.
+    const flat = document.getElementById("app").classList.contains("app--flat");
+    list.innerHTML = `<table class="elist${flat ? " elist--list" : ""}"><caption class="sr-only">Time entries, ${fmtDay(day)}</caption>
+      ${flat
+        ? `<colgroup><col class="col-entry"><col class="col-type"><col class="col-flags"><col><col class="col-dur"><col class="col-ops"></colgroup>
+      <thead class="sr-only"><tr><th scope="col">Time entry</th><th scope="col">Type</th><th scope="col">Details</th><th scope="col">Activity, project and note</th><th scope="col">Duration</th><th scope="col">Actions</th></tr></thead>`
+        : `<colgroup><col class="col-entry"><col class="col-type"><col class="col-flags"><col class="col-act"><col class="col-proj"><col><col class="col-dur"><col class="col-ops"></colgroup>
+      <thead><tr><th scope="col">Time entry</th><th scope="col">Type</th><th scope="col"><span class="sr-only">Details</span></th><th scope="col">Activity</th><th scope="col">Project</th><th scope="col">Note</th><th scope="col" class="c-dur">Duration</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>`}
+      <tbody>${rows.concat(hours).map((e, rowIdx) => {
       const A = e.act && ACTIVITIES.find(a => a.id === e.act), Pj = e.proj && PROJECTS.find(p => p.id === e.proj);
       const d = c.durs.get(e.id);
       const dur = d ? `<span class="entry__dur${d.live ? " is-live" : ""}">${hmm(d.len)}</span>` : none;
@@ -813,22 +819,27 @@
         e.flags.face ? `<span role="img" aria-label="Face recognition" data-tip="Face recognition">${icon("face")}</span>` : "",
         e.manual ? `<span role="img" aria-label="Manual entry" data-tip="Manual entry">${icon("hand")}</span>` : "",
       ].join("");
-      /* Clock photo: the member's selfie when the entry was face-verified, otherwise an empty person placeholder (as in the concept). */
+            /* Clock photo: a distinct selfie per punch when the entry was face-verified (members without generated selfies get a re-framed
+         profile photo instead), otherwise an empty person placeholder (as in the concept). */
       const photo = e.flags.face
-        ? `<span class="avatar avatar--48 elist__photo" aria-hidden="true">${PHOTOS[m.name] ? `<img src="../shared/assets/avatars/${PHOTOS[m.name]}.png" alt="" width="48" height="48">` : initials(m.name)}</span>`
+        ? (shot => shot
+            ? `<span class="avatar avatar--48 elist__photo" aria-hidden="true">${shot}</span>`
+            : `<span class="avatar avatar--48 elist__photo elist__photo--v${rowIdx % 4}" aria-hidden="true">${window.JibbleAvatars.img(m.name, 48)}</span>`)(window.JibbleAvatars.selfie(m.name, rowIdx, 48))
         : `<span class="elist__photo elist__photo--none" aria-hidden="true">${icon("person")}</span>`;
       const timeTxt = e.type === "hours" ? none : clock12(e.t + shift);
       const label = `${e.type === "hours" ? "Hour entry " + hmm(e.dur) : `${{ in: "Clock in", break: "Break", out: "Clock out" }[e.type]} at ${clock12(e.t + shift)}`}`;
       const act = A ? `<span class="dd-chip dd-chip--color" style="--chip:${A.color}" title="${esc(A.name)}">${esc(A.name)}</span>` : none;
-      const proj = Pj ? `<span class="dd-chip dd-chip--color" style="--chip:${Pj.color}" title="${esc(Pj.name)}${e.task ? ` · ${esc(e.task)}` : ""}">${esc(Pj.name)}${e.task ? ` · ${esc(e.task)}` : ""}</span>` : none;
+      const proj = Pj ? `<span class="dd-chip dd-chip--grey" title="${esc(Pj.name)}${e.task ? ` · ${esc(e.task)}` : ""}">${esc(Pj.name)}${e.task ? ` · ${esc(e.task)}` : ""}</span>` : none;
       const note = e.note ? `<p class="entry__note" data-tip="${esc(e.note)}" data-tip-overflow>${esc(e.note)}</p>` : none;
       return `<tr class="${e.deleted ? "is-deleted" : ""}" data-id="${e.id}">
         <td><span class="elist__entry">${photo}<span class="c-time">${timeTxt}</span></span></td>
         <td>${typeChip}</td>
         <td><span class="flags">${flags}</span></td>
-        <td>${act}</td>
+        ${flat
+          ? `<td>${A || Pj || e.note ? `<div class="elist__meta">${A || Pj ? `<div class="elist__chips">${A ? act : ""}${Pj ? proj : ""}</div>` : ""}${e.note ? note : ""}</div>` : ""}</td>`
+          : `<td>${act}</td>
         <td>${proj}</td>
-        <td>${note}</td>
+        <td>${note}</td>`}
         <td class="c-dur">${dur}</td>
         <td class="c-ops">${e.deleted ? `<span class="tag tag--deleted">Deleted</span>` : `<span class="entry__acts"><button class="icon-btn" data-edit="${e.id}" aria-label="Edit ${esc(label)}" title="Edit">${icon("pencil")}</button><button class="icon-btn" data-del="${e.id}" aria-label="Delete ${esc(label)}" title="Delete">${icon("trash")}</button></span>`}</td>
       </tr>`;
@@ -1473,7 +1484,7 @@
   $("#nextBtn").addEventListener("click", () => step(1));
   $("#todayBtn").addEventListener("click", () => { state.anchor = TODAY; renderList(); $("#rangeBtn").focus(); });
   $("#rangeBtn").addEventListener("click", () => closeMenus(false));
-  rangePicker = createDatePicker($("#rangeBtn"), { value: state.anchor, mode: () => state.period === "month" ? "month" : "day", label: () => rangeLabel(periodDays()), onChange: d => { state.anchor = d; renderList(); } });
+  rangePicker = createDatePicker($("#rangeBtn"), { value: state.anchor, mode: () => state.period === "month" ? "month" : state.period === "week" ? "week" : "day", label: () => rangeLabel(periodDays()), onChange: d => { state.anchor = d; renderList(); } });
   rangePicker.value = state.anchor; $("#rangeLabel").textContent = rangeLabel();
   roving($("#scopeSeg"), ".seg__opt", b => {
     state.scope = b.dataset.scope; state.page = 1;
@@ -1523,7 +1534,10 @@
     const wk = e.target.closest("[data-goweek]");
     if (wk) { state.period = "week"; state.anchor = parseKey(wk.dataset.goweek); state.sort = { key: "name", dir: "asc" }; renderList(); $("#rangeBtn").focus(); return; }
     const a = e.target.closest("a[href^='#/details']");
-    if (a && !e.metaKey && !e.ctrlKey) { e.preventDefault(); go(a.getAttribute("href")); }
+    if (a) { if (!e.metaKey && !e.ctrlKey) { e.preventDefault(); go(a.getAttribute("href")); } return; }
+    if (e.target.closest("a, button, input, [data-tip]")) return;
+    const row = e.target.closest("tr[data-row]");
+    if (row && !getSelection().toString()) go(row.dataset.row);
   });
   $("#pages").addEventListener("click", e => {
     const b = e.target.closest("[data-page]"); if (!b || b.disabled) return;

@@ -68,7 +68,7 @@
         <div class="tabs" role="tablist" aria-label="Time off" id="viewTabs">
           <a role="tab" class="tabs__tab" href="#/calendar" id="tabCalendar" data-view="calendar" aria-controls="viewCalendar" aria-selected="true">Calendar</a>
           <a role="tab" class="tabs__tab" href="#/requests" id="tabRequests" data-view="requests" aria-controls="viewRequests" aria-selected="false" tabindex="-1">Requests <span class="count-pill" id="pendingCount" hidden></span></a>
-          <a role="tab" class="tabs__tab" href="#/balances" id="tabBalances" data-view="balances" aria-controls="viewBalances" aria-selected="false" tabindex="-1">Balances</a>
+          <button type="button" role="tab" class="tabs__tab" id="tabBalances" data-proto="off" aria-selected="false" tabindex="-1">Balances</button>
         </div>
       </div>
       <div class="topbar__right" id="topbarRight"></div>
@@ -162,7 +162,8 @@
       </section>
 
       <!-- ============ Balances ============ -->
-      <section id="viewBalances" class="view" role="tabpanel" aria-labelledby="tabBalances" hidden>
+      <section id="viewBalances" class="view" role="tabpanel" hidden>
+        <!-- Balances is not part of this prototype: its tab shows a toast and no route reaches this view (kept dormant; to restore, give the tab href="#/balances" and add "balances" to VIEWS in timeoff.js). -->
         <div class="bal-split">
           <nav class="bal-members" aria-label="Members">
             <label class="field-search bal-members__search">
@@ -278,6 +279,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
+<script src="../shared/avatars.js"></script>
 <script src="../shared/topbar.js"></script>
 <script src="../shared/menu-motion.js"></script>
 <script src="../shared/avatar-colors.js"></script>

@@ -22,8 +22,6 @@
   };
   // The second chip in Figma is the device the member clocked in from.
   const DEVICES = { ext: "Chrome Extension", desk: "Desktop App", mob: "Mobile App", web: "Web App" };
-  const PHOTOS = new Set(["Angus MacGyver", "Angela Bower", "Chikayo Kodama", "Dalma Zayas Orta", "Devon Miles", "Hanna Ingveldardóttir",
-    "Hazel C. Kennedy", "Jane Long", "Jonathan Higgins", "Latanya D. Walls", "Thaís Rodrigues Pereira", "Scott R. Maag"]);
   const slug = n => n.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\./g, "").replace(/\s+/g, "-");
 
   // [name, location (null = away from every location), status, minutes in this status, clocked-in time, tz, activity, device]
@@ -57,7 +55,7 @@
   const members = [];
   const add = (name, loc, status, mins, at, tz, act, dev, pos) => members.push({
     id: "m" + (seq++), name, loc, status, at, tz, act, dev, pos: pos || null,
-    photo: PHOTOS.has(name) ? `../shared/assets/avatars/${slug(name)}.png` : null,
+    photo: window.JibbleAvatars.photo(name),
     // In / Break: the timer runs from here. Out: the time tracked today, fixed.
     start: now - Math.round(mins * 60000), tracked: status === "out" ? 4 * 3600 + (seq * 977) % 9000 : 0,
   });
@@ -76,14 +74,13 @@
   });
 
   // ---------- State shared with the map ----------
-  const state = { loc: "all", status: "in", q: "", sel: null, fences: true };
+  const state = { status: "in", q: "", sel: null, fences: true };
   const subs = new Set();
   const set = (patch, origin) => {
     Object.assign(state, patch);
     render();
     subs.forEach(fn => fn(state, patch, origin));
   };
-  const inLoc = m => state.loc === "all" || m.loc === state.loc;
   window.JibbleLive = { LOCATIONS, members, state, set, subscribe: fn => (subs.add(fn), () => subs.delete(fn)) };
 
   // ---------- Formatting ----------
@@ -98,16 +95,6 @@
   ].filter(Boolean).join("");
   window.JibbleLive.chips = chips; // the map's member popover shows the same chips
   const WHEN = { in: "Clocked in at", break: "On a break since", out: "Clocked out; clocked in at" };
-
-  // ---------- Location ----------
-  // Picked from the map (a location's pin); "Show all locations" goes back to every member.
-  $("#locAll").addEventListener("click", () => selectLocation("all", "board"));
-
-  function selectLocation(loc, origin) {
-    const sel = members.find(m => m.id === state.sel);
-    set({ loc, sel: sel && (loc === "all" || sel.loc === loc) ? state.sel : null }, origin);
-  }
-  window.JibbleLive.selectLocation = selectLocation;
 
   // ---------- Search and status tabs ----------
   const search = $("#memberSearch"), sClear = $("#memberSearchClear");
@@ -130,6 +117,9 @@
 
   // ---------- Member rows ----------
   const list = $("#memberList");
+  const edge = () => list.classList.toggle("is-scrolled", list.scrollTop > 0); /* top fade only once rows are scrolled under it */
+  list.addEventListener("scroll", edge, { passive: true });
+  new MutationObserver(edge).observe(list, { childList: true });
   list.addEventListener("click", e => {
     const row = e.target.closest(".member"); if (!row) return;
     set({ sel: state.sel === row.dataset.id ? null : row.dataset.id }, "board");
@@ -148,12 +138,8 @@
   };
 
   function render() {
-    const loc = LOCATIONS.find(l => l.id === state.loc);
-    $("#boardLoc").hidden = !loc;
-    $("#locName").textContent = loc ? loc.name : "";
-    $("#locName").title = loc ? loc.addr : "";
-
-    const here = members.filter(inLoc);
+    // The board always lists every member; a location's pin only zooms the map (map.js).
+    const here = members;
     const n = s => here.filter(m => m.status === s).length;
     $("#nIn").textContent = n("in"); $("#nBreak").textContent = n("break"); $("#nOut").textContent = n("out");
     tabs.forEach(t => { const on = t.dataset.status === state.status; t.setAttribute("aria-checked", on); t.tabIndex = on ? 0 : -1; });

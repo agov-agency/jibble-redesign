@@ -6,7 +6,7 @@ import dsTokensPlugin from "./tools/ds-tokens-plugin.js";
 
 // Classic (non-module) <script src> tags are not bundled by Vite, so copy them to dist as-is.
 // The list is read from the page entries below, so a new <script src> is never missed.
-const PAGES = ["dashboard", "timesheets", "timeoff", "overtime", "live", "system"];
+const PAGES = ["dashboard", "timesheets", "timesheets-flat", "timeoff", "overtime", "live", "system"];
 const CLASSIC_SCRIPTS = [
   ...new Set(
     PAGES.flatMap((page) => {
@@ -34,6 +34,7 @@ const copyClassicScripts = () => {
     }
     // Avatars are only referenced from JS template strings, so Vite never sees them.
     cpSync(resolve(import.meta.dirname, "shared/assets/avatars"), resolve(outDir, "shared/assets/avatars"), { recursive: true });
+    cpSync(resolve(import.meta.dirname, "shared/assets/selfies"), resolve(outDir, "shared/assets/selfies"), { recursive: true });
   },
   };
 };

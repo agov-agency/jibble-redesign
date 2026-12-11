@@ -117,10 +117,11 @@
 .clock__sub { margin: 0; display: flex; align-items: center; min-height: 24px; font-size: var(--text-xs); line-height: var(--leading-sm); color: var(--on-dark-muted); }
 .clock__sub[hidden] { display: none; }
 .clock__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.clock__actions .i { width: 24px; height: 24px; }
 /* Optical padding: the visible content sits as far from the sides as from the top and bottom.
-   Icon + label: the 20px icons carry ~4-7px of air on the left, so 12px reads as the label side's 18px (text cap ~18px from top).
+   Icon + label: the 24px icons carry ~4-7px of air on the left, so 12px reads as the label side's 18px (text cap ~18px from top).
    Resume: chips sit 12px from top and bottom, so 12px from the right edge; the play glyph has 7px air, so 5px + 1px border reads as 12-13px. */
-.clock__actions .btn--lg { gap: var(--space-1); padding: 0 18px 0 var(--space-3); } /* ds-allow: optical, see above. 4px gap + the icon's own air reads ~8-10px, tighter than the 16-18px outside */
+.clock__actions .btn--lg { gap: var(--space-0-5); padding: 0 18px 0 var(--space-3); } /* ds-allow: optical, see above. 2px gap + the icon's own air reads ~8-10px, tighter than the 16-18px outside */
 .clock__actions .resume { padding: 0 17px 0 11px; } /* ds-allow: optical: same sides as Clock in (glyph ~19px from the left, content ends 18px from the right; +1px border) */
 .clock__actions .clock__lbl { position: relative; top: -1px; } /* optical: the label's line box sits low against the icon */
 /* Narrow card: the actions turn into round icon buttons (labels stay as accessible names); Resume keeps its play icon. */
@@ -336,7 +337,5 @@
 /* Map is as tall as three time-off cards (3 × 120px + two gaps), so both widgets match side by side and stacked. */
 .widget.locations .map { flex: 1 1 auto; height: auto; min-height: calc(3 * 120px + 2 * var(--space-4)); border-radius: var(--radius-card); }
 
-/* Filter chevron: optically centred against the 18px label line. */
-.toolbar .filter__btn > .i { translate: 0 1px; }
 /* Personal scope shows only your own data, so the team filters are hidden. */
 .toolbar[hidden] { display: none; }

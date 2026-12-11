@@ -12,7 +12,7 @@ function createClockPanel(activities, projects, locations, onSave) {
     </header>
     <div class="clock-dialog__body">
     <div class="clock-member">
-      <span class="avatar avatar--72 avatar--me" aria-hidden="true">JL</span>
+      <span class="avatar avatar--72 avatar--me" aria-hidden="true">${window.JibbleAvatars.img("Jane Long", 72)}</span>
       <span class="clock-member__text">
         <strong class="clock-member__name">Jane Long</strong>
         <span class="clock-member__meta" id="clockPanelStatus"></span>
@@ -167,8 +167,12 @@ function createTimeField(input, periodBtn, toggle, list, msg) {
     if (!m) return null;
     const h = +m[1], min = +(m[2] || 0);
     if (min > 59 || h > 23 || (m[3] && (h === 0 || h > 12))) return null;
-    if (h === 0 || h > 12) return h * 60 + min; /* 24-hour */
-    const at = p => (h % 12 + (p === "pm" ? 12 : 0)) * 60 + min;
+    /* Minutes count on from the range's day (past midnight "now" can be 1452 = 12:12 am), so typed clock times are
+       placed on that day, or the day before when that is the one in range. */
+    const base = Math.floor(range[1] / 1440) * 1440;
+    const day = v => (v += base, v > range[1] && v - 1440 >= range[0] ? v - 1440 : v);
+    if (h === 0 || h > 12) return day(h * 60 + min); /* 24-hour */
+    const at = p => day((h % 12 + (p === "pm" ? 12 : 0)) * 60 + min);
     if (m[3]) return at(m[3] + "m");
     const other = period === "am" ? "pm" : "am";
     if (chosen || inRange(at(period))) return at(period);

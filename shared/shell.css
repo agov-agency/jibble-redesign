@@ -139,7 +139,7 @@
 .clockctl {
   display: flex; align-items: center; gap: var(--space-1-5);
   padding: 5px var(--space-1-5) 5px var(--space-3); /* ds-allow: optical: vertical padding matched to the control height in Figma */
-  border: 1px solid var(--border); border-radius: var(--radius-pill);
+  border: 1px solid var(--border-control); border-radius: var(--radius-pill);
 }
 .clockctl__state { display: inline-flex; color: var(--green); }
 .clockctl__state .i { width: 20px; height: 20px; }
@@ -200,7 +200,7 @@
 .resume .chip:hover { filter: none; }
 .resume-top {
   height: 36px; padding: 0 7px 0 5px; gap: var(--space-0-5); flex: none; /* ds-allow: optical: chips 6px from top and bottom, 8px from the right; the play glyph's 7px air puts it ~13px from the left and ~6px before the chips, so inside never exceeds outside */
-  border: 1px solid var(--border); border-radius: var(--radius-pill);
+  border: 1px solid var(--border-control); border-radius: var(--radius-pill);
   background: var(--surface); color: var(--ink); font-size: var(--text-sm);
   transition: border-color var(--dur-fast), background-color var(--dur-fast);
 }
@@ -228,7 +228,7 @@
 }
 .round-btn--stop { background: var(--red); color: var(--surface); }
 .round-btn--stop:hover { background: var(--red-hover); }
-.round-btn--ghost { color: var(--green); border: 1px solid var(--border); }
+.round-btn--ghost { color: var(--green); border: 1px solid var(--border-control); }
 .round-btn--ghost:hover { border-color: var(--hover-support); color: var(--green-text); }
 .round-btn--member { width: 36px; height: 36px; background: var(--green-tint); color: var(--green); }
 .round-btn--member:hover { background: var(--green-tint); color: var(--green-text); filter: brightness(.97); }
@@ -239,6 +239,7 @@
   border-radius: var(--radius-round); font-weight: var(--weight-medium); letter-spacing: 0;
   background: var(--surface-200); color: var(--ink-650); /* fallback; per-person colour via data-c, --me stays red */
 }
+.avatar > img { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; } /* member photo: shared/avatars.js */
 .avatar--32 { width: 32px; height: 32px; font-size: var(--text-xs); }
 .avatar--40 { width: 40px; height: 40px; font-size: var(--text-sm); }
 .avatar--72 { width: 72px; height: 72px; font-size: var(--text-xl); }
@@ -269,19 +270,25 @@
 .link-btn:hover .i { transform: translateX(2px); }
 
 .btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
-  height: 40px; padding: 0 var(--space-5); border-radius: var(--radius-pill);
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1);
+  height: 40px; padding: 0 var(--space-4); border-radius: var(--radius-pill);
   font-size: var(--text-sm); line-height: 18px; white-space: nowrap;
   transition: background-color var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast), transform var(--dur-instant);
 }
 .btn:active { transform: scale(.98); }
-.btn--outlined { border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
+.btn--outlined { border: 1px solid var(--border-control); background: var(--surface); color: var(--ink); }
 .btn--outlined:hover { border-color: var(--hover-support); background: var(--surface-100); }
 .btn--green { background: var(--green); color: var(--surface); }
 .btn--green:hover { background: var(--green-hover); }
 .btn--ink { background: var(--ink); color: var(--surface); }
 .btn--ink:hover { background: var(--ink-hover); }
-.btn--lg { height: 48px; padding: 0 var(--space-6); font-size: var(--text-md); }
+/* Optical padding, set by Clock in: the visible content sits about as far from the sides as the label's caps sit from the top
+   and bottom (40px: ~15-16px, 36px: ~13px, 48px: ~18px), and an icon reads ~7px from its label (4px gap + the glyph's own air).
+   A leading icon carries 3-4px of air, so its side gets 4px less padding. :where keeps these at class weight, so variants
+   (.btn--36, .btn--lg, .btn--icon, .btn--danger-text, the clock card) still override them. */
+.btn:where(:has(> .i:first-child)) { padding-left: var(--space-3); }
+.btn--lg { height: 48px; padding: 0 18px; font-size: var(--text-md); } /* ds-allow: optical, matches Clock in (see above) */
+.btn--lg:where(:has(> .i:first-child)) { padding-left: var(--space-3); }
 
 /* Top bar ladder (DESIGN.md, Layout): tighter padding, then tab padding, then "Last out" moves into the clock control's tooltip and accessible name. */
 .content { flex: 1; padding: var(--space-6) var(--pad) 0; }
@@ -329,13 +336,15 @@
 .filter__btn {
   display: inline-flex; align-items: center; gap: var(--space-1);
   height: 36px; padding: 0 var(--space-3); line-height: 18px; font-weight: var(--weight-light);
-  border: 1px solid var(--border); border-radius: var(--radius-pill);
+  border: 1px solid var(--border-control); border-radius: var(--radius); /* square like inputs (user, 2026-12-11) */
   background: var(--surface); color: var(--ink); white-space: nowrap;
   transition: border-color var(--dur-fast), color var(--dur-fast);
 }
 /* A trailing 20px chevron carries ~4px of built-in air on its right: trim the padding there so it reads like the 12px before the label. */
 .filter__btn:not(.filter__btn--field):has(> .i:last-child use[href="#i-chevron-down"]) { padding-right: var(--space-2); }
 .filter__btn .i { color: currentColor; transition: transform var(--dur-fast); }
+/* Optical: the trailing chevron centres on the 18px line box, but the label's cap/x-height centre sits ~1px lower. */
+.filter__btn > .i:last-child:has(use[href="#i-chevron-down"]) { translate: 0 1px; }
 .filter__btn:hover { border-color: var(--hover-support); }
 .filter__btn:active { border-color: var(--pressed-support); }
 /* Activated (open) and Selected (has a value): hover-style border, Ink label */
@@ -492,13 +501,13 @@
 .clock-dialog {
   position: fixed; inset: 12px 12px 12px auto; margin: 0; width: min(480px, calc(100% - 24px));
   max-width: calc(100% - 24px); height: calc(100% - 24px); max-height: calc(100% - 24px);
-  padding: 0; border: 1px solid var(--border); border-radius: var(--radius-card); overflow: hidden;
+  padding: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
   color: var(--ink); background: var(--surface); box-shadow: var(--shadow-panel);
 }
 .clock-dialog form { display: flex; flex-direction: column; height: 100%; }
 /* Overlay / Header (490:506141): no divider, 24px top, 8px bottom */
 .clock-dialog__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); min-height: 80px; padding: var(--space-6) var(--space-6) var(--space-2); }
-.clock-dialog__close { width: 32px; height: 32px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
+.clock-dialog__close { width: 32px; height: 32px; border: 1px solid var(--border-control); background: var(--surface); color: var(--ink); }
 .clock-dialog__close:hover { border-color: var(--hover-support); background: var(--surface-100); }
 .clock-dialog__close:active { border-color: var(--pressed-support); background: var(--surface-150); }
 .clock-dialog__close .i { width: 16px; height: 16px; }
@@ -519,22 +528,27 @@
 .clock-member__chip { padding: 3px var(--space-2) 5px; border-radius: var(--radius-pill); background: var(--surface-200); font-size: var(--text-xs); line-height: 12px; color: var(--ink-650); } /* ds-allow: optical: lifts 12/12 text to the visual centre */
 .clock-dialog__row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); align-items: start; }
 .time-field--static { cursor: default; font-size: var(--text-sm); line-height: 18px; font-weight: var(--weight-light); }
-.time-field--static:hover { border-color: var(--border); }
+.time-field.time-field--static, .time-field.time-field--static:hover { border-color: var(--border); } /* read-only: non-functional */
 .time-field--static > span { flex: 1; }
 /* Date picker (Figma 1352:517458): 276px card, 252px content, Support 250 border, dropdown shadow */
 .dp-wrap { position: relative; }
-.dp-wrap > .time-field--static { width: 100%; cursor: pointer; text-align: left; }
-.dp-wrap > .time-field--static:hover { border-color: var(--hover-support); }
-.dp-wrap > .time-field--static[aria-expanded="true"] { border-color: var(--primary-100); }
+.dp-wrap > .time-field.time-field--static { width: 100%; cursor: pointer; text-align: left; border-color: var(--border-control); }
+.dp-wrap > .time-field.time-field--static:hover { border-color: var(--hover-support); }
+.dp-wrap > .time-field.time-field--static[aria-expanded="true"] { border-color: var(--primary-100); }
 .dp { position: absolute; z-index: var(--z-dropdown-local); top: calc(100% + 2px); left: 0; width: 308px; padding: 15px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-pop); } /* ds-allow: 15px = 16px Figma padding minus the 1px border */
 .dp[hidden] { display: none; }
 .dp.is-up { top: auto; bottom: calc(100% + 2px); }
-.dp__head { display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-1); margin-bottom: var(--space-4); }
+.dp__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-3); }
+.dp__head > .dp__nav { width: 32px; height: 32px; } /* 32px hit area; the range picker keeps its 24px chevrons */
 .dp__nav { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--radius-pill); color: var(--ink); }
 .dp__nav:hover:not(:disabled) { background: var(--surface-150); }
 .dp__nav:disabled { color: var(--border-450); cursor: not-allowed; }
 .dp__nav .i { width: 16px; height: 16px; }
-.dp__title { padding: var(--space-0-5) var(--space-2); border-radius: var(--radius); font-size: var(--text-sm); line-height: 20px; color: var(--ink); }
+.dp__title { display: inline-flex; align-items: center; gap: var(--space-0-5); height: 32px; padding: 0 var(--space-2) 0 var(--space-3); border-radius: var(--radius); font-size: var(--text-sm); line-height: 20px; color: var(--ink); }
+.dp__title:disabled { padding: 0 var(--space-3); }
+.dp__title-chev { display: grid; width: 16px; height: 16px; opacity: 0; color: var(--ink-muted); } /* space reserved so the title doesn't move when it appears */
+.dp__title-chev .i { width: 16px; height: 16px; }
+.dp__title:hover:not(:disabled) .dp__title-chev, .dp__title:focus-visible .dp__title-chev { opacity: 1; }
 .dp__title:hover:not(:disabled) { background: var(--surface-150); }
 .dp__title:disabled { cursor: default; }
 .dp__week { display: grid; grid-template-columns: repeat(7, 36px); gap: var(--space-1); margin-bottom: var(--space-3); }
@@ -549,6 +563,17 @@
 .dp__cell.is-today { color: var(--primary-text); }
 .dp__cell.is-selected { background: var(--primary); color: var(--surface); }
 .dp__cell:disabled { color: var(--border-450); cursor: not-allowed; }
+/* Week mode: a whole row is the target. Hover tints the row, the picked week is a --primary band. */
+.dp__grid--weeks { display: grid; gap: var(--space-1); }
+.dp__wk { display: grid; grid-template-columns: repeat(7, 36px); gap: var(--space-1); border-radius: var(--radius); cursor: pointer; }
+.dp__wk .dp__cell { display: grid; place-items: center; cursor: inherit; background: none !important; }
+.dp__wk .dp__cell:focus-visible { box-shadow: none; outline: none; }
+.dp__wk:hover:not(.is-selected):not(.is-disabled) { background: var(--surface-150); }
+.dp__wk:has(.dp__cell:focus-visible) { box-shadow: var(--focus-ring); }
+.dp__wk.is-selected { background: var(--primary-50); }
+.dp__wk.is-selected .dp__cell:first-child, .dp__wk.is-selected .dp__cell:last-child { background: var(--primary) !important; color: var(--surface); }
+.dp__wk.is-disabled { cursor: not-allowed; }
+.dp__wk.is-disabled .dp__cell { color: var(--border-450); }
 .dp__foot { display: grid; grid-template-rows: 1fr; margin-top: var(--space-4); }
 .dp__foot > div { min-height: 0; overflow: hidden; display: flex; justify-content: center; padding: var(--space-0-5) 0; margin: -2px 0; } /* padding keeps the focus ring from being clipped */
 .dp__foot.is-hidden { grid-template-rows: 0fr; margin-top: 0; opacity: 0; }
@@ -556,7 +581,7 @@
   .dp__foot { transition: grid-template-rows var(--dur-slow) var(--ease-emphasized), margin-top var(--dur-slow) var(--ease-emphasized), opacity var(--dur-fast) var(--ease-standard); }
   .dp__today { transition: background-color var(--dur-fast), border-color var(--dur-fast); }
 }
-.dp__today { padding: var(--space-1) var(--space-3) var(--space-1-5); border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface); font-size: var(--text-sm); line-height: 18px; color: var(--ink); white-space: nowrap; }
+.dp__today { padding: var(--space-1) var(--space-3) var(--space-1-5); border: 1px solid var(--border-control); border-radius: var(--radius-pill); background: var(--surface); font-size: var(--text-sm); line-height: 18px; color: var(--ink); white-space: nowrap; }
 .dp__today:hover { border-color: var(--hover-support); }
 .time-field--static > .i { width: 16px; height: 16px; color: var(--ink-650); }
 @media (prefers-reduced-motion: no-preference) {
@@ -577,7 +602,7 @@
 /* Fields follow Figma input base (503:493949) and Dropdown field (588:497085) */
 .clock-dialog input, .clock-dialog select, .clock-dialog textarea {
   width: 100%; min-height: 36px; padding: var(--space-2); font: inherit; font-size: var(--text-sm); line-height: 18px; font-weight: var(--weight-light); color: var(--ink);
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); border: 1px solid var(--border-control); border-radius: var(--radius);
   caret-color: var(--primary); transition: border-color var(--dur-fast);
 }
 .clock-dialog select { appearance: none; padding-right: var(--space-8); background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23070717' stroke-width='1.5'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 8px center / 16px; }
@@ -585,7 +610,7 @@
 .clock-dialog input:hover, .clock-dialog select:hover, .clock-dialog textarea:hover { border-color: var(--hover-support); }
 .clock-dialog input:focus, .clock-dialog select:focus, .clock-dialog textarea:focus { outline: 0; border-color: var(--primary-100); box-shadow: none; } /* Figma Focused: Primary 100 border and orange caret only */
 /* Time entry: text input (h:mm) with clickable AM / PM toggle in the trailing slot. One field border; the input inside is bare. */
-.time-field { display: flex; align-items: center; gap: var(--space-1); min-height: 36px; padding: var(--space-2); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); transition: border-color var(--dur-fast); }
+.time-field { display: flex; align-items: center; gap: var(--space-1); min-height: 36px; padding: var(--space-2); background: var(--surface); border: 1px solid var(--border-control); border-radius: var(--radius); transition: border-color var(--dur-fast); }
 .time-field:hover { border-color: var(--hover-support); }
 .time-field:focus-within { border-color: var(--primary-100); }
 .clock-dialog .time-field input { flex: none; width: 5ch; min-width: 1ch; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; }
@@ -618,7 +643,7 @@
 .dd__btn {
   display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 36px; padding: var(--space-2);
   font: inherit; font-size: var(--text-sm); line-height: 18px; font-weight: var(--weight-light); text-align: left; color: var(--ink);
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); transition: border-color var(--dur-fast);
+  background: var(--surface); border: 1px solid var(--border-control); border-radius: var(--radius); transition: border-color var(--dur-fast);
 }
 .dd__btn:hover { border-color: var(--hover-support); }
 .dd__btn:active { border-color: var(--pressed-support); }

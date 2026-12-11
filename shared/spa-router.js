@@ -17,8 +17,8 @@
   if (window.__jbSpa || !window.fetch || !window.DOMParser || !history.pushState) return;
   window.__jbSpa = true;
 
-  var APP_PAGES = /\/(dashboard|timesheets|timeoff|overtime|live)\/(index\.html)?$/;
-  var PERSIST = /\/shared\/(spa-router|icons|avatar-colors|menu-search)\.js(\?|$)/;
+  var APP_PAGES = /\/(dashboard|timesheets|timesheets-flat|timeoff|overtime|live)\/(index\.html)?$/;
+  var PERSIST = /\/shared\/(spa-router|icons|avatars|avatar-colors|menu-search)\.js(\?|$)/;
   var KEEP_BODY = function (el) { return el.id === "ds-icons" || el.tagName === "VITE-ERROR-OVERLAY"; };
 
   // ---------- Page scope: everything a page script registers globally, so it can be undone ----------

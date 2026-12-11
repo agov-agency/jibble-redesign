@@ -9,7 +9,7 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const icon = (id, cls = "i") => `<svg class="${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
   const initials = n => { const w = n.split(" ").filter(x => !x.endsWith(".")); return (w[0][0] + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase(); };
-  const avatar = (m, size = 32) => `<span class="avatar avatar--${size}${m.id === S.ME ? " avatar--me" : ""}" aria-hidden="true">${initials(m.name)}</span>`;
+  const avatar = (m, size = 32) => `<span class="avatar avatar--${size}${m.id === S.ME ? " avatar--me" : ""}" aria-hidden="true">${window.JibbleAvatars.img(m.name, size)}</span>`;
   const shortName = m => { const w = m.name.split(" "); return w.length > 1 ? `${w[0]} ${w[w.length - 1][0]}.` : w[0]; };
   const STATUS_LABEL = { pending: "Pending", approved: "Approved", rejected: "Rejected", cancelled: "Cancelled" };
   const HALF_LABEL = { am: "Morning", pm: "Afternoon" };
@@ -91,7 +91,9 @@
   const setRadio = (group, sel, match) => $$(sel, group).forEach(x => { const on = match(x); x.setAttribute("aria-checked", on); x.tabIndex = on ? 0 : -1; });
 
   // ---------- Routing ----------
-  const VIEWS = ["calendar", "requests", "balances"];
+  // Balances is not part of this prototype: its tab shows a toast, and #/balances falls back to Calendar. Its code below stays dormant.
+  const VIEWS = ["calendar", "requests"];
+  $("#tabBalances").addEventListener("click", () => toast("Balances aren't part of this prototype."));
   function route() {
     const v = (location.hash.match(/^#\/(\w+)/) || [])[1];
     state.view = VIEWS.includes(v) ? v : "calendar";
@@ -116,7 +118,7 @@
   $("#viewTabs").addEventListener("keydown", e => {
     if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
     const i = VIEWS.indexOf(state.view) + (e.key === "ArrowRight" ? 1 : -1);
-    location.hash = "#/" + VIEWS[(i + 3) % 3];
+    location.hash = "#/" + VIEWS[(i + VIEWS.length) % VIEWS.length];
     requestAnimationFrame(() => $(`#viewTabs [data-view="${state.view}"]`).focus());
   });
 
@@ -202,9 +204,6 @@
       }).join("") + `</div>`;
     }
     $("#cal").innerHTML = html;
-    if (!$("#calLegend")) $("#cal").insertAdjacentHTML("afterend", `<div class="cal-legend" id="calLegend" aria-hidden="true">
-      <span><i class="cal-legend__sw"></i>Approved</span>
-      <span><i class="cal-legend__sw cal-legend__sw--pending"></i>Pending</span></div>`);
     renderLegendMenu();
   }
   function renderLegendMenu() {
@@ -251,7 +250,8 @@
   $("#monNext").addEventListener("click", () => stepMonth(1));
   $("#monToday").addEventListener("click", () => { state.month = { y: THIS_YEAR, m: +TODAY.slice(5, 7) - 1 }; renderCalendar(); $("#monNext").focus(); });
   $("#cal").addEventListener("click", e => {
-    const ev = e.target.closest("[data-rid]"); if (ev) { openDetail(ev.dataset.rid); return; }
+    /* A chip opens the request as a popover beside its whole bar (this week's run of the request) */
+    const ev = e.target.closest("[data-rid]"); if (ev) { openDetail(ev.dataset.rid, null, barRun(ev)); return; }
     const more = e.target.closest("[data-more]"); if (more) { openDay(more.dataset.more); return; }
     const add = e.target.closest("[data-add-day]"); if (add) { openAdd({ date: add.dataset.addDay }); return; }
   });

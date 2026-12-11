@@ -20,10 +20,11 @@
   --surface-150: #F7F7F6;
   --surface-200: #F2F2F1;
   --surface-250: #EDEDEB;
-  --border: #E5E5E2;     /* all 1px outlines and dividers, one step darker than surface-250 */
+  --border: #F2F2F1;         /* light gray: non-functional lines (dividers, table and card outlines, menus) */
+  --border-control: #E5E5E2; /* dark gray: rest border of functional controls (buttons, inputs, dropdowns); hover --hover-support, pressed --pressed-support */
   --border-450: #CBCBC7;
   --hover-key: #B0B0B0;
-  --hover-support: #DADAD8;
+  --hover-support: #C9C9C6; /* hover borders on outlined controls; between border-450 and pressed-support */
   --pressed-support: #BEBEBB; /* Figma: Support Pressed 250 */
   --disabled: #E5E5E5;
 

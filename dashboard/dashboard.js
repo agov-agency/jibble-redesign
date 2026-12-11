@@ -375,9 +375,6 @@
   let railRaf = 0;
   window.addEventListener("scroll", () => { cancelAnimationFrame(railRaf); railRaf = requestAnimationFrame(fitRail); }, { passive: true });
   window.addEventListener("resize", fitRail);
-  // Photo avatars for members who have one (illustrative); everyone else keeps initials.
-  const PHOTOS = { "Jane Long": "jane-long", "Hanna Ingveldardóttir": "hanna-ingveldardottir", "Dalma Zayas Orta": "dalma-zayas-orta", "Scott R. Maag": "scott-r-maag", "Devon Miles": "devon-miles", "Chikayo Kodama": "chikayo-kodama",
-    "Thaís Rodrigues Pereira": "thais-rodrigues-pereira", "Angus MacGyver": "angus-macgyver", "Latanya D. Walls": "latanya-d-walls", "Jonathan Higgins": "jonathan-higgins", "Hazel C. Kennedy": "hazel-c-kennedy", "Angela Bower": "angela-bower" };
   function renderRail(members) {
     const by = s => members.filter(m => m.status === s);
     $("#nIn").textContent = by("in").length;
@@ -399,7 +396,7 @@
       else if (m.status === "break") when = `Break since ${fmtClock(m.since)}`;
       else when = m.since != null ? `Out at ${fmtClock(m.end ?? m.since)}` : "Not in today";
       return `<li class="member" data-status="${m.status}" data-name="${esc(m.name.toLowerCase())}">
-        <span class="member__av avatar avatar--40${m.id === "me" ? " avatar--me" : ""}" aria-hidden="true">${PHOTOS[m.name] ? `<img src="../shared/assets/avatars/${PHOTOS[m.name]}.png" alt="" width="40" height="40">` : esc(initials(m.name))}</span>
+        <span class="member__av avatar avatar--40${m.id === "me" ? " avatar--me" : ""}" aria-hidden="true">${window.JibbleAvatars.img(m.name, 40)}</span>
         <span class="member__text"><span class="member__name">${esc(m.name)}${m.id === "me" ? '<span class="member__you">(you)</span>' : ""}</span>
         <span class="member__meta text-body-2-slim">${when} · ${esc(loc)}</span></span></li>`;
     }).join("") + `<li class="empty" data-empty hidden><strong></strong><span></span></li>`;
@@ -493,7 +490,7 @@
   const T = window.JibbleTimeOff;
   const iso = (mo, d, y) => `${y || (mo < 11 ? 2027 : 2026)}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
   const parts = k => [+k.slice(5, 7), +k.slice(8, 10)];
-  const reqAvatar = (m, size, cls = "") => `<span class="${cls}avatar avatar--${size}${m.id === T.ME ? " avatar--me" : ""}" aria-hidden="true">${PHOTOS[m.name] ? `<img src="../shared/assets/avatars/${PHOTOS[m.name]}.png" alt="" width="${size}" height="${size}">` : esc(initials(m.name))}</span>`;
+  const reqAvatar = (m, size, cls = "") => `<span class="${cls}avatar avatar--${size}${m.id === T.ME ? " avatar--me" : ""}" aria-hidden="true">${window.JibbleAvatars.img(m.name, size)}</span>`;
   function renderUpcoming() {
     const scope = state.scope;
     const pool = scope === "personal" ? T.MEMBERS.filter(m => m.id === T.ME) : scope === "managed" ? T.MEMBERS.filter(m => m.managed) : T.MEMBERS;

@@ -8,7 +8,8 @@
 }
 
 /* ---------- Map ---------- */
-.live__map { position: relative; min-width: 0; overflow: hidden; background: var(--surface-150); }
+/* The map sits inset on the page with rounded corners (Figma), 16px from the top, left and bottom; the board's own padding gives the gap on its right. */
+.live__map { position: relative; min-width: 0; overflow: hidden; margin: var(--space-4) 0 var(--space-4) var(--space-4); border-radius: var(--radius-card); background: var(--surface-150); }
 .live__map .lmap { position: absolute; inset: 0; font: inherit; } /* beats .maplibregl-map { position: relative } */
 .lmap .maplibregl-canvas:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
 .lmap .maplibregl-ctrl-attrib { font-size: var(--text-xs); }
@@ -59,20 +60,19 @@
 .lpop .tag--ongoing::before, .lpop .tag--break::before { translate: none; }
 
 /* ---------- Members Board ---------- */
-.board { display: flex; flex-direction: column; min-height: 0; padding: var(--space-4) var(--space-6) var(--space-6); border-left: 1px solid var(--surface-200); background: var(--surface); }
+/* Top padding matches the map's top inset; no bottom padding, so the list scrolls to the page edge. */
+.board { display: flex; flex-direction: column; min-height: 0; padding: var(--space-4) var(--space-6) 0; background: var(--surface); }
 .board__title { margin: 0; font-size: var(--text-lg); line-height: var(--leading-lg); font-weight: var(--weight-regular); color: var(--ink); }
 
 /* The location picked on the map, with a way back to all of them. */
-.board__loc { display: flex; align-items: baseline; gap: var(--space-2); margin: 0; font-size: var(--text-sm); line-height: var(--leading-sm-loose); color: var(--ink-muted); }
-.board__loc[hidden] { display: none; }
-.board__loc-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
-.board__loc .link-btn { flex: none; }
 
 .board__search { flex: none; min-width: 0; margin-top: var(--space-4); }
 .board__seg { margin-top: var(--space-4); }
 
 /* List: the shared .members / .member rows (shared/components.css), as in the Dashboard "Who's in/out" rail. */
-.board__list { margin: var(--space-2) calc(-1 * var(--space-2)) 0; }
+.board__list { margin: var(--space-2) calc(-1 * var(--space-2)) 0; padding-bottom: var(--space-4); }
+/* Once scrolled, rows fade out under the status tabs instead of being cut by a hard edge. */
+.board__list.is-scrolled { mask-image: linear-gradient(to bottom, transparent, #000 var(--space-8)); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--space-8)); } /* ds-allow: mask colour is alpha only */
 
 /* Narrow end of the supported range (1040px): the board keeps its controls, slightly narrower. */
 @media (max-width: 1199px) {

@@ -45,7 +45,7 @@
 .cal__day:not(.is-sel) { border-radius: var(--radius-pill); }
 
 /* ---------- Weekly member table ---------- */
-.grid-wrap { margin: var(--space-4) 0 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); overflow-x: auto; overscroll-behavior-x: contain; position: relative; }
+.grid-wrap { margin: var(--space-4) 0 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow-x: auto; overscroll-behavior-x: contain; position: relative; }
 .grid tbody tr:last-child > * { border-bottom: 0; }
 .grid-wrap:focus-visible { box-shadow: inset 0 0 0 2px var(--primary); }
 .grid { width: 100%; min-width: 1124px; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
@@ -78,6 +78,9 @@
 
 .cell { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); height: 83px; padding: 0 var(--space-1-5); color: var(--ink); text-decoration: none; font-variant-numeric: tabular-nums; }
 :is(a, button).cell:hover { background: var(--surface-150); }
+/* Whole row is a link to the period's first day: row tint on hover, cell hover stays one step darker. */
+.grid tbody tr.is-link { cursor: pointer; }
+.grid tbody tr.is-link:hover > * { background: var(--surface-100); }
 .cell:focus-visible { box-shadow: inset 0 0 0 2px var(--primary); }
 .cell__h { position: relative; font-size: var(--text-sm); line-height: 18px; }
 /* Live status dot: hangs off the right of the time so the digits stay centred and aligned with other rows.
@@ -103,7 +106,7 @@
 /* Add time: same control as Time off's calendar add (.cal__add): 24px white circle, 1px border, 14px plus, top-right; shows on cell hover or focus. */
 .cell__add {
   position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: var(--radius-round);
-  display: grid; place-items: center; color: var(--ink-650); background: var(--surface); border: 1px solid var(--border);
+  display: grid; place-items: center; color: var(--ink-650); background: var(--surface); border: 1px solid var(--border-control);
   opacity: 0; transition: opacity var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
 }
 .cell__add .i { width: 14px; height: 14px; }
@@ -162,16 +165,16 @@ td:hover .cell__add, td:focus-within .cell__add { opacity: 1; }
 .tl__seg:focus-visible { outline: 0; box-shadow: var(--focus-ring); z-index: var(--z-raised); }
 #dayPanel:focus { outline: 0; }
 /* Side column = two separate cards: the member picker (.who, its own bordered card per the concept) and the info card (20px, like the tables). */
-.info { padding: var(--space-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); }
+.info { padding: var(--space-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 #dayPanel { margin-top: var(--space-4); padding: 0; border: 0; border-radius: 0; background: none; } /* holds the totals row and the entries table card */
 /* Day totals: four equal cards above the entries table (Tracked, Worked, Breaks, Auto deductions). */
 .day-totals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); margin-bottom: var(--space-4); }
-.day-total { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.day-total { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .day-total__label { display: flex; align-items: center; font-size: var(--text-sm); line-height: var(--leading-sm); font-weight: var(--weight-light); color: var(--ink-muted); }
 .day-total__value { font-size: var(--text-xl); line-height: var(--leading-xl); color: var(--ink); font-variant-numeric: tabular-nums; }
 @container (max-width: 560px) { .day-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* Entries table: the same card and header as the timesheet grids (.grid-wrap / .grid). */
-.entries { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); overflow-x: auto; overscroll-behavior-x: contain; }
+.entries { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow-x: auto; overscroll-behavior-x: contain; }
 .tl__now { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--primary); border-radius: var(--radius-xs); }
 .ruler { position: relative; height: 22px; margin-top: var(--space-1); }
 .ruler i { position: absolute; top: 0; width: 1px; height: 4px; background: var(--surface-250); }
@@ -204,6 +207,10 @@ td:hover .cell__add, td:focus-within .cell__add { opacity: 1; }
 .elist .is-empty { color: var(--ink-subtle); }
 .elist__photo { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--radius-round); overflow: hidden; }
 .elist__photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Fallback selfie variants for members without generated selfies: re-frame the profile photo per punch. */
+.elist__photo--v1 img { transform: scale(1.25) translate(4%, 6%); filter: brightness(1.06); }
+.elist__photo--v2 img { transform: scaleX(-1) scale(1.15) translateY(3%); filter: saturate(0.9) brightness(0.96); }
+.elist__photo--v3 img { transform: scale(1.4) translate(-5%, 8%); filter: contrast(1.05) brightness(1.03); }
 .elist__photo--none { display: grid; place-items: center; background: var(--surface-150); color: var(--ink-subtle); }
 .elist__photo--none .i { width: 24px; height: 24px; }
 .elist .flags { gap: var(--space-1-5); }
@@ -248,14 +255,14 @@ td:hover .cell__add, td:focus-within .cell__add { opacity: 1; }
 /* Right column */
 .field-select {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); width: 100%;
-  height: 36px; padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius);
+  height: 36px; padding: var(--space-2); border: 1px solid var(--border-control); border-radius: var(--radius);
   background: var(--surface); color: var(--ink); text-align: left; line-height: 18px; font-weight: var(--weight-light); transition: border-color var(--dur-fast);
 }
 .field-select:hover { border-color: var(--hover-support); }
 .field-select[aria-expanded="true"] { border-color: var(--primary-100); }
 .field-select .i { color: var(--ink); transition: transform var(--dur-fast); }
 .field-select[aria-expanded="true"] .i { transform: rotate(180deg); }
-.who { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 72px; padding: var(--space-4) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); text-align: left; transition: border-color var(--dur-fast); }
+.who { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 72px; padding: var(--space-4) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); text-align: left; transition: border-color var(--dur-fast); }
 button.who:hover, .who[aria-expanded="true"] { border-color: var(--hover-support); }
 button.who:active { border-color: var(--pressed-support); }
 .who__chev { flex: none; color: var(--ink); transition: transform var(--dur-fast); }

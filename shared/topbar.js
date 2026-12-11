@@ -37,7 +37,7 @@
   const foot = document.querySelector(".sidebar__foot");
   if (foot) {
     foot.insertAdjacentHTML("beforeend", `<div class="pick pick--profile">
-        <button class="profile" id="accountBtn" aria-label="Account menu: Jane Long"><span class="avatar avatar--32 avatar--me" aria-hidden="true">JL</span><span class="profile__txt"><span class="profile__name">Jane Long</span><span class="profile__sub">Owner</span></span></button>
+        <button class="profile" id="accountBtn" aria-label="Account menu: Jane Long"><span class="avatar avatar--32 avatar--me" aria-hidden="true">${window.JibbleAvatars.img("Jane Long", 32)}</span><span class="profile__txt"><span class="profile__name">Jane Long</span><span class="profile__sub">Owner</span></span></button>
       </div>`);
   }
 

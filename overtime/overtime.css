@@ -9,7 +9,7 @@
 .menu--legend { min-width: 220px; }
 
 /* ---------- Reset / pending notice ---------- */
-.ot-banner { display: flex; align-items: center; gap: var(--space-2-5); margin-bottom: var(--space-4); padding: var(--space-2-5) var(--space-2) var(--space-2-5) var(--space-3-5); border-radius: var(--radius-card); border: 1px solid var(--border); background: var(--surface); font-size: var(--text-sm); line-height: 18px; color: var(--ink-750); }
+.ot-banner { display: flex; align-items: center; gap: var(--space-2-5); margin-bottom: var(--space-4); padding: var(--space-2-5) var(--space-2) var(--space-2-5) var(--space-3-5); border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); font-size: var(--text-sm); line-height: 18px; color: var(--ink-750); }
 .ot-banner[hidden] { display: none; }
 .ot-banner > .i { flex: none; color: var(--ink-650); }
 .ot-banner strong { font-weight: var(--weight-regular); color: var(--ink); }
@@ -23,7 +23,7 @@
 .view > .bar:first-child { margin-bottom: 0; }
 
 /* ---------- Tables (same card table as Time off) ---------- */
-.tbl-wrap { margin: var(--space-4) 0 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); overflow-x: auto; overscroll-behavior-x: contain; }
+.tbl-wrap { margin: var(--space-4) 0 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow-x: auto; overscroll-behavior-x: contain; }
 .tbl-wrap:focus-visible { box-shadow: inset 0 0 0 2px var(--primary); }
 .tbl { width: 100%; min-width: 900px; border-collapse: separate; border-spacing: 0; }
 .tbl th, .tbl td { padding: 0 var(--space-3); height: 72px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; background: var(--surface); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -82,7 +82,7 @@
 .ot-use__toggle .i { color: var(--ink-650); }
 .ot-use__toggle:hover .i { color: var(--ink); }
 .ot-use__toggle:focus-visible { outline: 0; box-shadow: var(--focus-ring); border-radius: var(--radius); }
-.ot-use__tbl { align-self: stretch; border: 1px solid var(--border); border-radius: var(--radius-card); overflow: hidden; }
+.ot-use__tbl { align-self: stretch; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
 .ot-use__tbl[hidden] { display: none; }
 .ot-use__tbl table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .ot-use__tbl th, .ot-use__tbl td { padding: var(--space-2-5) var(--space-3); text-align: left; border-bottom: 1px solid var(--border); }

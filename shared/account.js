@@ -34,7 +34,7 @@
   menu.hidden = true;
   menu.innerHTML = `
     <div class="acct" data-pane="main">
-      <div class="acct__me"><span class="avatar avatar--40 avatar--me" aria-hidden="true">JL</span><span><span class="acct__name">Jane Long</span><span class="acct__sub">Owner</span></span></div>
+      <div class="acct__me"><span class="avatar avatar--40 avatar--me" aria-hidden="true">${window.JibbleAvatars.img("Jane Long", 40)}</span><span><span class="acct__name">Jane Long</span><span class="acct__sub">Owner</span></span></div>
       <button class="menu__opt acct__org" role="menuitem" aria-haspopup="true" aria-expanded="false" data-org-open><span class="avatar avatar--32 avatar--me" aria-hidden="true">AI</span><span><span class="acct__name">Acme Inc.</span><span class="acct__sub">Your organization</span></span><span class="acct__chev">${I.chevR}</span></button>
       <hr class="menu__sep">
       <button class="menu__opt" role="menuitem" data-soon="Manage organization">${I.org}Manage organization</button>

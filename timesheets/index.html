@@ -97,9 +97,9 @@
             <div class="filter" id="periodWrap">
               <button class="filter__btn" id="periodBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="periodMenu"><span id="periodLabel">Weekly</span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
               <div class="menu" id="periodMenu" role="listbox" aria-label="Timesheet period" hidden>
-                <button class="menu__opt" role="option" data-period="day">Daily Timesheets<svg class="i i-16 tick" aria-hidden="true"><use href="#i-check"/></svg></button>
-                <button class="menu__opt" role="option" data-period="week">Weekly Timesheets<svg class="i i-16 tick" aria-hidden="true"><use href="#i-check"/></svg></button>
-                <button class="menu__opt" role="option" data-period="month">Monthly Timesheets<svg class="i i-16 tick" aria-hidden="true"><use href="#i-check"/></svg></button>
+                <button class="menu__opt" role="option" data-period="day">Daily<svg class="i i-16 tick" aria-hidden="true"><use href="#i-check"/></svg></button>
+                <button class="menu__opt" role="option" data-period="week">Weekly<svg class="i i-16 tick" aria-hidden="true"><use href="#i-check"/></svg></button>
+                <button class="menu__opt" role="option" data-period="month">Monthly<svg class="i i-16 tick" aria-hidden="true"><use href="#i-check"/></svg></button>
               </div>
             </div>
             <div class="stepper">
@@ -129,7 +129,7 @@
             <div class="menu" id="statusMenu" role="dialog" aria-label="Statuses" hidden></div>
           </div>
           <div class="filter">
-            <button class="round-btn round-btn--outline round-btn--36" id="addFilterBtn" aria-label="More filters" title="More filters" aria-haspopup="dialog" aria-expanded="false" aria-controls="addFilterMenu"><svg class="i i-16" aria-hidden="true"><use href="#i-settings"/></svg></button>
+            <button class="round-btn round-btn--outline round-btn--36" id="addFilterBtn" aria-label="More filters" title="More filters" aria-haspopup="dialog" aria-expanded="false" aria-controls="addFilterMenu"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
             <div class="menu is-right" id="addFilterMenu" role="dialog" aria-label="More filters" hidden></div>
           </div>
           <button class="link-btn" id="clearAll" hidden>Clear filters</button>
@@ -345,6 +345,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+<script src="../shared/avatars.js"></script>
 <script src="../shared/topbar.js"></script>
 <script src="../shared/menu-motion.js"></script>
 <script src="../shared/avatar-colors.js"></script>

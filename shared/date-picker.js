@@ -1,11 +1,12 @@
 /* Date picker (Figma "Date picker" 1352:517458): one card, three views. Days (Monday first) -> months -> years (a decade).
    The title steps up a view; the chevrons step a month, a year or a decade. Dates after `max` can't be picked.
    createDatePicker(trigger, { value, max, onChange, label }) turns `trigger` (a button) into the opener and
-   returns { value, close }. `mode: "month"` (or () => "month") makes it a month picker, `mode: "year"` a year picker. `label(date)` overrides the trigger text (e.g. a week range). Dates are local midnight Date objects. */
+   returns { value, close }. `mode: "month"` (or () => "month") makes it a month picker, `mode: "year"` a year picker, `mode: "week"` picks a whole week row (the value becomes that week's Monday). `label(date)` overrides the trigger text (e.g. a week range). Dates are local midnight Date objects. */
 function createDatePicker(trigger, opts = {}) {
   const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   const day = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const monday = d => new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7);
   const same = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
   const today = day(new Date());
   let max = opts.max ? day(opts.max) : null;
@@ -25,7 +26,7 @@ function createDatePicker(trigger, opts = {}) {
 
   /* opts.mode: "month" (or a function returning it) opens on the months view and picking a month chooses its 1st. */
   const mode = () => typeof opts.mode === "function" ? opts.mode() : opts.mode;
-  const monthMode = () => mode() === "month", yearMode = () => mode() === "year"; /* year: opens on the decade, picking a year chooses Jan 1 */
+  const monthMode = () => mode() === "month", weekMode = () => mode() === "week", yearMode = () => mode() === "year"; /* year: opens on the decade, picking a year chooses Jan 1 */
   const over = d => max && d > max;
   const decade = y => Math.floor(y / 10) * 10;
   const titles = () => view === "days" ? `${MONTHS[cursor.getMonth()].slice(0, 3)} ${cursor.getFullYear()}`
@@ -36,13 +37,34 @@ function createDatePicker(trigger, opts = {}) {
     let body = "";
     if (view === "days") {
       const first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7; /* Monday-first offset */
-      body = `<div class="dp__week">${WEEK.map(w => `<span aria-label="${w}"><span aria-hidden="true">${w[0]}</span></span>`).join("")}</div><div class="dp__grid dp__grid--days" role="grid">`;
+      body = `<div class="dp__week">${WEEK.map(w => `<span aria-label="${w}"><span aria-hidden="true">${w[0]}</span></span>`).join("")}</div>`;
+      if (weekMode()) {
+        /* Week mode: each row is one pick target; the focusable cell is the row's Monday. */
+        const fmt = d => d.toLocaleDateString("en-US", { day: "numeric", month: "short" });
+        body += `<div class="dp__grid dp__grid--weeks" role="grid">`;
+        for (let r = 0; r < 6; r++) {
+          const start = new Date(y, m, 1 - lead + r * 7), end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+          const on = same(start, monday(selected)), off = over(start);
+          body += `<div class="dp__wk${on ? " is-selected" : ""}${off ? " is-disabled" : ""}" role="row">`;
+          for (let i = 0; i < 7; i++) {
+            const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+            const cls = ["dp__cell", d.getMonth() !== m && "is-out", same(d, today) && "is-today"].filter(Boolean).join(" ");
+            body += i === 0
+              ? `<button type="button" class="${cls}" data-t="${+start}" tabindex="${same(start, monday(cursor)) ? 0 : -1}" ${off ? "disabled" : ""} ${on ? 'aria-pressed="true"' : ""} aria-label="Week of ${fmt(start)} – ${fmt(end)}">${d.getDate()}</button>`
+              : `<span class="${cls}" data-t="${+start}" aria-hidden="true">${d.getDate()}</span>`;
+          }
+          body += "</div>";
+        }
+        body += "</div>";
+      } else {
+      body += `<div class="dp__grid dp__grid--days" role="grid">`;
       for (let i = 0; i < 42; i++) {
         const d = new Date(y, m, 1 - lead + i), out = d.getMonth() !== m, off = over(d);
         const cls = ["dp__cell", out && "is-out", same(d, today) && "is-today", same(d, selected) && "is-selected"].filter(Boolean).join(" ");
         body += `<button type="button" class="${cls}" data-t="${+d}" tabindex="${same(d, cursor) ? 0 : -1}" ${off ? "disabled" : ""} ${same(d, selected) ? 'aria-pressed="true"' : ""} aria-label="${d.toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}">${d.getDate()}</button>`;
       }
       body += "</div>";
+      }
     } else if (view === "months") {
       body = `<div class="dp__grid dp__grid--wide">${MONTHS.map((n, i) => {
         const on = selected.getFullYear() === y && selected.getMonth() === i, off = max && new Date(y, i, 1) > max;
@@ -59,12 +81,13 @@ function createDatePicker(trigger, opts = {}) {
     const lastStep = max && (view === "days" ? new Date(y, m + 1, 1) > max : view === "months" ? y >= max.getFullYear() : decade(y) + 10 > max.getFullYear());
     main.innerHTML = `<div class="dp__head">
         <button type="button" class="dp__nav" data-nav="-1" aria-label="Previous ${step}">${chevron("M10 3.5L5.5 8l4.5 4.5")}</button>
-        <button type="button" class="dp__title" data-up ${view === "years" ? "disabled" : ""} aria-live="polite">${titles()}</button>
+        <button type="button" class="dp__title" data-up ${view === "years" ? "disabled" : ""} aria-live="polite">${titles()}${view === "years" ? "" : `<span class="dp__title-chev">${chevron("M4.5 6.5L8 10l3.5-3.5")}</span>`}</button>
         <button type="button" class="dp__nav" data-nav="1" aria-label="Next ${step}" ${lastStep ? "disabled" : ""}>${chevron("M6 3.5L10.5 8 6 12.5")}</button>
       </div>${body}`;
     /* Footer shortcut: "Today" when another day is picked, "Go to current month/year" when the view has moved away. Hidden otherwise. */
     const now = day(new Date());
-    const act = view === "days" ? (y !== now.getFullYear() || m !== now.getMonth() ? ["Go to current month", "month"] : !same(selected, now) ? ["Today", "today"] : null)
+    const act = view === "days" && weekMode() ? (y !== now.getFullYear() || m !== now.getMonth() || !same(monday(selected), monday(now)) ? ["Current week", "today"] : null)
+      : view === "days" ? (y !== now.getFullYear() || m !== now.getMonth() ? ["Go to current month", "month"] : !same(selected, now) ? ["Today", "today"] : null)
       : view === "months" ? (y !== now.getFullYear() ? ["Go to current year", "year"] : null)
       : (decade(y) !== decade(now.getFullYear()) ? ["Go to current year", "year"] : null);
     if (act) { footBtn.textContent = act[0]; footBtn.dataset.todayAct = act[1]; }
@@ -90,7 +113,7 @@ function createDatePicker(trigger, opts = {}) {
     pop.scrollIntoView({ block: "nearest" });
   };
   const choose = d => {
-    d = day(d);
+    d = weekMode() ? monday(day(d)) : day(d);
     if (over(d)) return;
     const changed = !same(d, selected);
     selected = d; paint(); close(true);
@@ -101,7 +124,7 @@ function createDatePicker(trigger, opts = {}) {
 
   trigger.addEventListener("click", () => isOpen() ? close(true) : open());
   pop.addEventListener("click", e => {
-    const t = e.target.closest("button");
+    const t = e.target.closest("button") || (weekMode() && e.target.closest(".dp__wk:not(.is-disabled)")?.querySelector("button"));
     if (!t || t.disabled || foot.inert && t === footBtn) return;
     if (t.dataset.t) return choose(new Date(+t.dataset.t));
     if (t.dataset.m && monthMode()) return choose(new Date(cursor.getFullYear(), +t.dataset.m, 1));
@@ -129,7 +152,7 @@ function createDatePicker(trigger, opts = {}) {
   pop.addEventListener("keydown", e => {
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(true); return; }
     if (!e.target.classList.contains("dp__cell")) return;
-    const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: view === "days" ? -7 : -3, ArrowDown: view === "days" ? 7 : 3 }[e.key];
+    const delta = view === "days" && weekMode() ? { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -7, ArrowDown: 7 }[e.key] : { ArrowLeft: -1, ArrowRight: 1, ArrowUp: view === "days" ? -7 : -3, ArrowDown: view === "days" ? 7 : 3 }[e.key];
     if (view === "days" && (e.key === "PageUp" || e.key === "PageDown")) {
       e.preventDefault(); cursor = clamp(new Date(cursor.getFullYear(), cursor.getMonth() + (e.key === "PageUp" ? -1 : 1), cursor.getDate())); render(); focusCell(); return;
     }

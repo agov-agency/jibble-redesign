@@ -3,7 +3,11 @@
    from every location always have their own pin. State lives in live/live.js (window.JibbleLive). No routes. */
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { BASEMAP_STYLE, restyle } from "../shared/basemap.js";
+
+// The build does not emit the worker next to the MapLibre chunk, so point MapLibre at it explicitly.
+maplibregl.setWorkerUrl(workerUrl);
 
 const L = window.JibbleLive;
 const host = document.getElementById("liveMap");

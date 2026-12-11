@@ -88,30 +88,78 @@ if (L && host) {
   const memberMarkers = members.filter(onMap).map(m => {
     const av = m.photo ? `<span class="lpin__av"><img src="${m.photo}" alt="" width="40" height="40"></span>` : `<span class="lpin__av avatar avatar--40">${esc(initials(m.name))}</span>`;
     const where = m.loc ? locOf(m.loc).name : "away from locations";
-    const el = wrap(`<button type="button" class="lpin" data-status="${m.status}" aria-label="${esc(m.name)}, ${m.status === "break" ? "on a break" : "clocked in"}, ${esc(where)}">${BALLOON}${av}</button>`);
+    const el = wrap(`<button type="button" class="lpin" data-status="${m.status}" data-no-tip aria-label="${esc(m.name)}, ${m.status === "break" ? "on a break" : "clocked in"}, ${esc(where)}">${BALLOON}${av}</button>`);
     el.firstChild.addEventListener("click", e => { e.stopPropagation(); L.selectMember(m.id, "map"); });
     const mk = new maplibregl.Marker({ element: el, anchor: "bottom", subpixelPositioning: true }).setLngLat(posOf(m)).addTo(map);
     return { m, el, btn: el.firstChild, mk };
   });
 
+  // ---------- Split / merge motion ----------
+  // Crossing SPLIT, members fly out of their location's pin to their own spot; zooming back out they fly
+  // back in and the count pin returns. Pins animate with the individual `translate` / `scale` properties,
+  // so MapLibre's transform on the marker and the pins' hover scale stay untouched. Reduced motion: no flight.
+  const EASE_OUT = "cubic-bezier(.2, .8, .2, 1)", EASE_IN = "cubic-bezier(.4, 0, .8, .4)";
+  const stop = item => { item.anim?.cancel(); item.anim = null; };
+  const deltaTo = (m, item) => { // from the member's tip to their location's centre, in screen px
+    const a = map.project(posOf(m)), b = map.project([locOf(m.loc).lng, locOf(m.loc).lat]);
+    return `${b.x - a.x}px ${b.y - a.y}px`;
+  };
+  const flyOut = () => {
+    countMarkers.forEach(item => {
+      stop(item);
+      if (item.el.hidden) return;
+      item.anim = item.el.firstChild.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.4 }], { duration: 160, easing: EASE_IN, fill: "forwards" });
+      item.anim.onfinish = () => { item.anim?.cancel(); item.anim = null; item.el.hidden = true; };
+    });
+    memberMarkers.forEach((item, i) => {
+      if (!item.m.loc || state.sel === item.m.id) return;
+      stop(item); item.el.hidden = false;
+      item.anim = item.btn.animate([{ translate: deltaTo(item.m, item), scale: 0.2, opacity: 0 }, { translate: "0 0", scale: 1, opacity: 1 }],
+        { duration: 420, delay: 40 + (i % 8) * 18, easing: EASE_OUT, fill: "backwards" });
+      item.anim.onfinish = () => { item.anim = null; };
+    });
+  };
+  const flyIn = () => {
+    memberMarkers.forEach((item, i) => {
+      if (!item.m.loc || state.sel === item.m.id || item.el.hidden) return;
+      stop(item);
+      item.anim = item.btn.animate([{ translate: "0 0", scale: 1, opacity: 1 }, { translate: deltaTo(item.m, item), scale: 0.2, opacity: 0 }],
+        { duration: 320, delay: (i % 8) * 12, easing: EASE_IN, fill: "forwards" });
+      item.anim.onfinish = () => { item.anim?.cancel(); item.anim = null; item.el.hidden = map.getZoom() < SPLIT && state.sel !== item.m.id; };
+    });
+    countMarkers.forEach(item => {
+      stop(item);
+      const n = members.filter(m => m.loc === item.l.id && onMap(m)).length;
+      if (!n) return;
+      item.el.hidden = false;
+      item.anim = item.el.firstChild.animate([{ opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1 }], { duration: 220, delay: 240, easing: EASE_OUT, fill: "backwards" });
+      item.anim.onfinish = () => { item.anim = null; };
+    });
+  };
+
   // Counts, which pins show at this zoom, and the selected pin.
+  let lastSplit = null;
   const paint = () => {
     const split = map.getZoom() >= SPLIT;
-    countMarkers.forEach(({ l, el }) => {
+    const crossed = lastSplit !== null && split !== lastSplit && !reduce;
+    lastSplit = split;
+    countMarkers.forEach(item => {
+      const { l, el } = item;
       const n = members.filter(m => m.loc === l.id && onMap(m)).length;
       const btn = el.firstChild;
       btn.querySelector(".lpin__n").textContent = n;
       btn.setAttribute("aria-label", `${l.name}: ${n} member${n === 1 ? "" : "s"} clocked in or on a break. Show this location`);
       btn.setAttribute("aria-pressed", state.loc === l.id);
-      el.hidden = split || n === 0;
+      if (!item.anim && !crossed) el.hidden = split || n === 0;
     });
-    memberMarkers.forEach(({ m, el, btn }) => {
+    memberMarkers.forEach(item => {
+      const { m, el, btn } = item;
       const sel = state.sel === m.id;
       btn.classList.toggle("is-selected", sel);
-      btn.classList.toggle("lpin--sm", !!m.loc && !sel);
-      btn.setAttribute("aria-pressed", sel);
-      el.hidden = !!m.loc && !split && !sel;
+            btn.setAttribute("aria-pressed", sel);
+      if (!item.anim && !crossed) el.hidden = !!m.loc && !split && !sel;
     });
+    if (crossed) (split ? flyOut : flyIn)();
   };
 
   // ---------- Controls ----------
@@ -119,12 +167,24 @@ if (L && host) {
   zin.addEventListener("click", () => map.zoomIn({ duration: ms(250) }));
   zout.addEventListener("click", () => map.zoomOut({ duration: ms(250) }));
   const paintZoom = () => { zin.disabled = map.getZoom() >= map.getMaxZoom() - 0.05; zout.disabled = map.getZoom() <= map.getMinZoom() + 0.05; };
-  const sw = document.getElementById("fenceSwitch");
-  sw.addEventListener("change", () => L.set({ fences: sw.checked }, "map"));
 
   // ---------- State changes ----------
+  // ---------- Member popover ----------
+  // The selected member (picked on the map or in the board) gets a white popover over their pin.
+  const STATUS = { in: ["tag--ongoing", "Clocked in"], break: ["tag--break", "On a break"] };
+  const clock = t => { const d = new Date(t), h = d.getHours(); return `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`; };
+  const popup = new maplibregl.Popup({ className: "lpop", anchor: "bottom", offset: [0, -54], closeButton: false, closeOnClick: false, maxWidth: "none", focusAfterOpen: false });
+  const paintPopup = () => {
+    const m = members.find(x => x.id === state.sel);
+    if (!m || !onMap(m)) { popup.remove(); return; }
+    const [cls, label] = STATUS[m.status];
+    const since = m.status === "in" ? m.at : clock(m.start);
+    popup.setLngLat(posOf(m)).setHTML(`<span class="tag ${cls}">${label}</span><span class="lpop__since">since ${esc(since)}</span>${L.chips ? L.chips(m) : ""}`);
+    if (!popup.isOpen()) popup.addTo(map);
+  };
+
   L.subscribe((s, patch, origin) => {
-    if ("fences" in patch) { showFences(s.fences); sw.checked = s.fences; }
+    if ("fences" in patch) showFences(s.fences);
     if ("loc" in patch && origin) {
       const l = locOf(s.loc);
       if (l) fitLocation(l); else fitAll(600);
@@ -134,6 +194,7 @@ if (L && host) {
       if (m && onMap(m)) map.flyTo({ center: posOf(m), zoom: Math.max(map.getZoom(), MEMBER_ZOOM), duration: ms(700), essential: true });
     }
     paint();
+    if ("sel" in patch) paintPopup();
   });
 
   map.on("zoom", () => { paint(); paintZoom(); });

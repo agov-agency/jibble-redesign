@@ -5,6 +5,12 @@
 .round-btn--outline { border: 1px solid var(--border); background: var(--surface); color: var(--ink-750); text-decoration: none; }
 .round-btn--outline:hover { border-color: var(--hover-support); color: var(--ink); }
 .round-btn--36 { width: 36px; height: 36px; }
+/* Go-to arrow (widget heads): borderless round button; on hover or keyboard focus the arrow tilts 45° up-right. */
+.round-btn--arrow { color: var(--ink-750); text-decoration: none; }
+.round-btn--arrow .i { width: 20px; height: 20px; }
+.round-btn--arrow:hover { color: var(--ink); }
+.round-btn--arrow .i { transition: transform var(--dur-fast) var(--ease-standard); }
+.round-btn--arrow:is(:hover, :focus-visible) .i { transform: rotate(-45deg); }
 .btn--36 { height: 36px; padding: 0 var(--space-4); }
 /* A leading 16px icon carries ~3px of built-in air: trim the left padding so the button reads even (12 + 3 ≈ 16 on the right). */
 .btn--36:has(> .i:first-child) { padding-left: var(--space-3); }

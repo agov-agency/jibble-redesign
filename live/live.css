@@ -12,10 +12,9 @@
 .live__map .lmap { position: absolute; inset: 0; font: inherit; } /* beats .maplibregl-map { position: relative } */
 .lmap .maplibregl-canvas:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
 .lmap .maplibregl-ctrl-attrib { font-size: var(--text-xs); }
-.lmap .maplibregl-ctrl-bottom-right { right: 216px; } /* ds-allow: keep attribution clear of the geofences switch */
 
 /* Floating controls: white, radius 4, the Figma float shadow. */
-.lmap__zoom, .lmap__fences { position: absolute; bottom: var(--space-4); z-index: var(--z-raised); background: var(--surface); border-radius: var(--radius); box-shadow: -2px -2px 12px rgb(37 37 37 / .05), 2px 2px 8px rgb(0 0 0 / .05); } /* ds-allow: Figma "Shadow" effect on map controls */
+.lmap__zoom { position: absolute; bottom: var(--space-4); z-index: var(--z-raised); background: var(--surface); border-radius: var(--radius); box-shadow: -2px -2px 12px rgb(37 37 37 / .05), 2px 2px 8px rgb(0 0 0 / .05); } /* ds-allow: Figma "Shadow" effect on map controls */
 .lmap__zoom { left: var(--space-4); display: flex; flex-direction: column; overflow: hidden; }
 .lmap__zoom-btn { display: grid; place-items: center; width: 36px; height: 36px; color: var(--ink); transition: background-color var(--dur-fast); }
 .lmap__zoom-btn + .lmap__zoom-btn { border-top: 1px solid var(--surface-200); }
@@ -23,41 +22,41 @@
 .lmap__zoom-btn:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
 .lmap__zoom-btn:disabled { color: var(--ink-subtle); background: var(--surface); cursor: default; }
 
-.lmap__fences { right: var(--space-4); width: 192px; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); font-size: var(--text-sm); line-height: var(--leading-sm); font-weight: var(--weight-light); color: var(--ink); cursor: pointer; }
-.lmap__fences > span { flex: 1; }
 
-/* Switch (Figma "icon / switch"): 40 × 24 track, 20px knob; on = brand orange. */
-.switch { appearance: none; flex: none; position: relative; width: 40px; height: 24px; margin: 0; border-radius: var(--radius-pill); background: var(--surface-250); cursor: pointer; transition: background-color var(--dur-fast) var(--ease-standard); }
-.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: var(--radius-round); background: var(--surface); box-shadow: 0 1px 2px var(--ink-a8); transition: transform var(--dur-base) var(--ease-out); }
-.switch:hover { filter: brightness(.96); }
-.switch:checked { background: var(--primary); }
-.switch:checked::after { transform: translateX(16px); }
-.switch:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-@media (prefers-reduced-motion: reduce) { .switch, .switch::after { transition: none; } }
 
 /* Pins: a 44 × 46 balloon whose tip marks the point. Only the (possibly scaled) button takes clicks, not its wrapper. */
 .lpin-wrap { pointer-events: none; }
 .lpin-wrap > .lpin { pointer-events: auto; }
 .lpin { position: relative; display: block; width: 44px; height: 46px; padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 2px 4px rgb(7 7 23 / .18)); transition: transform var(--dur-fast) var(--ease-out); transform-origin: 50% 100%; } /* ds-allow: pin drop shadow on the map */
-.lpin__bg { position: absolute; inset: 0; width: 44px; height: 46px; fill: var(--surface); }
+.lpin__bg { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--surface); }
 .lpin:hover { transform: scale(1.06); }
 .lpin:focus-visible { outline: none; }
 .lpin:focus-visible .lpin__bg { stroke: var(--primary); stroke-width: 2px; }
 /* Location: dark balloon with the number of members there. */
 .lpin--count .lpin__bg { fill: var(--ink); }
 .lpin__n { position: absolute; left: 0; right: 0; top: 11px; text-align: center; font-size: var(--text-md); line-height: 20px; color: var(--surface); font-variant-numeric: tabular-nums; }
-/* Member: white balloon with the avatar inside. */
-.lpin__av { position: absolute; left: 2px; top: 2px; width: 40px; height: 40px; border-radius: var(--radius-round); overflow: hidden; }
+/* Member: a white balloon (48 × 50.2, the same shape) with the avatar inside. */
+.lpin[data-status] { width: 48px; height: 50.18px; } /* ds-allow: 44 × 46.0011 balloon scaled to 48 wide */
+/* Status ring around the avatar: green clocked in, yellow on a break, grey otherwise (as the board's status dot). */
+.lpin__av { position: absolute; left: 4px; top: 4px; width: 40px; height: 40px; border-radius: var(--radius-round); overflow: hidden; box-shadow: 0 0 0 3px var(--ink-subtle); }
+.lpin[data-status="in"] .lpin__av { box-shadow: 0 0 0 3px var(--green); }
+.lpin[data-status="break"] .lpin__av { box-shadow: 0 0 0 3px var(--yellow); }
 .lpin__av img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .lpin__av.avatar { display: grid; place-items: center; }
-/* Inside a geofence members sit closer together, so their pins are smaller; the selected one grows and turns dark. */
-.lpin--sm { transform: scale(.65); }
-.lpin--sm:hover { transform: scale(.7); }
+/* The selected member's balloon turns dark. */
 .lpin.is-selected { transform: none; z-index: 1; }
 .lpin.is-selected .lpin__bg { fill: var(--ink); }
-.lpin[data-status="break"] .lpin__av::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 3px var(--yellow); }
 .maplibregl-marker:has(.lpin.is-selected) { z-index: 2; }
 @media (prefers-reduced-motion: reduce) { .lpin { transition: none; } }
+
+/* Member popover: opens over the selected member's pin. One line: status, since when, then activity and device chips. */
+.lpop .maplibregl-popup-content { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-pill); background: var(--surface); box-shadow: var(--shadow-pop); color: var(--ink); font: inherit; white-space: nowrap; }
+.lpop.maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: var(--surface); }
+.lpop__since { font-size: var(--text-sm); line-height: var(--leading-sm-loose); color: var(--ink-650); font-variant-numeric: tabular-nums; }
+.lpop .tag { flex: none; }
+/* Status chips: centre the label on the chip (the shared .tag--ongoing / .tag--break sit it 2px high for table rows). */
+.lpop .tag--ongoing, .lpop .tag--break { padding-bottom: 0; }
+.lpop .tag--ongoing::before, .lpop .tag--break::before { translate: none; }
 
 /* ---------- Members Board ---------- */
 .board { display: flex; flex-direction: column; min-height: 0; padding: var(--space-4) var(--space-6) var(--space-6); border-left: 1px solid var(--surface-200); background: var(--surface); }

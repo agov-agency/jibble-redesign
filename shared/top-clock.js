@@ -55,8 +55,9 @@
     top.title = top.getAttribute("aria-label");
     $("#topState").innerHTML = icon(st === "break" ? "pause" : "play");
     $("#clockRun").hidden = st === "out";
+    { const cur = st === "in" ? lastWork() : null; renderRunNow(cur && ACTIVITIES.find(x => x.id === cur.act), cur && PROJECTS.find(x => x.id === cur.project && x.id !== "none")); }
     const rb = $("#runBreak");
-    rb.innerHTML = icon(st === "break" ? "play" : "coffee");
+    rb.innerHTML = icon(st === "break" ? "play" : "pause-fill");
     rb.className = "round-btn " + (st === "break" ? "round-btn--go" : "round-btn--break");
     rb.setAttribute("aria-label", st === "break" ? "Clock in" : "Start break");
     rb.title = rb.getAttribute("aria-label");
@@ -64,9 +65,9 @@
     const tr = $("#topResumeBtn");
     tr.hidden = st !== "out"; tr.innerHTML = resume.html; tr.title = resume.label; tr.setAttribute("aria-label", resume.label);
     /* On a break the top bar's Switch gives way to Resume (last activity and project, clocks in at once). */
-    const sw = $("#runSwitch"), swLabel = st === "break" ? resume.label : "Switch activity";
+    const sw = $("#runSwitch"), swLabel = st === "break" ? resume.label : "Switch";
     sw.className = st === "break" ? "resume resume-top" : "round-btn round-btn--go";
-    sw.innerHTML = st === "break" ? resume.html : icon("switch");
+    sw.innerHTML = st === "break" ? resume.html : icon("switch-activity");
     sw.setAttribute("aria-label", swLabel); sw.title = swLabel;
     { const A = ACTIVITIES.find(o => o.id === state.activity); $("#activityLabel").textContent = A?.name ?? "No activity"; $("#activityBtn").style.setProperty("--chip", A?.color ?? "var(--ap-none)"); }
     $("#projectLabel").textContent = PROJECTS.find(o => o.id === state.project)?.name ?? "No project";

@@ -19,27 +19,16 @@ if (host) {
   const render = () => {
     if (!ready) return;
     const pins = window.__mapPins || [];
-    const openId = markers.find(m => m.getPopup().isOpen())?.pinId;
     markers.forEach(m => m.remove()); markers = [];
     pins.forEach(p => {
-      const btn = document.createElement("button");
-      // Circle with the number of people clocked in; grey when nobody is. Name label to its right.
-      btn.type = "button"; btn.className = "map__pin"; btn.dataset.tone = p.counts[0] ? "in" : "out"; btn.setAttribute("aria-label", p.label);
+      const btn = document.createElement("div");
+      // Circle with the number of people clocked in; grey when nobody is. Name label to its right. Not clickable (user decision 2026-12-11).
+      btn.className = "map__pin"; btn.dataset.tone = p.counts[0] ? "in" : "out"; btn.setAttribute("role", "img"); btn.setAttribute("aria-label", p.label);
       btn.innerHTML = `<span class="map__count" aria-hidden="true">${p.counts[0]}</span><span class="map__name"></span>`; btn.lastChild.textContent = p.name;
-      const popup = new maplibregl.Popup({ className: "map__popup", offset: 22, maxWidth: "260px" }).setHTML(p.popup);
-      popup.on("open", () => requestAnimationFrame(() => {
-        const el = popup.getElement(); if (!el) return;
-        const r = el.getBoundingClientRect(), h = host.getBoundingClientRect(), pad = 12;
-        const dx = r.left < h.left + pad ? r.left - h.left - pad : r.right > h.right - pad ? r.right - h.right + pad : 0;
-        const dy = r.top < h.top + pad ? r.top - h.top - pad : r.bottom > h.bottom - pad ? r.bottom - h.bottom + pad : 0;
-        if (dx || dy) map.panBy([dx, dy], { duration: 250 });
-      }));
       const m = new maplibregl.Marker({ element: btn, subpixelPositioning: true }) // centred on its point; no whole-pixel snapping while zooming
         .setLngLat([p.lng, p.lat])
-        .setPopup(popup)
         .addTo(map);
       m.pinId = p.id; markers.push(m);
-      if (p.id === openId) m.togglePopup();
     });
     if (!userMoved) fit();
   };

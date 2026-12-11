@@ -129,11 +129,12 @@ function createClockPanel(activities, projects, locations, onSave) {
     closePanel();
     onSave(dialog.dataset.action, { date: datePicker.value, time: minutes, location: location.value, activity: activity.value, project: project.value, note: note.value.trim() });
   };
-  const titles = { in: "Confirm Clock In", resume: "Resume last activity", switch: "Switch activity", endbreak: "Confirm Clock In", out: "Clock out" };
+  const titles = { in: "Confirm Clock In", resume: "Resume last activity", switch: "Switch", endbreak: "Confirm Clock In", out: "Clock out" };
   return function open(act, now, selectedActivity, selectedProject, earliest) {
     action = act;
     dialog.dataset.action = act;
     dur.value = ""; durError(""); setKind("time");
+    field("clockKind").hidden = act === "out"; /* clocking out ends a time entry: no Time / Hour entry choice */
     field("clockDialogTitle").textContent = titles[act];
     timeRange = [earliest, now];
     datePicker.value = new Date();
@@ -288,18 +289,37 @@ function createTimeField(input, periodBtn, toggle, list, msg) {
   };
 }
 
+/* Activity and project chips, as the top bar pickers show them. */
+function clockChips(activity, project) {
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  return [
+    activity && `<span class="chip chip--activity" style="--chip:${activity.color || "var(--ap-none)"}" title="Activity: ${esc(activity.name)}"><span>${esc(activity.name)}</span></span>`,
+    project && `<span class="chip chip--project" title="Project: ${esc(project.name)}"><span>${esc(project.name)}</span></span>`,
+  ].filter(Boolean);
+}
+
+/* Top bar while clocked in: what the running timer tracks, as chips before it. Pass nothing (on a break, or
+   when neither is set) to hide them. Rewrites only when the pair changes, so the timer tick costs nothing. */
+function renderRunNow(activity, project) {
+  const el = document.getElementById("runNow");
+  if (!el) return;
+  const key = `${activity?.id ?? ""}|${project?.id ?? ""}`;
+  if (el.dataset.key === key) return;
+  el.dataset.key = key;
+  const chips = clockChips(activity, project);
+  el.innerHTML = chips.join("");
+  el.hidden = !chips.length;
+}
+
 /* Resume button content, shared by the top bar and the dashboard clock card: a play icon plus the last clock in's
    activity and project as chips, or just "Resume" when that clock in had neither. Returns the markup and a label. */
 function resumeContent(activity, project) {
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const play = `<svg class="i i-16" aria-hidden="true"><use href="#i-play"/></svg>`;
-  const chips = [
-    activity && `<span class="chip chip--activity" style="--chip:${activity.color || "var(--ap-none)"}"><span>${esc(activity.name)}</span></span>`,
-    project && `<span class="chip chip--project"><span>${esc(project.name)}</span></span>`,
-  ].filter(Boolean);
-  const names = [activity?.name, project?.name].filter(Boolean);
+  /* Always both chips: an unset activity or project reads "No activity" / "No project" (user decision 2026-12-11). */
+  const a = activity || { id: "none", name: "No activity", color: "var(--ap-none)" }, p = project || { id: "none", name: "No project" };
   return {
-    html: play + (chips.length ? `<span class="resume__chips">${chips.join("")}</span>` : `<span>Resume</span>`),
-    label: names.length ? `Resume ${names.join(", ")}` : "Resume last activity",
+    html: `${play}<span class="resume__chips">${clockChips(a, p).join("")}</span>`,
+    label: `Resume ${a.name}, ${p.name}`,
   };
 }

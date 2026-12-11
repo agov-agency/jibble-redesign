@@ -42,13 +42,13 @@ const MIN_SEG_H = 2;
 const tickText = { className: "chart__tick" };
 
 // Centred above the point, kept inside the viewport and below the top bar.
-function ChartTip({ x, y, children }) {
+function ChartTip({ x, y, below, children }) {
   const ref = useRef(null);
   const [pos, setPos] = useState(null);
   useLayoutEffect(() => {
     const t = ref.current.getBoundingClientRect();
     const left = Math.min(Math.max(8, x - t.width / 2), innerWidth - t.width - 8);
-    let top = y - t.height - 8;
+    let top = below ? y + 8 : y - t.height - 8;
     if (top < 68) top = y + 8;
     setPos({ left, top });
   }, [x, y, children]);
@@ -158,86 +158,54 @@ function HoursWidget({ data, period, version }) {
 }
 
 // ---------- Top 10 breakdown ----------
-// Each row: name inside the bar, percentage to the right of it, duration (small, muted) below it.
-const BAR_H = 32;
-const HRS_GAP = 4;
-const HRS_H = 12;
-const ROW_GAP = 16;  // from the duration line to the next bar
-const ROW_H = BAR_H + HRS_GAP + HRS_H + ROW_GAP;
-const PAD = 12;       // name inset inside the bar
-const PCT_ROOM = 64;  // column for the percentage ("100.0%")
-// Optical centring: on the alphabetic baseline, half the cap/digit height (~0.73em in the UI font) centres the text in the bar.
-const TEXT_DY = "0.365em";
-// Measures the name exactly as drawn: a hidden SVG <text class="bar__label"> picks up the same font and weight.
-let labelProbe;
-const labelWidth = str => {
-  if (!labelProbe) {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("aria-hidden", "true");
-    svg.style.cssText = "position:absolute;width:0;height:0;overflow:hidden;visibility:hidden";
-    labelProbe = document.createElementNS("http://www.w3.org/2000/svg", "text");
-    labelProbe.setAttribute("class", "bar__label");
-    svg.appendChild(labelProbe);
-    document.body.appendChild(svg);
-  }
-  labelProbe.textContent = str;
-  return labelProbe.getComputedTextLength();
-};
-// The longest prefix of the name that fits `max` px with an ellipsis; "" when not even one letter fits.
-const truncate = (str, max) => {
-  if (labelWidth(str) <= max) return str;
-  let lo = 0, hi = str.length - 1;
-  while (lo < hi) {
-    const mid = Math.ceil((lo + hi) / 2);
-    if (labelWidth(str.slice(0, mid).trimEnd() + "…") <= max) lo = mid; else hi = mid - 1;
-  }
-  return lo ? str.slice(0, lo).trimEnd() + "…" : "";
-};
-
-// Top 10 projects: every bar in Ink. Activities keep their own colours.
-const MONO_FILL = "var(--ink)";
-
-function BreakdownBars({ width, rows, total, version, mono }) {
-  const { tooltipOpen, tooltipData, tooltipLeft, tooltipTop, showTooltip, hideTooltip } = useTooltip();
-  const barMax = width - PCT_ROOM;
-  const x = scaleLinear({ domain: [0, rows[0].hrs], range: [0, barMax] });
-  const y = scaleBand({ domain: rows.map(r => r.id), range: [0, rows.length * ROW_H] });
+// One horizontal bar split into segments by share of tracked time, with a legend below it. Hovering a segment or a
+// legend item (or focusing the item) highlights the pair, dims the rest and shows the name, duration and share.
+function BreakdownBars({ rows, total, version }) {
+  const [active, setActive] = useState(null);
+  const [tip, setTip] = useState(null);
+  // From a segment the tooltip sits above it; from a legend item, below the item.
+  const show = (r, el, below) => {
+    setActive(r.id);
+    const b = el.getBoundingClientRect();
+    setTip({ r, x: b.left + b.width / 2, y: below ? b.bottom : b.top, below });
+  };
+  const hide = () => { setActive(null); setTip(null); };
+  const pct = r => `${((r.hrs / total) * 100).toFixed(1)}%`;
   return (
-    <svg width={width} height={rows.length * ROW_H - ROW_GAP} className="bars__svg" role="list">
-      {rows.map((r, i) => {
-        const pct = (r.hrs / total) * 100;
-        const pctText = `${pct.toFixed(1)}%`;
-        const hrsText = fmtHText(r.hrs);
-        // Bars keep their true length (a pill at the least); a name wider than its bar is truncated with an ellipsis
-        // and shown in full in a tooltip on hover.
-        const fillW = Math.max(x(r.hrs), BAR_H);
-        const label = truncate(r.name, fillW - PAD * 2);
-        const cut = label !== r.name;
-        const reveal = e => { const b = e.currentTarget.getBoundingClientRect(); showTooltip({ tooltipData: r.name, tooltipLeft: b.left + fillW / 2, tooltipTop: b.top }); };
-        return (
-          <Group key={r.id} top={y(r.id)} role="listitem" aria-label={`${r.name}: ${pctText}, ${hrsText}`}
-            onMouseEnter={cut ? reveal : undefined} onMouseLeave={cut ? hideTooltip : undefined}>
-            <BarRounded key={version} all radius={BAR_H / 2} x={0} y={0} width={fillW} height={BAR_H} fill={mono ? MONO_FILL : r.color}
-              className={mono ? "bar__fill bar__fill--mono" : "bar__fill"} style={{ animationDelay: `${i * 30}ms` }} />
-            {label && <text x={PAD} y={BAR_H / 2} dy={TEXT_DY} className="bar__label" aria-hidden="true">{label}</text>}
-            <text x={width} y={BAR_H / 2} dy={TEXT_DY} className="bar__pct" textAnchor="end" aria-hidden="true">{pctText}</text>
-            <text x={PAD} y={BAR_H + HRS_GAP + HRS_H / 2} className="bar__hrs" aria-hidden="true">{hrsText}</text>
-          </Group>
-        );
-      })}
-      {tooltipOpen && tooltipData && createPortal(<ChartTip x={tooltipLeft} y={tooltipTop}>{tooltipData}</ChartTip>, document.body)}
-    </svg>
+    <div className={`segbar${active ? " has-active" : ""}`}>
+      <div key={version} className="segbar__bar" role="img"
+        aria-label={rows.map(r => `${r.name} ${pct(r)}`).join(", ")} onMouseLeave={hide}>
+        {rows.map(r => (
+          <span key={r.id} className={`segbar__seg${active === r.id ? " is-active" : ""}`}
+            style={{ flexGrow: r.hrs, background: r.color }} onMouseEnter={e => show(r, e.currentTarget)} />
+        ))}
+      </div>
+      <ul className="segbar__legend">
+        {rows.map(r => (
+          <li key={r.id} tabIndex={0} className={`segbar__item${active === r.id ? " is-active" : ""}`}
+            aria-label={`${r.name}: ${fmtHText(r.hrs)}, ${pct(r)}`}
+            onMouseEnter={e => show(r, e.currentTarget, true)} onMouseLeave={hide} onFocus={e => show(r, e.currentTarget, true)} onBlur={hide}>
+            <i style={{ background: r.color }} aria-hidden="true" />{r.name}
+          </li>
+        ))}
+      </ul>
+      {tip && createPortal(
+        <ChartTip x={tip.x} y={tip.y} below={tip.below}>
+          <b>{tip.r.name}</b>
+          <span><i style={{ background: tip.r.color }} />{fmtHText(tip.r.hrs)} · {pct(tip.r)}</span>
+        </ChartTip>, document.body)}
+    </div>
   );
 }
 
-function BreakdownWidget({ data, version, mono }) {
+function BreakdownWidget({ data, version }) {
   const { parentRef, width } = useParentSize({ debounceTime: 0 });
   return (
     <>
       <div ref={parentRef}>
         {!data.rows.length
           ? <p className="empty"><strong>No tracked time in this period</strong>Hours appear here once members clock in.</p>
-          : width > 0 && <BreakdownBars width={width} {...data} version={version} mono={mono} />}
+          : width > 0 && <BreakdownBars {...data} version={version} />}
       </div>
     </>
   );
@@ -255,7 +223,7 @@ function Widgets() {
   return (
     <>
       {createPortal(<HoursWidget data={snap.hours} period={snap.period} version={snap.version} />, slots.hours)}
-      {createPortal(<BreakdownWidget data={snap.projects} version={snap.version} mono />, slots.projects)}
+      {createPortal(<BreakdownWidget data={snap.projects} version={snap.version} />, slots.projects)}
       {createPortal(<BreakdownWidget data={snap.activities} version={snap.version} />, slots.activities)}
     </>
   );

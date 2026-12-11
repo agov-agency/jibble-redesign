@@ -102,13 +102,13 @@
       let bal = "";
       if (p.allowance != null && (r.status === "pending" || r.status === "approved")) {
         const y = r.from.slice(0, 4), b = S.balance(r.m, r.policy, y, r.id), after = b.available - S.workdays(r.from, r.to, r.half, y);
-        bal = `<p class="det-bal">${r.status === "pending" ? "If approved, " : ""}${esc(m.name.split(" ")[0])} ${r.status === "pending" ? "will have" : "has"} <strong>${after}</strong> of ${b.entitled} ${esc(p.short.toLowerCase())} days left in ${y}.${after < 0 ? " That is over the allowance." : ""}</p>`;
+        bal = `<p class="det-bal">${r.status === "pending" ? "If approved, " : ""}${esc(m.name.split(" ")[0])} ${r.status === "pending" ? "will have" : "has"} <strong>${after} of ${b.entitled}</strong> ${esc(p.short.toLowerCase())} days left in ${y}.${after < 0 ? " That is over the allowance." : ""}</p>`;
       }
       $("#detBody").innerHTML = `
         <div class="det-head">${av(m, 40)}<span class="mem__text"><span class="mem__name">${esc(m.name)}</span><span class="mem__role">${esc(m.pos)}</span></span></div>
         <dl class="kv-list">
-          <dt>Status</dt><dd><span class="tag tag--${r.status}">${STATUS_LABEL[r.status]}</span></dd>
-          <dt>Policy</dt><dd><span class="pol"><span class="dot" style="--c:${p.color}"></span>${esc(p.name)}</span>${p.paid ? "" : `<span class="sub">Unpaid</span>`}</dd>
+          <dt>Status</dt><dd><span class="tag tag--line tag--${r.status}">${STATUS_LABEL[r.status]}</span></dd>
+          <dt>Policy</dt><dd>${esc(p.name)}${p.paid ? "" : `<span class="sub">Unpaid</span>`}</dd>
           <dt>Dates</dt><dd>${esc(S.fmtRange(r.from, r.to))}${r.half ? ` · ${HALF_LABEL[r.half]}` : ""}</dd>
           <dt>Working days</dt><dd>${d}${exTxt ? `<span class="sub">Not counted: ${esc(exTxt)}</span>` : ""}</dd>
           ${r.note ? `<dt>Note</dt><dd>${esc(r.note)}</dd>` : ""}

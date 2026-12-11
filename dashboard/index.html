@@ -106,26 +106,17 @@
         <!-- Upcoming time off & holidays -->
         <section class="card widget upcoming" data-widget="upcoming" aria-labelledby="upTitle">
           <div class="widget__head">
-            <h2 class="title-1" id="upTitle" title="Upcoming time off &amp; holidays">Upcoming time off &amp; holidays</h2>
+            <h2 class="title-1" id="upTitle">Upcoming <a class="title-link" href="../timeoff/index.html#/calendar">time off</a> &amp; <button type="button" class="title-link" id="holidaysLink">holidays</button></h2>
           </div>
           <ul class="events" id="eventList"></ul>
         </section>
           <!-- Locations -->
           <section class="card widget locations" data-widget="locations" aria-labelledby="locTitle">
             <div class="widget__head">
-              <h2 class="title-1" id="locTitle">Locations</h2>
+              <h2 class="title-1" id="locTitle"><a class="title-go" data-hint="Go to locations" href="../live/index.html">Locations<svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></h2>
             </div>
             <div class="map card" id="map"></div>
           </section>
-        </div>
-        <div class="clock__period">
-        <h2 class="title-1 clock__period-title" id="hoursTitle">Tracked hours</h2>
-        <span class="toolbar__range" id="rangeLabel">16 – 22 Nov</span>
-        <div class="seg" role="radiogroup" aria-label="Period" id="periodSeg">
-          <button role="radio" class="seg__opt" aria-checked="false" data-period="day">Day</button>
-          <button role="radio" class="seg__opt" aria-checked="true" data-period="week">Week</button>
-          <button role="radio" class="seg__opt" aria-checked="false" data-period="month">Month</button>
-        </div>
         </div>
         </div>
 
@@ -148,22 +139,26 @@
           <ul class="members" id="memberList" tabindex="0" aria-label="Members"></ul>
         </aside>
 
+        <!-- Tracked hours: title and period controls sit with the chart card below -->
+        <div class="clock__period">
+        <h2 class="title-1 clock__period-title" id="hoursTitle"><a class="title-go" data-hint="Go to timesheets" href="../timesheets/index.html">Tracked hours<svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></h2>
+        <span class="toolbar__range" id="rangeLabel">16 – 22 Nov</span>
+        <div class="seg" role="radiogroup" aria-label="Period" id="periodSeg">
+          <button role="radio" class="seg__opt" aria-checked="false" data-period="day">Day</button>
+          <button role="radio" class="seg__opt" aria-checked="true" data-period="week">Week</button>
+          <button role="radio" class="seg__opt" aria-checked="false" data-period="month">Month</button>
+        </div>
+        </div>
+
         <!-- Tracked hours -->
         <section class="card widget hours" data-widget="hours" aria-labelledby="hoursTitle">
-          <div class="widget__head">
-            <span></span>
-            <a class="link-btn" href="../timesheets/index.html">Go to timesheets <svg class="i i-16" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-          </div>
           <div id="hoursMount"></div>
         </section>
 
         <!-- Top 10 projects -->
         <section class="card widget projects" data-widget="projects" aria-labelledby="projTitle">
           <div class="widget__head">
-            <h2 class="title-1 widget__title" id="projTitle">Top 10 projects</h2>
-            <div class="widget__tools">
-              <a class="link-btn" href="#">Go to projects<svg class="i i-16" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-            </div>
+            <h2 class="title-1 widget__title" id="projTitle"><a class="title-go" data-hint="Go to projects" href="#">Top 10 projects<svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></h2>
           </div>
           <div id="projMount"></div>
         </section>
@@ -171,10 +166,7 @@
         <!-- Top 10 activities -->
         <section class="card widget activities" data-widget="activities" aria-labelledby="actTitle">
           <div class="widget__head">
-            <h2 class="title-1 widget__title" id="actTitle">Top 10 activities</h2>
-            <div class="widget__tools">
-              <a class="link-btn" href="#">Go to activities<svg class="i i-16" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-            </div>
+            <h2 class="title-1 widget__title" id="actTitle"><a class="title-go" data-hint="Go to activities" href="#">Top 10 activities<svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></h2>
           </div>
           <div id="actMount"></div>
         </section>

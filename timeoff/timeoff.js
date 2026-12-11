@@ -100,7 +100,7 @@
       tab.setAttribute("aria-selected", on); tab.tabIndex = on ? 0 : -1;
       $("#view" + x[0].toUpperCase() + x.slice(1)).hidden = !on;
     });
-    $("#yearBar").hidden = state.view !== "balances";
+    $("#yearBar").hidden = $("#balAdd").hidden = state.view !== "balances";
     $("#rangeFilter").hidden = state.view !== "requests";
     // Calendar: the scope switch shares the month bar's row (as on Timesheets › Approvals); other views keep it in .scope-row.
     const cal = state.view === "calendar";
@@ -404,35 +404,51 @@
   function renderBalances() {
     const y = String(state.year), members = balMembers();
     $("#yearLabel").textContent = y;
+    yearPicker.value = new Date(state.year, 0, 1);
     $("#yearNext").disabled = state.year >= THIS_YEAR + 1;
     if (!members.some(m => m.id === state.balM)) state.balM = members[0]?.id || null;
     $("#balMembers").innerHTML = members.map(m => `<li role="option" class="bal-mem" tabindex="${m.id === state.balM ? 0 : -1}" aria-selected="${m.id === state.balM}" data-m="${m.id}">
-      <div class="mem">${avatar(m)}<span class="mem__text"><span class="mem__name">${esc(m.name)}</span><span class="mem__role">${esc(m.pos)}</span></span></div>${icon("check", "i i-16 tick")}</li>`).join("");
+      <div class="mem">${avatar(m)}<span class="mem__text"><span class="mem__name">${esc(m.name)}</span><span class="mem__role">Balance: ${memberBalance(m.id, y)}</span></span></div></li>`).join("");
     $("#balEmpty").hidden = !!members.length;
     $("#balEmpty").innerHTML = `<strong>No members match “${esc(state.balQ)}”</strong>Check the spelling or clear the search.`;
     const m = S.memberById(state.balM);
     $(".bal-main").hidden = !m;
     if (!m) return;
-    const period = `Jan 1 – Dec 31, ${y}`;
     $("#balBody").innerHTML = S.POLICIES.map(p => {
-      const b = S.balance(m.id, p.id, y), used = b.taken + b.planned, capped = p.allowance != null;
-      const usedSub = [b.planned && `${num(b.planned)} planned`, b.pending && `${num(b.pending)} pending`].filter(Boolean).join(" · ");
-      const balCell = capped
-        ? `<span class="bal__v${b.available < 0 ? " is-neg" : b.available <= Math.max(1, p.allowance * 0.1) ? " is-low" : ""}">${num(b.available)} ${unit(b.available)}</span>`
-        : `<span class="bal__v bal__v--none">No limit</span>`;
+      const capped = p.allowance != null, bb = p.bank ? null : S.balance(m.id, p.id, y);
+      let taken, balCell;
+      if (p.bank) {
+        /* Overtime Bank is kept in hours: banked overtime minus time off taken from it. */
+        const k = S.bankBalance(m.id, y);
+        taken = hm(k.taken);
+        balCell = `<span class="bal__v${k.available < 0 ? " is-neg" : ""}">${hm(k.available)}</span>`;
+      } else {
+        const b = bb;
+        taken = num(b.taken + b.planned);
+        balCell = capped
+          ? `<span class="bal__v${b.available < 0 ? " is-neg" : b.available <= Math.max(1, p.allowance * 0.1) ? " is-low" : ""}">${num(b.available)} ${unit(b.available)}</span>`
+          : `<span class="bal__v bal__v--none">No limit</span>`;
+      }
       return `<tr data-p="${p.id}">
-        <th scope="row"><span class="pol"><span class="dot" style="--c:${p.color}"></span>${esc(p.name)}</span><span class="sub">${capped ? period : "Not capped"}</span></th>
-        <td class="c-num">${capped ? num(b.carryover) : "–"}</td>
+        <th scope="row">${esc(p.name)}</th>
+        <td class="c-num">${capped ? num(bb.carryover) : "–"}</td>
         <td class="c-num">${capped ? num(p.allowance) : "–"}</td>
-        <td class="c-num">${capped ? (b.amend ? signed(b.amend) : "0") : "–"}</td>
-        <td class="c-num">${num(used)}${usedSub ? `<span class="sub">${usedSub}</span>` : ""}</td>
+        <td class="c-num">${capped ? (bb.amend ? signed(bb.amend) : "0") : "–"}</td>
+        <td class="c-num">${taken}</td>
         <td class="c-num">${balCell}</td>
-        <td class="c-acts"><span class="row-acts">
+        <td class="c-acts"><span class="acts-row">
           ${capped ? `<button class="round-btn round-btn--36" data-amend aria-label="Adjust ${esc(p.name)} balance for ${esc(m.name)}" title="Adjust balance"><svg class="i i-16" aria-hidden="true"><use href="#i-pencil"/></svg></button>` : ""}
           <button class="round-btn round-btn--36" data-reqs aria-label="Show ${esc(p.name)} requests for ${esc(m.name)}" title="Show requests"><svg class="i i-16" aria-hidden="true"><use href="#i-history"/></svg></button>
         </span></td></tr>`;
     }).join("");
   }
+  /* Member list line: the main policy's (Vacation Leave) balance for the year. */
+  function memberBalance(id, y) {
+    const b = S.balance(id, "vacation", y);
+    return `<span class="${b.available < 0 ? "is-neg" : ""}">${num(b.available)} ${unit(b.available).toLowerCase()}</span>`;
+  }
+  const hm = mins => { const a = Math.abs(mins), h = Math.floor(a / 60), mm = a % 60; return `${mins < 0 ? "−" : ""}${h}h${mm ? ` ${mm}m` : ""}`; };
+  const yearPicker = createDatePicker($("#yearBtn"), { value: new Date(state.year, 0, 1), mode: "year", max: new Date(THIS_YEAR + 1, 11, 31), label: d => String(d.getFullYear()), onChange: d => { state.year = d.getFullYear(); renderBalances(); } });
   $("#yearPrev").addEventListener("click", () => { state.year--; renderBalances(); });
   $("#yearNext").addEventListener("click", () => { state.year++; renderBalances(); });
   $("#balSearch").addEventListener("input", e => { state.balQ = e.target.value; renderBalances(); });

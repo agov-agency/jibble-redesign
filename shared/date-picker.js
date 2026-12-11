@@ -1,7 +1,7 @@
 /* Date picker (Figma "Date picker" 1352:517458): one card, three views. Days (Monday first) -> months -> years (a decade).
    The title steps up a view; the chevrons step a month, a year or a decade. Dates after `max` can't be picked.
    createDatePicker(trigger, { value, max, onChange, label }) turns `trigger` (a button) into the opener and
-   returns { value, close }. `mode: "month"` (or () => "month") makes it a month picker. `label(date)` overrides the trigger text (e.g. a week range). Dates are local midnight Date objects. */
+   returns { value, close }. `mode: "month"` (or () => "month") makes it a month picker, `mode: "year"` a year picker. `label(date)` overrides the trigger text (e.g. a week range). Dates are local midnight Date objects. */
 function createDatePicker(trigger, opts = {}) {
   const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -24,7 +24,8 @@ function createDatePicker(trigger, opts = {}) {
   trigger.setAttribute("aria-expanded", "false");
 
   /* opts.mode: "month" (or a function returning it) opens on the months view and picking a month chooses its 1st. */
-  const monthMode = () => (typeof opts.mode === "function" ? opts.mode() : opts.mode) === "month";
+  const mode = () => typeof opts.mode === "function" ? opts.mode() : opts.mode;
+  const monthMode = () => mode() === "month", yearMode = () => mode() === "year"; /* year: opens on the decade, picking a year chooses Jan 1 */
   const over = d => max && d > max;
   const decade = y => Math.floor(y / 10) * 10;
   const titles = () => view === "days" ? `${MONTHS[cursor.getMonth()].slice(0, 3)} ${cursor.getFullYear()}`
@@ -81,7 +82,7 @@ function createDatePicker(trigger, opts = {}) {
     if (refocus) trigger.focus();
   };
   const open = () => {
-    view = monthMode() ? "months" : "days"; cursor = new Date(selected); pop.setAttribute("aria-label", monthMode() ? "Choose a month" : "Choose a date"); render();
+    view = yearMode() ? "years" : monthMode() ? "months" : "days"; cursor = new Date(selected); pop.setAttribute("aria-label", yearMode() ? "Choose a year" : monthMode() ? "Choose a month" : "Choose a date"); render();
     pop.hidden = false; trigger.setAttribute("aria-expanded", "true");
     const box = trigger.getBoundingClientRect(), scroller = trigger.closest(".clock-dialog__body, dialog") || document.body, top = Math.max(0, scroller.getBoundingClientRect().top);
     pop.classList.toggle("is-up", window.innerHeight - box.bottom < pop.offsetHeight + 12 && box.top - top > pop.offsetHeight + 12);
@@ -105,6 +106,7 @@ function createDatePicker(trigger, opts = {}) {
     if (t.dataset.t) return choose(new Date(+t.dataset.t));
     if (t.dataset.m && monthMode()) return choose(new Date(cursor.getFullYear(), +t.dataset.m, 1));
     if (t.dataset.m) { cursor = new Date(cursor.getFullYear(), +t.dataset.m, 1); view = "days"; }
+    else if (t.dataset.y && yearMode()) return choose(new Date(+t.dataset.y, 0, 1));
     else if (t.dataset.y) { cursor = new Date(+t.dataset.y, cursor.getMonth(), 1); view = "months"; }
     else if (t.dataset.nav) {
       const n = +t.dataset.nav;

@@ -96,6 +96,8 @@ window.JibbleTimeOff = (() => {
     R("tw", "overtime", "2026-12-10", null, "pending", { half: "pm", note: "School play." }),
     R("mt", "overtime", "2026-12-15", null, "pending", { half: "am", note: "Family appointment." }),
   ].map(r => ({ ...r, created: "2026-11-16" }));
+  /* Over-allowance sick leave so one balance goes negative (Angus: 12 of 10 days). */
+  const negSeed = () => R("am", "sick", "2026-05-11", "2026-05-22", "approved", { note: "Recovery after surgery.", seedNeg: true });
   function seed() {
     seq = 1;
     const list = [
@@ -130,7 +132,7 @@ window.JibbleTimeOff = (() => {
       R("rb", "vacation", "2026-08-03", "2026-08-14"), R("kn", "sick", "2026-10-20"),
       R("sj", "vacation", "2026-06-15", "2026-06-19"), R("mt", "vacation", "2026-07-13", "2026-07-17"),
       R("ys", "vacation", "2026-08-24", "2026-09-04"), R("nb", "vacation", "2026-04-13", "2026-04-17"),
-      R("am", "sick", "2026-10-01", "2026-10-02"), R("ab", "personal", "2026-03-20"), R("hk", "sick", "2026-09-09"),
+      R("am", "sick", "2026-10-01", "2026-10-02"), negSeed(), R("ab", "personal", "2026-03-20"), R("hk", "sick", "2026-09-09"),
     ];
     list.push(...otSeed());
     list.forEach(r => { r.created = addDays(r.from, -12); r.decidedAt = r.decidedBy ? addDays(r.from, -10) : null; if (r.created > TODAY) r.created = TODAY; if (r.decidedAt && r.decidedAt > TODAY) r.decidedAt = TODAY; });
@@ -143,6 +145,8 @@ window.JibbleTimeOff = (() => {
   if (!requests) requests = seed();
   /* Saved data from before the Overtime Bank policy: add its pending requests once. */
   else if (!requests.some(r => r.policy === "overtime")) { requests.push(...otSeed().map(r => ({ ...r, id: "r" + seq++ }))); try { localStorage.setItem(KEY, JSON.stringify({ requests, seq, amendments })); } catch { /* storage unavailable */ } }
+  /* Saved data from before the over-allowance example: add it once. */
+  if (!requests.some(r => r.seedNeg)) { const r = negSeed(); r.id = "r" + seq++; r.created = addDays(r.from, -12); r.decidedAt = addDays(r.from, -10); requests.push(r); try { localStorage.setItem(KEY, JSON.stringify({ requests, seq, amendments })); } catch { /* storage unavailable */ } }
   const subs = new Set();
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify({ requests, seq, amendments })); } catch { /* storage unavailable: changes last until reload */ }
@@ -188,6 +192,13 @@ window.JibbleTimeOff = (() => {
     out.entitled = p.allowance == null ? null : p.allowance + out.carryover + out.amend;
     out.available = p.allowance == null ? null : out.entitled - out.taken - out.planned;
     return out;
+  }
+  /* Overtime Bank balance in minutes (illustrative): overtime banked this year minus approved and planned time off
+     taken from it (a full day is 8h). Pending requests are not deducted, as for the other policies. */
+  function bankBalance(m, year = TODAY.slice(0, 4)) {
+    const i = MEMBERS.findIndex(x => x.id === m), banked = year === TODAY.slice(0, 4) ? ((i * 7) % 11 + 3) * 90 : 0;
+    const u = usage(m, "overtime", String(year)), taken = (u.taken + u.planned) * 480;
+    return { banked, taken, available: banked - taken };
   }
   function amend(m, policyId, year, days, note) {
     amendments.push({ id: "a" + Date.now(), m, policy: policyId, year: String(year), days, note: note || "", at: TODAY, by: ME });
@@ -247,6 +258,7 @@ window.JibbleTimeOff = (() => {
   const fmtDays = n => `${String(n).replace(/\.0$/, "")} ${n === 1 ? "day" : "days"}`;
 
   return {
+    bankBalance,
     TODAY, ME, MEMBERS, POLICIES, HOLIDAYS, GROUPS, EMP,
     get requests() { return requests; },
     memberById, policyById, days, workdays, excluded, balance, validate, overlaps,

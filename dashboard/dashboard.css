@@ -21,14 +21,16 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 360px;
   grid-template-areas:
     "clock    clock      rail"
+    "period   period     rail"
     "hours    hours      rail"
-    "projects activities rail";
+    "projects projects rail"
+    "activities activities rail";
   align-items: start;
 }
 .rail[hidden] { display: none; }
 .dash.no-rail {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-areas: "clock clock" "hours hours" "projects activities";
+  grid-template-areas: "clock clock" "period period" "hours hours" "projects projects" "activities activities";
 }
 .clockwrap { grid-area: clock; --gap: var(--space-4); min-width: 0; }
 .clockwrap > .clockwrap__row { margin-top: var(--space-4); } /* 32px between the time clock and the Time off / Locations row */
@@ -51,8 +53,10 @@
     grid-template-areas:
       "clock    clock"
       "rail     rail"
+      "period   period"
       "hours    hours"
-      "projects activities";
+      "projects projects"
+      "activities activities";
   }
   .dash .rail { margin-bottom: 0; position: relative; top: auto; height: auto; min-height: 0; align-self: stretch; }
   .dash .rail .members { position: static; }
@@ -60,7 +64,7 @@
 }
 @container content (max-width: 860px) {
   .clockwrap__row { grid-template-columns: minmax(0, 1fr); }
-  .dash { grid-template-columns: minmax(0, 1fr); grid-template-areas: "clock" "rail" "hours" "projects" "activities"; }
+  .dash { grid-template-columns: minmax(0, 1fr); grid-template-areas: "clock" "rail" "period" "hours" "projects" "activities"; }
   .dash:has(.projects[hidden]) .activities, .dash:has(.activities[hidden]) .projects { grid-column: auto; }
   .dash > .is-solo { grid-column: auto; }
 }
@@ -71,6 +75,13 @@
 .widget__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-5); }
 .widget__head--bare { align-items: center; padding: 0 var(--space-1); margin-bottom: var(--space-3); }
 .widget__tools { display: flex; align-items: center; gap: var(--space-3); flex: none; }
+/* Widget titles link to their page: the whole title plus a 20px arrow ~8px after the text; the arrow tilts 45° up-right on hover and keyboard focus. */
+.title-go { display: inline-flex; align-items: center; gap: var(--space-1); max-width: 100%; color: inherit; text-decoration: none; border-radius: var(--radius); }
+.title-go .i { flex: none; width: 20px; height: 20px; color: var(--ink-750); transition: transform var(--dur-fast) var(--ease-standard), color var(--dur-fast); }
+.title-go:is(:hover, :focus-visible) .i { color: var(--ink); transform: rotate(-45deg); }
+/* Title words that link (Upcoming time off & holidays). */
+.title-link { padding: 0; font: inherit; color: inherit; text-decoration: underline; text-decoration-color: var(--border); text-decoration-thickness: 1px; text-underline-offset: 3px; transition: text-decoration-color var(--dur-fast); }
+.title-link:hover { text-decoration-color: currentColor; }
 /* Titles stay on one line so heads in a row keep the same height; the full text is in the title attribute. */
 .widget__head > .title-1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .title-1 { margin: 0; font-size: var(--text-md); line-height: 20px; font-weight: var(--weight-medium); }
@@ -90,7 +101,7 @@
 .clock__now .dd-chip { max-width: 240px; }
 /* Dark variants of activity / project chips on --surface-dark: tinted glass instead of the light pastel fills. */
 .clock .dd-chip--color, .clock .chip--activity { color: color-mix(in srgb, var(--chip) 45%, #fff); background: color-mix(in srgb, var(--chip) 20%, transparent); border-color: color-mix(in srgb, var(--chip) 38%, transparent); }
-.clock .dd-chip--grey, .clock .chip--project { color: var(--on-dark-2); background: rgb(255 255 255 / .06); border-color: rgb(255 255 255 / .14); }
+.clock .dd-chip--grey, .clock .chip--project { color: var(--on-dark-2); background: rgb(255 255 255 / .1); border-color: transparent; }
 .clock .resume { border-color: var(--border-dark); background: rgb(255 255 255 / .05); color: var(--on-dark); }
 .clock .resume:hover { border-color: color-mix(in srgb, var(--border-dark) 60%, var(--on-dark-3)); background: rgb(255 255 255 / .05); }
 .clock .resume > .i { color: var(--green); }
@@ -103,9 +114,15 @@
 .clock[data-state="break"] .status__dot { background: var(--yellow); }
 .clock__timer { margin: 0; color: var(--on-dark); font-size: var(--text-4xl); line-height: var(--leading-4xl); letter-spacing: -0.0225em; font-weight: var(--weight-light); font-variant-numeric: tabular-nums; }
 .clock__sec { font-size: var(--text-xl); line-height: 1; letter-spacing: -0.01em; color: var(--on-dark-3); margin-left: var(--space-0-5); }
-.clock__sub { margin: 0; display: flex; align-items: center; min-height: 24px; font-size: var(--text-md); line-height: var(--leading-sm); color: var(--on-dark-muted); }
+.clock__sub { margin: 0; display: flex; align-items: center; min-height: 24px; font-size: var(--text-xs); line-height: var(--leading-sm); color: var(--on-dark-muted); }
 .clock__sub[hidden] { display: none; }
 .clock__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+/* Optical padding: the visible content sits as far from the sides as from the top and bottom.
+   Icon + label: the 20px icons carry ~4-7px of air on the left, so 12px reads as the label side's 18px (text cap ~18px from top).
+   Resume: chips sit 12px from top and bottom, so 12px from the right edge; the play glyph has 7px air, so 5px + 1px border reads as 12-13px. */
+.clock__actions .btn--lg { gap: var(--space-1); padding: 0 18px 0 var(--space-3); } /* ds-allow: optical, see above. 4px gap + the icon's own air reads ~8-10px, tighter than the 16-18px outside */
+.clock__actions .resume { padding: 0 17px 0 11px; } /* ds-allow: optical: same sides as Clock in (glyph ~19px from the left, content ends 18px from the right; +1px border) */
+.clock__actions .clock__lbl { position: relative; top: -1px; } /* optical: the label's line box sits low against the icon */
 /* Narrow card: the actions turn into round icon buttons (labels stay as accessible names); Resume keeps its play icon. */
 .clock { container: clock / inline-size; }
 @container clock (max-width: 720px) {
@@ -114,7 +131,7 @@
 }
 
 /* 16px stack gap + 24px margin = 40px above Tracked hours */
-.clock__period { display: flex; margin-top: var(--space-6); align-items: center; gap: var(--space-3) var(--space-4); flex-wrap: nowrap; }
+.clock__period { grid-area: period; display: flex; margin-top: var(--space-6); align-items: center; gap: var(--space-3) var(--space-4); flex-wrap: nowrap; }
 .clock__period-title { white-space: nowrap; margin-right: var(--space-1); font-size: var(--text-xl); line-height: 32px; }
 .clock__period .toolbar__range { margin-left: auto; }
 
@@ -129,8 +146,7 @@
 /* The list scrolls inside the panel, so the panel takes exactly the height of the clock and hours rows. */
 .rail .members { position: absolute; inset: var(--rail-list-top, 200px) 0 8px 0; }
 .rail.is-gliding .members { transition: top 200ms cubic-bezier(.2, 0, 0, 1); }
-.rail__head { display: flex; flex-direction: column; gap: 0; padding: 0 var(--space-5); }
-.rail__head .title-1 { line-height: 32px; }
+.rail__head { display: flex; flex-direction: column; gap: 0; padding: 0 var(--space-5) var(--space-3); } /* title at the same top offset as other widget titles; the 12px keeps the search where it was */
 /* Status tabs: shared full-width .seg with count chips (.seg__count). */
 .rail__seg { margin: var(--space-3) var(--space-5) 0; }
 
@@ -143,8 +159,6 @@
 
 /* ---------- Tracked hours ---------- */
 .hours { position: relative; }
-.hours > .widget__head { position: absolute; top: 20px; right: 20px; height: 44px; margin: 0; align-items: center; }
-@container hours (max-width: 720px) { .hours > .widget__head { position: static; height: auto; margin-bottom: var(--space-4); } }
 .hours__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); align-items: stretch; }
 .stats { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; gap: var(--space-5) var(--space-12); margin: 0; }
 .stat { display: flex; align-items: center; gap: var(--space-4); cursor: default; }
@@ -222,23 +236,20 @@
 .seg--dark .seg__opt[aria-checked="true"] { background: var(--ink); color: var(--surface); box-shadow: none; }
 .dark :focus-visible { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--primary); }
 .dark.clock :focus-visible { box-shadow: 0 0 0 2px var(--surface-dark), 0 0 0 4px var(--primary); }
-/* Top 10 breakdown bars (white widget): white label on a darkened fill, ink percentage on the track. */
 .chart__tick { font-size: var(--text-xs); font-weight: var(--weight-light); fill: var(--ink-muted); }
 .chart__tick.is-today { font-weight: var(--weight-regular); fill: var(--ink); }
-.bars__svg { display: block; overflow: visible; }
-/* Top 10 widgets: 24px from the title to the first bar (set on the head; a margin on the chart would collapse into it). */
+/* Top 10 widgets: 24px from the title to the bar (set on the head; a margin on the chart would collapse into it). */
 .widget.projects > .widget__head, .widget.activities > .widget__head { margin-bottom: var(--space-6); }
-.bar__fill { filter: brightness(.72); transform-box: fill-box; transform-origin: left; animation: growx var(--dur-chart) var(--ease-out) both; }
+/* Top 10 breakdown: one bar split into segments by share (each project/activity in its own colour), legend below. */
+.segbar__bar { display: flex; gap: var(--space-0-5); height: 32px; transform-origin: left; animation: growx var(--dur-chart) var(--ease-out) both; }
 @keyframes growx { from { transform: scaleX(0); } }
-.is-quiet .chart__stack, .is-quiet .bar__fill { animation: none; }
-/* Row: name (white) inside the bar, percentage (Ink) to its right, duration (12px, muted) below it.
-   Bar texts sit on the alphabetic baseline and are centred with dy (TEXT_DY in widgets.jsx). */
-.bar__label, .bar__pct { font-size: var(--text-sm); dominant-baseline: alphabetic; }
-.bar__label { fill: var(--surface); }
-.bar__hrs { font-size: var(--text-xs); font-weight: var(--weight-light); fill: var(--ink-650); dominant-baseline: central; font-variant-numeric: tabular-nums; }
-.bar__pct { fill: var(--ink); font-variant-numeric: tabular-nums; }
-/* Projects: one colour (Ink), shown true (no darkening filter). */
-.bar__fill--mono { filter: none; }
+.is-quiet .chart__stack, .is-quiet .segbar__bar { animation: none; }
+.segbar__seg { flex: 1 1 0; min-width: 4px; border-radius: var(--radius-md); transition: opacity var(--dur-fast); }
+.segbar__legend { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); margin: var(--space-4) 0 0; padding: 0; list-style: none; }
+.segbar__item { display: inline-flex; align-items: center; gap: var(--space-2); height: 28px; padding: 0 var(--space-2); border-radius: var(--radius-md); font-size: var(--text-sm); color: var(--ink); cursor: default; transition: background-color var(--dur-fast), opacity var(--dur-fast); }
+.segbar__item i { width: 12px; height: 12px; flex: none; border-radius: var(--radius-xs); }
+.segbar__item.is-active { background: var(--surface-150); }
+.segbar.has-active .segbar__seg:not(.is-active), .segbar.has-active .segbar__item:not(.is-active) { opacity: .35; }
 .dark .empty { margin: 0; color: var(--on-dark-muted); }
 .dark .empty strong { display: block; color: var(--surface); }
 
@@ -258,10 +269,9 @@
   border: 0; padding: 0; background: none; font: inherit;
 }
 .map__pin::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-round); background: currentColor; opacity: .22; }
-.map__pin:hover::after { opacity: .4; }
+.map__pin { cursor: default; }
 .map__pin[data-tone="in"] { color: var(--green); }
 .map__pin[data-tone="out"] { color: var(--ink-subtle); }
-.map__pin:focus-visible { box-shadow: none; outline: 2px solid var(--ink); outline-offset: 2px; }
 .map__count {
   position: relative; z-index: 1; min-width: 24px; height: 24px; padding: 0 var(--space-1); border-radius: var(--radius-pill);
   display: grid; place-items: center; background: var(--count-bg); color: var(--surface); box-shadow: 0 0 0 2px var(--surface);

@@ -45,6 +45,8 @@
     { id: "audit", name: "Q4 audit", color: "var(--ap-red)" },
     { id: "fit", name: "Warehouse fit-out", color: "var(--ap-blue)" },
     { id: "brand", name: "Brand guidelines", color: "var(--ap-orange)" },
+    { id: "hr", name: "HR portal", color: "var(--ap-purple)" },
+    { id: "data", name: "Data migration", color: "color-mix(in srgb, var(--ap-blue) 50%, var(--surface))" },
     { id: "none", name: "No project", color: "var(--ap-none)" },
   ];
   const ACTIVITIES = [
@@ -56,23 +58,24 @@
     { id: "mgmt", name: "Management", color: "var(--ap-blue)" },
     { id: "sup", name: "Support", color: "var(--ap-orange)" },
     { id: "mkt", name: "Marketing", color: "var(--ap-purple)" },
+    { id: "doc", name: "Documentation", color: "color-mix(in srgb, var(--ap-green) 50%, var(--surface))" },
+    { id: "train", name: "Training", color: "color-mix(in srgb, var(--ap-orange) 50%, var(--surface))" },
   ];
 
   // status: in | break | out; since: minutes after midnight today (null = not today)
   const MEMBERS = [
     { id: "me", name: "Jane Long", group: "ops", loc: "main", sched: "std", status: "out", since: 11 * 60 + 36, managed: true, proj: { app: 2, onb: 1 }, act: { mgmt: 2, meet: 2 } },
     { id: "m1", name: "Hanna Ingveldardóttir", group: "design", loc: "main", sched: "std", status: "in", since: 8 * 60 + 52, managed: true, proj: { web: 3, brand: 1 }, act: { des: 4, meet: 1 } },
-    { id: "m2", name: "Xiong Yao", group: "eng", loc: "east", sched: "flex", status: "in", since: 9 * 60 + 14, managed: true, proj: { app: 3, web: 1 }, act: { dev: 4, test: 1 } },
+    { id: "m2", name: "Thaís Rodrigues Pereira", group: "eng", loc: "east", sched: "flex", status: "in", since: 9 * 60 + 14, managed: true, proj: { app: 3, web: 1 }, act: { dev: 4, test: 1 } },
     { id: "m3", name: "Dalma Zayas Orta", group: "eng", loc: "remote", sched: "flex", status: "break", since: 11 * 60 + 25, start: 7 * 60 + 58, managed: true, proj: { app: 2, none: 1 }, act: { dev: 3, res: 1 } },
     { id: "m4", name: "Scott R. Maag", group: "support", loc: "post", sched: "early", status: "in", since: 6 * 60 + 58, managed: false, proj: { desk: 4 }, act: { sup: 4, meet: 1 } },
-    { id: "m5", name: "Devon Miles", group: "ops", loc: "main", sched: "std", status: "out", since: null, managed: false, proj: { audit: 2, fit: 2 }, act: { mgmt: 2, res: 1 } },
+    { id: "m5", name: "Devon Miles", group: "ops", loc: "main", sched: "std", status: "out", since: null, managed: false, proj: { audit: 2, fit: 2, hr: 1 }, act: { mgmt: 2, res: 1, train: 1 } },
     { id: "m6", name: "Chikayo Kodama", group: "design", loc: "east", sched: "std", status: "in", since: 9 * 60 + 3, managed: true, proj: { brand: 2, onb: 1 }, act: { des: 3, mkt: 1 } },
-    { id: "m7", name: "Oliver Kuprešak", group: "support", loc: "post", sched: "early", status: "out", since: 6 * 60 + 2, end: 10 * 60 + 30, managed: false, proj: { desk: 3, none: 1 }, act: { sup: 3 } },
-    { id: "m8", name: "Amara Okafor", group: "eng", loc: "main", sched: "std", status: "out", since: null, managed: true, proj: { web: 2, audit: 1 }, act: { dev: 2, test: 2 } },
-    { id: "m9", name: "Luis Ferreira", group: "ops", loc: "east", sched: "std", status: "out", since: null, managed: false, proj: { fit: 3 }, act: { mgmt: 1, meet: 1 } },
-    { id: "m10", name: "Priya Nair", group: "eng", loc: "remote", sched: "flex", status: "out", since: null, managed: false, proj: { app: 1, desk: 1 }, act: { test: 3, dev: 1 } },
-    { id: "m11", name: "Tomasz Wójcik", group: "support", loc: "post", sched: "early", status: "out", since: null, managed: false, proj: { desk: 3, onb: 1 }, act: { sup: 3, meet: 1 } },
-    { id: "m12", name: "Elif Demir", group: "design", loc: "main", sched: "std", status: "out", since: null, managed: false, proj: { onb: 2, brand: 1 }, act: { des: 2, mkt: 2 } },
+    { id: "m7", name: "Angus MacGyver", group: "support", loc: "post", sched: "early", status: "out", since: 6 * 60 + 2, end: 10 * 60 + 30, managed: false, proj: { desk: 3, none: 1 }, act: { sup: 3 } },
+    { id: "m8", name: "Latanya D. Walls", group: "eng", loc: "main", sched: "std", status: "out", since: null, managed: true, proj: { web: 2, audit: 1, data: 1 }, act: { dev: 2, test: 2, doc: 1 } },
+    { id: "m9", name: "Jonathan Higgins", group: "ops", loc: "east", sched: "std", status: "out", since: null, managed: false, proj: { fit: 3, hr: 1 }, act: { mgmt: 1, meet: 1, train: 1 } },
+    { id: "m10", name: "Hazel C. Kennedy", group: "eng", loc: "remote", sched: "flex", status: "out", since: null, managed: false, proj: { app: 1, desk: 1 }, act: { test: 3, dev: 1 } },
+    { id: "m11", name: "Angela Bower", group: "support", loc: "post", sched: "early", status: "out", since: null, managed: false, proj: { desk: 3, onb: 1 }, act: { sup: 3, meet: 1 } },
   ];
   const ME = MEMBERS[0];
 
@@ -245,7 +248,7 @@
     const btns = {
       out: `<button class="btn btn--outlined btn--lg resume" data-act="resume" title="${esc(resume.label)}" aria-label="${esc(resume.label)}">${resume.html}</button>
             <button class="btn btn--green btn--lg" data-act="in" title="Clock in">${icon("play", "i")} <span class="clock__lbl">Clock in</span></button>`,
-      in: `<button class="btn btn--green btn--lg" data-act="switch" title="Swap activity">${icon("switch-activity", "i")} <span class="clock__lbl">Swap activity</span></button>
+      in: `<button class="btn btn--green btn--lg" data-act="switch" title="Switch">${icon("switch-activity", "i")} <span class="clock__lbl">Switch</span></button>
            <button class="btn clock-break btn--lg" data-act="break" title="Start break">${icon("pause-fill", "i")} <span class="clock__lbl">Start break</span></button>
            <button class="btn clock-stop btn--lg" data-act="out" title="Clock out">${icon("stop", "i")} <span class="clock__lbl">Clock out</span></button>`,
       break: `<button class="btn btn--outlined btn--lg resume" data-act="resume" title="${esc(resume.label)}" aria-label="${esc(resume.label)}">${resume.html}</button>
@@ -267,15 +270,16 @@
     top.innerHTML = icon(st === "in" ? "stop" : "play");
     $("#topState").innerHTML = icon(st === "break" ? "pause" : "play", "i");
     $("#clockRun").hidden = st === "out";
+    renderRunNow(act, proj);
     /* On a break the top bar's Switch gives way to Resume (last activity and project, clocks in at once). */
     const sw = $("#runSwitch");
-    const swLabel = st === "break" ? resume.label : "Switch activity";
+    const swLabel = st === "break" ? resume.label : "Switch";
     sw.className = st === "break" ? "resume resume-top" : "round-btn round-btn--go";
-    sw.innerHTML = st === "break" ? resume.html : icon("switch");
+    sw.innerHTML = st === "break" ? resume.html : icon("switch-activity");
     sw.setAttribute("aria-label", swLabel);
     sw.title = swLabel;
     const rb = $("#runBreak");
-    rb.innerHTML = icon(st === "break" ? "play" : "coffee");
+    rb.innerHTML = icon(st === "break" ? "play" : "pause-fill");
     rb.className = "round-btn " + (st === "break" ? "round-btn--go" : "round-btn--break");
     rb.setAttribute("aria-label", st === "break" ? "Clock in" : "Start break");
     rb.title = rb.getAttribute("aria-label");
@@ -372,7 +376,8 @@
   window.addEventListener("scroll", () => { cancelAnimationFrame(railRaf); railRaf = requestAnimationFrame(fitRail); }, { passive: true });
   window.addEventListener("resize", fitRail);
   // Photo avatars for members who have one (illustrative); everyone else keeps initials.
-  const PHOTOS = { "Jane Long": "jane-long", "Hanna Ingveldardóttir": "hanna-ingveldardottir", "Dalma Zayas Orta": "dalma-zayas-orta", "Scott R. Maag": "scott-r-maag", "Devon Miles": "devon-miles", "Chikayo Kodama": "chikayo-kodama" };
+  const PHOTOS = { "Jane Long": "jane-long", "Hanna Ingveldardóttir": "hanna-ingveldardottir", "Dalma Zayas Orta": "dalma-zayas-orta", "Scott R. Maag": "scott-r-maag", "Devon Miles": "devon-miles", "Chikayo Kodama": "chikayo-kodama",
+    "Thaís Rodrigues Pereira": "thais-rodrigues-pereira", "Angus MacGyver": "angus-macgyver", "Latanya D. Walls": "latanya-d-walls", "Jonathan Higgins": "jonathan-higgins", "Hazel C. Kennedy": "hazel-c-kennedy", "Angela Bower": "angela-bower" };
   function renderRail(members) {
     const by = s => members.filter(m => m.status === s);
     $("#nIn").textContent = by("in").length;
@@ -523,6 +528,7 @@
     detail.open(id, () => document.querySelector(`.event__hit[data-req="${id}"]`));
   });
   T.subscribe(() => renderUpcoming());
+  $("#holidaysLink").addEventListener("click", () => TD.toast("Holidays aren’t part of this prototype yet."));
 
   // ---------- Render: locations ----------
   function renderLocations(members) {
@@ -773,23 +779,63 @@
 
   // Top bar clock: hidden while the time clock widget is in view (it has the same actions), shown once the
   // widget has scrolled up under the top bar or is turned off in Configure. Toggles #topbarRight[data-no-clock];
-  // the change runs as a view transition, so the clock fades in or out and Members Board slides aside.
+  // The clock fades in or out and Members Board slides aside, with element animations rather than a view
+  // transition: a view transition freezes its snapshots at viewport positions, so a fast scroll during one left
+  // the clock floating over the page (over the top bar's title, over "Who's in/out").
   const topRight = $("#topbarRight"), clockCard = $(".clock");
-  if (topRight && clockCard && "IntersectionObserver" in window) {
+  if (topRight && clockCard) {
     const topH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--topbar-h")) || 60;
-    let first = true;
-    // Compare against the wanted state, not the DOM: a view transition applies its flip a frame later, so a quick
-    // scroll down and back read the stale DOM, skipped the hide, and the late flip left the clock showing at the top.
+    const BAND = 8; // hysteresis: scroll jitter around the edge no longer flips the clock back and forth (it blinked)
+    let first = true, anims = [], token = 0;
     let want = !topRight.hasAttribute("data-no-clock");
-    new IntersectionObserver(([e]) => {
-      const show = !e.isIntersecting && e.boundingClientRect.bottom <= topH;
-      const animate = !first && !document.hidden && document.startViewTransition && matchMedia("(prefers-reduced-motion: no-preference)").matches;
-      first = false;
-      if (show === want) return;
-      want = show;
-      const flip = () => topRight.toggleAttribute("data-no-clock", !want);
-      if (animate) document.startViewTransition(flip).ready.catch(() => {}); else flip();
-    }, { rootMargin: `-${topH}px 0px 0px 0px` }).observe(clockCard);
+    const tok = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+    const clockEls = () => [...topRight.querySelectorAll(":scope > :is(.topbar__last, .clockctl, .clockrun, #topResumeBtn, #topClockBtn)")]
+      .filter(el => el.getClientRects().length);
+    const flip = () => topRight.toggleAttribute("data-no-clock", !want);
+    // Flip, and slide Members Board from where it was to where it lands (FLIP).
+    const flipSlide = () => {
+      const board = $("#boardBtn"), x0 = board?.getBoundingClientRect().left;
+      flip();
+      if (!board) return;
+      const dx = x0 - board.getBoundingClientRect().left;
+      if (dx) anims.push(board.animate([{ transform: `translateX(${dx}px)` }, { transform: "none" }],
+        { duration: parseFloat(tok("--dur-slow")) || 240, easing: tok("--ease-emphasized") || "ease-out" }));
+    };
+    const apply = () => {
+      // A change of mind cancels whatever is running (a fade out not yet flipped just snaps back), so each
+      // flip starts from a settled layout.
+      anims.forEach(x => x.cancel()); anims = [];
+      const my = ++token;
+      if (topRight.hasAttribute("data-no-clock") === !want) return;
+      if (first || document.hidden || !matchMedia("(prefers-reduced-motion: no-preference)").matches) { flip(); return; }
+      const fast = parseFloat(tok("--dur-fast")) || 150, base = parseFloat(tok("--dur-base")) || 180;
+      if (want) {
+        flipSlide();
+        clockEls().forEach((el, i) => anims.push(el.animate(
+          [{ opacity: 0, transform: "translateX(12px)" }, { opacity: 1, transform: "none" }],
+          { duration: base, delay: i * 30, easing: tok("--ease-out") || "ease-out", fill: "backwards" })));
+      } else {
+        const out = clockEls().map(el => el.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateX(12px)" }],
+          { duration: fast, easing: tok("--ease-in") || "ease-in", fill: "forwards" }));
+        anims.push(...out);
+        Promise.all(out.map(x => x.finished)).then(() => {
+          if (my !== token) return;
+          out.forEach(x => x.cancel());
+          anims = []; flipSlide();
+        }, () => {});
+      }
+    };
+    const check = () => {
+      const r = clockCard.getBoundingClientRect(), hiddenCard = !r.height;
+      const show = hiddenCard || r.bottom <= topH - BAND ? true : r.bottom >= topH + BAND ? false : want;
+      if (show !== want) { want = show; apply(); }
+    };
+    let raf = 0;
+    const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; check(); }); };
+    addEventListener("scroll", schedule, { passive: true });
+    addEventListener("resize", schedule);
+    new ResizeObserver(schedule).observe(clockCard);
+    check(); first = false;
   }
 
   // Tick: timer each second; live figures each minute.

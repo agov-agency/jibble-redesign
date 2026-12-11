@@ -24,8 +24,9 @@
       </div>
       <div class="clockrun" id="clockRun" hidden>
         <span class="clockrun__time" id="runTime" role="timer" aria-live="off">0:00:00</span>
-        <button class="round-btn round-btn--go" id="runSwitch" aria-label="Switch activity" title="Switch activity"><svg class="i" aria-hidden="true"><use href="#i-switch"/></svg></button>
-        <button class="round-btn round-btn--break" id="runBreak" aria-label="Start break" title="Start break"><svg class="i" aria-hidden="true"><use href="#i-coffee"/></svg></button>
+        <span class="resume__chips clockrun__now" id="runNow" hidden></span>
+        <button class="round-btn round-btn--go" id="runSwitch" aria-label="Switch" title="Switch"><svg class="i" aria-hidden="true"><use href="#i-switch-activity"/></svg></button>
+        <button class="round-btn round-btn--break" id="runBreak" aria-label="Start break" title="Start break"><svg class="i" aria-hidden="true"><use href="#i-pause-fill"/></svg></button>
         <button class="round-btn round-btn--stop" id="runStop" aria-label="Clock out" title="Clock out"><svg class="i" aria-hidden="true"><use href="#i-stop"/></svg></button>
       </div>
       <button class="resume resume-top" id="topResumeBtn" hidden></button>
@@ -100,4 +101,52 @@
       });
     }).catch(() => {});
   };
+
+  /* Tooltips for icon-only buttons (every page): an icon button's aria-label (or title) shows in the shared
+     .tooltip after a short hover, or at once on keyboard focus. The native title is held back while it shows,
+     so the two never double up. Opt out with data-no-tip; [data-tip] elements keep their page's own tooltip.
+     Only small controls count, so card-sized overlay buttons (e.g. dashboard time off cards) stay quiet. */
+  const tip = document.createElement("div");
+  tip.className = "tooltip"; tip.id = "iconTip"; tip.setAttribute("role", "tooltip"); tip.hidden = true;
+  document.body.append(tip);
+  let tipFor = null, tipTimer = 0;
+  const tipLabel = (el) => {
+    if (el.closest("[data-tip], [data-tip-rows], [data-no-tip]") || el.matches(":disabled")) return "";
+    if (el.dataset.hint) return el.dataset.hint; // any control can ask for this tooltip explicitly, text or not
+    const r = el.getBoundingClientRect();
+    if (!r.width || r.width > 64 || r.height > 64) return "";
+    const text = [...el.childNodes].some(n => n.nodeType === 3 ? n.textContent.trim() :
+      n.nodeType === 1 && n.tagName.toLowerCase() !== "svg" && n.textContent.trim() && n.getBoundingClientRect().width > 1);
+    return text ? "" : (el.getAttribute("aria-label") || el.dataset.tipTitle || el.getAttribute("title") || "").trim();
+  };
+  const hideTip = () => {
+    clearTimeout(tipTimer); tip.hidden = true;
+    if (tipFor?.dataset.tipTitle != null) { if (!tipFor.hasAttribute("title")) tipFor.title = tipFor.dataset.tipTitle; delete tipFor.dataset.tipTitle; }
+    tipFor = null;
+  };
+  const showTip = (el, label) => {
+    tip.textContent = label; tip.hidden = false;
+    const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, gap = 6, m = 8;
+    let top = r.bottom + gap;
+    if (top + h > innerHeight - m) top = r.top - gap - h;
+    tip.style.left = `${Math.round(Math.min(Math.max(m, r.left + r.width / 2 - w / 2), innerWidth - w - m))}px`;
+    tip.style.top = `${Math.round(top)}px`;
+  };
+  const armTip = (el, delay) => {
+    if (el === tipFor) return;
+    hideTip();
+    const label = tipLabel(el);
+    if (!label) return;
+    tipFor = el;
+    if (el.hasAttribute("title")) { el.dataset.tipTitle = el.title; el.removeAttribute("title"); }
+    tipTimer = setTimeout(() => { if (tipFor === el && el.isConnected) showTip(el, label); }, delay);
+  };
+  const ICON_BTN = "button, a[href], [role='button']";
+  document.addEventListener("mouseover", e => { const el = e.target.closest?.(ICON_BTN); if (el) armTip(el, 400); else if (tipFor) hideTip(); });
+  document.addEventListener("mouseout", e => { if (tipFor && !tipFor.contains(e.relatedTarget)) hideTip(); });
+  document.addEventListener("focusin", e => { const el = e.target.closest?.(ICON_BTN); if (el && el.matches(":focus-visible")) armTip(el, 0); });
+  document.addEventListener("focusout", () => { if (tipFor) hideTip(); });
+  document.addEventListener("pointerdown", () => { if (tipFor) hideTip(); }, true);
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && tipFor) hideTip(); });
+  addEventListener("scroll", () => { if (tipFor) hideTip(); }, { capture: true, passive: true });
 })();

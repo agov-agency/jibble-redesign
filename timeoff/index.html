@@ -85,9 +85,10 @@
         <div class="filter" id="rangeFilter" hidden><button type="button" class="filter__btn" id="rangeBtn"><span>Any dates</span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button></div>
         <div class="stepper" id="yearBar" hidden>
           <button class="round-btn round-btn--outline round-btn--36" id="yearPrev" aria-label="Previous year"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
-          <h2 class="month-title" id="yearLabel" aria-live="polite">2026</h2>
+          <div class="filter"><button type="button" class="filter__btn" id="yearBtn"><span id="yearLabel" aria-live="polite">2026</span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button></div>
           <button class="round-btn round-btn--outline round-btn--36" id="yearNext" aria-label="Next year"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
         </div>
+        <button class="btn btn--ink btn--36 scope-row__add" id="balAdd" data-add hidden><svg class="i i-16" aria-hidden="true"><use href="#i-plus"/></svg>Add time off</button>
       </div>
 
       <!-- ============ Calendar ============ -->
@@ -175,14 +176,14 @@
           </nav>
           <div class="bal-main">
             <div class="tbl-wrap" role="region" aria-label="Leave balances" tabindex="0">
-              <table class="tbl tbl--bal" id="balTable">
+              <table class="tbl" id="balTable">
                 <thead><tr>
                   <th scope="col">Leave policy</th>
-                  <th scope="col" class="c-num"><span class="th-hint" title="Unused days brought from last year">Carryover</span></th>
+                  <th scope="col" class="c-num">Carryover</th>
                   <th scope="col" class="c-num">Entitled</th>
-                  <th scope="col" class="c-num"><span class="th-hint" title="Manual adjustments made by an admin">Amendments</span></th>
+                  <th scope="col" class="c-num">Amendments</th>
                   <th scope="col" class="c-num">Taken</th>
-                  <th scope="col" class="c-num"><span class="th-hint" title="Entitled + carryover + amendments − taken. Pending requests are not deducted.">Balance</span></th>
+                  <th scope="col" class="c-num">Balance</th>
                   <th scope="col" class="c-acts"><span class="sr-only">Actions</span></th>
                 </tr></thead>
                 <tbody id="balBody"></tbody>

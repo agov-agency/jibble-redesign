@@ -873,7 +873,7 @@
   function memberStatus(m) {
     const c = compute(m, TODAY);
     if (c.status === "in") return { s: "in", text: `Clocked in at ${clockShort(c.live.filter(e => e.type === "in").pop().t)}` };
-    if (c.status === "break") return { s: "break", text: "On break" };
+    if (c.status === "break") return { s: "break", text: "" }; /* no "On break" text in Timesheets (user decision); the avatar dot still shows the state */
     if (c.lastOut) return { s: "out", text: `Last out ${ago(nowMin() - c.lastOut.t)}` };
     for (let i = 1; i < 14; i++) { const cc = compute(m, addDays(TODAY, -i)); if (cc.lastOut) return { s: "out", text: `Last out ${i === 1 ? "yesterday" : `${i} days ago`}` }; }
     return { s: "out", text: "No recent time" };
@@ -881,8 +881,8 @@
   function renderSide(m, week) {
     const off = TZ[m.tz].off;
     const st = memberStatus(m);
-    $("#whoBtn").innerHTML = `<span class="who__av" data-status="${st.s}">${avatar(m, 40)}</span><span class="who__text"><span class="who__name">${esc(m.name)}</span><span class="who__meta">${esc(st.text)}</span></span><svg class="i i-16 who__chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>`;
-    $("#whoBtn").setAttribute("aria-label", `Member: ${m.name}. ${st.text}. Change member`);
+    $("#whoBtn").innerHTML = `<span class="who__av" data-status="${st.s}">${avatar(m, 40)}</span><span class="who__text"><span class="who__name">${esc(m.name)}</span>${st.text ? `<span class="who__meta">${esc(st.text)}</span>` : ""}</span><svg class="i i-16 who__chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>`;
+    $("#whoBtn").setAttribute("aria-label", `Member: ${m.name}.${st.text ? ` ${st.text}.` : ""} Change member`);
 
     const comps = week.map(d => compute(m, d));
     const w = comps.reduce((s, c) => s + c.worked, 0), b = comps.reduce((s, c) => s + c.brk, 0);
@@ -931,9 +931,10 @@
     btn.setAttribute("aria-label", st === "in" ? "Clock out" : "Clock in");
     btn.title = btn.getAttribute("aria-label");
     $("#clockRun").hidden = !(st === "in" || st === "break");
+    { const cur = st === "in" ? lastClockIn() : null; renderRunNow(cur && ACTIVITIES.find(a => a.id === cur.act), cur && PROJECTS.find(p => p.id === cur.proj && p.id !== "none")); }
     const rb = $("#runBreak");
     rb.className = `round-btn ${st === "break" ? "round-btn--go" : "round-btn--break"}`;
-    rb.innerHTML = icon(st === "break" ? "play" : "coffee");
+    rb.innerHTML = icon(st === "break" ? "play" : "pause-fill");
     rb.setAttribute("aria-label", st === "break" ? "Clock in" : "Start break");
     rb.title = rb.getAttribute("aria-label");
     renderRunTime();
@@ -948,9 +949,9 @@
     top.hidden = st !== "out";
     top.innerHTML = resume.html; top.title = resume.label; top.setAttribute("aria-label", resume.label);
     /* On a break the top bar's Switch gives way to Resume (last activity and project, clocks in at once). */
-    const sw = $("#runSwitch"), swLabel = st === "break" ? resume.label : "Switch activity";
+    const sw = $("#runSwitch"), swLabel = st === "break" ? resume.label : "Switch";
     sw.className = st === "break" ? "resume resume-top" : "round-btn round-btn--go";
-    sw.innerHTML = st === "break" ? resume.html : icon("switch");
+    sw.innerHTML = st === "break" ? resume.html : icon("switch-activity");
     sw.setAttribute("aria-label", swLabel); sw.title = swLabel;
   }
   /* Counts the current stretch from zero (since this clock in, or since the break started); clocked out, the day's total. */
@@ -1147,7 +1148,7 @@
     const st = memberStatus(m);
     const tz = gmt(TZ[m.tz].off);
     const whoMeta = e ? `Clocked ${e.type === "out" ? "out" : "in"} · ${esc(PLATFORM_NAME[e.plat] || "Web")}${e.manual ? " · Manual entry" : ""}` : esc(st.text);
-    $("#entryWho").innerHTML = `<span class="who__av" data-status="${st.s}">${avatar(m, 72)}</span><span class="clock-member__text"><strong class="clock-member__name">${esc(m.name)}</strong><span class="clock-member__meta">${whoMeta}</span><span class="clock-member__chips"><span class="clock-member__chip" title="Clocking from">${tz}</span><span class="clock-member__chip" title="Split time">12:00</span></span></span>`;
+    $("#entryWho").innerHTML = `<span class="who__av" data-status="${st.s}">${avatar(m, 72)}</span><span class="clock-member__text"><strong class="clock-member__name">${esc(m.name)}</strong>${whoMeta ? `<span class="clock-member__meta">${whoMeta}</span>` : ""}<span class="clock-member__chips"><span class="clock-member__chip" title="Clocking from">${tz}</span><span class="clock-member__chip" title="Split time">12:00</span></span></span>`;
     $("#entryTz").textContent = gmt(TZ[m.tz].off);
     entryForm.reset();
     entryForm.date.max = TODAY_KEY;

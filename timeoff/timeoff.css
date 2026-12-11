@@ -14,7 +14,7 @@
 .content { display: flex; flex-direction: column; padding-bottom: var(--space-8); }
 
 .month-title { margin: 0; min-width: 150px; white-space: nowrap; text-align: center; font-size: var(--text-md); line-height: 20px; font-weight: var(--weight-regular); font-variant-numeric: tabular-nums; }
-#yearLabel { min-width: 56px; }
+.scope-row__add { margin-left: auto; }
 
 .menu--legend { min-width: 220px; }
 .menu--legend .menu__opt .dot { margin-left: var(--space-0-5); }
@@ -113,8 +113,8 @@
 /* Balances */
 #viewBalances:not([hidden]) { flex: 1; display: flex; flex-direction: column; }
 .bal-split { flex: 1; display: grid; grid-template-columns: 300px minmax(0, 1fr); align-items: start; gap: var(--space-4); margin-top: var(--space-6); }
-/* Floating member panel: card with shadow, sticks while the table scrolls; the list scrolls inside */
-.bal-members { position: sticky; top: 16px; max-height: calc(100dvh - 176px); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-pop); overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+/* Member panel: bordered card, sticks while the table scrolls; the list scrolls inside. 146px = panel top under the topbar and scope row, so the bottom gap matches .content padding */
+.bal-members { position: sticky; top: var(--space-4); max-height: calc(100dvh - 146px - var(--space-8)); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
 .bal-members__search { flex: none; margin: var(--space-3) var(--space-3) var(--space-2) var(--space-3); }
 .bal-members__list { flex: 1; list-style: none; margin: 0; padding: 0; min-height: 0; overflow-y: auto; }
 /* Member rows follow the single-select menu option (.menu__opt): Support 100 when selected, Support 150 on hover */
@@ -124,22 +124,13 @@
 .bal-mem:focus-visible { outline: 0; box-shadow: var(--focus-ring); }
 .bal-mem[aria-selected="true"] { background: var(--surface-100); }
 .bal-mem[aria-selected="true"]:hover, .bal-mem[aria-selected="true"]:focus-visible { background: var(--surface-150); }
-.bal-mem .tick { flex: none; margin-left: auto; color: var(--ink); visibility: hidden; }
-.bal-mem[aria-selected="true"] .tick { visibility: visible; }
+.bal-mem[aria-selected="true"] .mem__name { color: var(--primary-text); }
 .bal-members__empty { margin: 0; padding: var(--space-6) var(--space-4); font-size: var(--text-sm); line-height: 18px; color: var(--ink-muted); }
 .bal-members__empty strong { display: block; font-weight: var(--weight-regular); color: var(--ink); }
 .bal-main { min-width: 0; }
 .bal-main .tbl-wrap { margin: 0; }
 .bal-main .panel-note { margin: var(--space-3) 0 0; color: var(--ink-muted); }
-.tbl--bal { min-width: 760px; }
-.tbl--bal tbody tr { cursor: default; }
-.tbl--bal tbody th { font-weight: var(--weight-regular); }
-.tbl--bal .c-num { width: 1%; padding-left: var(--space-5); }
-.tbl--bal .row-acts { display: inline-flex; gap: var(--space-1); opacity: 0; transition: opacity var(--dur-fast); }
-.tbl--bal tr:hover .row-acts, .tbl--bal .row-acts:focus-within { opacity: 1; }
-@media (hover: none) { .tbl--bal .row-acts { opacity: 1; } }
-.th-hint { border-bottom: 1px dotted var(--ink-subtle); cursor: help; }
-.bal__v { font-variant-numeric: tabular-nums; font-weight: var(--weight-regular); color: var(--ink); }
+#balTable tbody th { font-weight: var(--weight-regular); }
 .bal__v.is-low { color: var(--yellow-text); }
 .bal__v.is-neg { color: var(--red-text); }
 .bal__v--none { color: var(--ink-muted); }

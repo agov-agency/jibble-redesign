@@ -96,6 +96,7 @@
     m.act && `<span class="tag chip--activity" style="--chip:${ACTIVITIES[m.act].color}">${esc(ACTIVITIES[m.act].name)}</span>`,
     m.dev && `<span class="tag chip--project">${esc(DEVICES[m.dev])}</span>`,
   ].filter(Boolean).join("");
+  window.JibbleLive.chips = chips; // the map's member popover shows the same chips
   const WHEN = { in: "Clocked in at", break: "On a break since", out: "Clocked out; clocked in at" };
 
   // ---------- Location ----------

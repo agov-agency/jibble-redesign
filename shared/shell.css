@@ -190,7 +190,7 @@
 .tag--line.tag--paid { color: var(--green-text); }
 /* Same look as .dd-chip--color / .dd-chip--grey so activities and projects read identically everywhere. */
 .chip--activity { --chip: var(--ap-none); color: color-mix(in srgb, var(--chip) 62%, #000); background: color-mix(in srgb, var(--chip) 8%, white); border: 1px solid color-mix(in srgb, var(--chip) 14%, white); }
-.chip--project { color: var(--ink); background: var(--surface-200); border: 1px solid var(--border); }
+.chip--project { color: var(--ink); background: var(--surface-200); border: 1px solid transparent; } /* no visible border: projects read as a plain grey chip */
 .chip:hover { filter: brightness(.97); }
 
 /* Resume: clock back in with the last activity and project (chips), or plain "Resume" when there were none. */
@@ -199,13 +199,12 @@
 .resume > .i { width: 20px; height: 20px; color: var(--green); flex: none; }
 .resume .chip:hover { filter: none; }
 .resume-top {
-  height: 36px; padding: 0 var(--space-2) 0 var(--space-3-5); flex: none;
+  height: 36px; padding: 0 7px 0 5px; gap: var(--space-0-5); flex: none; /* ds-allow: optical: chips 6px from top and bottom, 8px from the right; the play glyph's 7px air puts it ~13px from the left and ~6px before the chips, so inside never exceeds outside */
   border: 1px solid var(--border); border-radius: var(--radius-pill);
   background: var(--surface); color: var(--ink); font-size: var(--text-sm);
   transition: border-color var(--dur-fast), background-color var(--dur-fast);
 }
 .resume-top:hover { border-color: var(--hover-support); background: var(--surface-100); }
-.resume-top:has(> span:not(.resume__chips)) { padding-right: var(--space-4); }
 /* Clocked out, the top bar's Resume shows the last activity and project, so the pickers step aside. */
 [data-clock="out"] .clockctl { display: none; }
 
@@ -632,7 +631,7 @@
 .dd.is-open .dd__btn .i { transform: rotate(180deg); }
 .dd-chip { display: inline-flex; align-items: center; height: 24px; padding: 0 var(--space-2-5); border-radius: var(--radius-pill); font-size: var(--text-xs); line-height: 16px; font-weight: var(--weight-regular); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .dd-chip--color { color: color-mix(in srgb, var(--chip) 62%, #000); background: color-mix(in srgb, var(--chip) 8%, white); border: 1px solid color-mix(in srgb, var(--chip) 14%, white); }
-.dd-chip--grey { color: var(--ink); background: var(--surface-200); border: 1px solid var(--border); }
+.dd-chip--grey { color: var(--ink); background: var(--surface-200); border: 1px solid transparent; }
 .dd__menu { top: 100%; left: 0; right: 0; min-width: 0; max-width: none; max-height: 280px; margin-top: var(--space-0-5); }
 .dd__menu.is-up { top: auto; bottom: 100%; margin: 0 0 var(--space-0-5); }
 @media (prefers-reduced-motion: reduce) { .dd__btn, .dd__btn .i { transition: none; } }
@@ -652,6 +651,13 @@
 /* Clocked in or on break: running timer with switch, break and stop controls (replaces the activity/project pills and the single clock button). */
 .clockrun { display: flex; align-items: center; gap: var(--space-2); }
 .clockrun[hidden] { display: none; }
+/* Clocked in: the running activity and project as chips before the timer (renderRunNow, shared/clock-panel.js). Display only. */
+.clockrun__now { margin-right: var(--space-2); } /* timer · chips · buttons, 16px between groups */
+.clockrun__now[hidden] { display: none; }
+.clockrun__now .chip { max-width: 160px; cursor: default; }
+.clockrun__now .chip:hover { filter: none; }
+.clockrun__now .chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1151px) { .clockrun__now { display: none; } }
 .clockrun__time { margin-right: var(--space-2); font-size: var(--text-md); line-height: 20px; font-weight: var(--weight-medium); color: var(--ink); font-variant-numeric: tabular-nums; }
 .round-btn--break { background: var(--yellow); color: var(--surface); }
 .round-btn--break:hover { filter: brightness(.95); }

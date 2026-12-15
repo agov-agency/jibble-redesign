@@ -177,7 +177,7 @@
 .check input:indeterminate + .box { background: var(--ink); border-color: var(--ink); color: var(--surface); }
 .check input:indeterminate + .box .i { display: none; }
 .check input:indeterminate + .box::after { content: ""; width: 8px; height: 2px; border-radius: var(--radius-xs); background: currentColor; }
-.check input:disabled + .box { background: var(--disabled); border-color: var(--surface-200); cursor: default; }
+.check input:disabled + .box { border-color: var(--border-control); cursor: default; }
 
 /* Destructive text button (drawer footers). */
 .btn--danger-text { padding: 0 var(--space-2); background: none; color: var(--red-text); }

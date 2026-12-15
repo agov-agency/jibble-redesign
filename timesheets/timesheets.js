@@ -117,6 +117,8 @@
     P("mt", "Marcus Thompson", "Retail Associate", "sales", "rota", "pt", "la", false, "remote"),
     P("ys", "Yuki Sato", "Backend Engineer", "eng", "std", "ft", "la", false, "remote"),
     P("nb", "Noah Bergström", "Payroll Specialist", "ops", "std", "ft", "ldn", true, "remote"),
+    P("tr", "Thaís Rodrigues Pereira", "Mobile Developer", "eng", "flex", "ft", "ny", true, "east"),
+    P("jh", "Jonathan Higgins", "Logistics Coordinator", "ops", "std", "ft", "ny", false, "east"),
   ];
   MEMBERS.forEach((m, i) => { m.code = `JB-${String(1040 + i * 7)}`; m.idx = i; });
   const byId = id => MEMBERS.find(m => m.id === id);
@@ -372,11 +374,7 @@
   }
   function hourMatch(f, minutes) {
     if (!f || !f.op) return true;
-    const h = minutes / 60, a = +f.a, b = +f.b;
-    if (f.op === "more") return h > a;
-    if (f.op === "less") return h < a;
-    if (f.op === "equal") return Math.abs(h - a) < 0.0083;
-    if (f.op === "between") return h >= Math.min(a, b) && h <= Math.max(a, b);
+    if (f.op === "range") return minutes >= (f.a === "" ? 0 : f.a) && minutes <= (f.b === "" ? Infinity : f.b); /* minutes; empty From = 0, empty To = no limit */
     return true;
   }
   function inScope(member) {
@@ -410,16 +408,29 @@
         return `<div class="filter" data-f="${id}"><button class="filter__btn${on ? " is-active" : ""}" aria-haspopup="dialog" aria-expanded="false"><span>${esc(label)}</span>${icon("chevron-down", "i i-16")}</button></div>`;
       }
       const def = FILTER_DEFS[id], s = state.filters[id];
-      let label = def.label;
-      if (s.size === 1) label = def.opts().find(o => s.has(o.id))?.name || def.label;
-      const count = s.size > 1 ? ` <span class="filter__count">${s.size}</span>` : "";
+      const label = def.label; /* the label stays; a count chip shows from the first selection */
+      const count = s.size ? ` <span class="filter__count">${s.size}</span>` : "";
       return `<div class="filter" data-f="${id}"><button class="filter__btn${s.size ? " is-active" : ""}" aria-haspopup="dialog" aria-expanded="false" aria-label="${esc(def.label)}${s.size ? `: ${s.size} selected` : ""}"><span>${esc(label)}</span>${count}${icon("chevron-down", "i i-16")}</button></div>`;
     }).join("");
     if (focusedId) wrap.querySelector(`[data-f="${focusedId}"] .filter__btn`)?.focus();
     // More filters: each extra filter toggles on and off in place; the menu stays open. Skip rebuilding while open so focus stays put.
     $("#clearAll").hidden = activeFilterCount() === 0 && !state.search;
   }
-  const opText = f => ({ more: `> ${f.a}h`, less: `< ${f.a}h`, equal: `= ${f.a}h`, between: `${f.a}–${f.b}h` }[f.op]);
+  /* Durations in the hours filter: a plain number is hours (10, 10.5 or 10,5 = 10h 30m); h:mm is hours and minutes (10:30).
+     Stored and compared in minutes. */
+  const parseDur = t => {
+    t = String(t).trim().replace(",", ".");
+    if (t === "") return "";
+    let m;
+    if ((m = /^(\d{1,3}):([0-5]\d)$/.exec(t))) return +m[1] * 60 + +m[2];
+    if (/^\d{1,3}(?:\.\d+)?$/.test(t) || /^\.\d+$/.test(t)) return Math.round(+t * 60);
+    return null;
+  };
+  const fmtDur = min => { const h = Math.floor(min / 60), m = min % 60; return m ? (h ? `${h}h ${m}m` : `${m}m`) : `${h}h`; };
+  const fieldDur = min => (min === "" ? "" : `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`);
+  /* Longest timesheet in the period for this kind (members in scope, no filters): the To placeholder. */
+  const maxDur = kind => { const days = periodDays(); return MEMBERS.filter(inScope).reduce((mx, m) => Math.max(mx, Math.round(hoursFor(m, kind, days))), 0); };
+  const opText = f => (f.a !== "" && f.b !== "" ? `${fmtDur(f.a)} – ${fmtDur(f.b)}` : f.a !== "" ? `≥ ${fmtDur(f.a)}` : `≤ ${fmtDur(f.b)}`);
 
   // Filter popovers are built on open, so they always reflect state.
   function openFilterMenu(wrap) {
@@ -446,37 +457,102 @@
   }
   function buildHourMenu(menu, kind) {
     menu.classList.add("menu--hours");
+    menu.dataset.clearJs = ""; /* Clear selection is shown/hidden here, not by the shared CSS rule */
     const f = state.hourFilters[kind] || {};
-    /* Number field with the table's sort chevrons as a stepper (mouse only; the arrow keys already step the input). */
-    const num = (attr, v, label) => `<div class="field">${JibbleNum.html(`min="0" step="0.5" ${attr} value="${v}"`, label)}</div>`; /* shared/num-field.js */
-    const radio = (op, label) => `<label class="menu__opt menu__opt--radio"><input type="radio" name="op-${kind}" value="${op}" ${f.op === op ? "checked" : ""}><span class="radio-dot"></span><span>${label}</span></label>
-      <div class="hrs" data-op="${op}" ${f.op === op ? "" : "hidden"}>${op === "between"
-        ? `${num("data-a", f.op === op ? f.a : "", "From hours")} and ${num("data-b", f.op === op ? f.b : "", "To hours")} hours`
-        : `${num("data-a", f.op === op ? f.a : "", "Hours")} hours`}</div>`;
+    /* Two clearable duration fields. Empty states say what empty means: From "00:00", To the longest timesheet
+       in the period (empty To = no upper limit). Each takes hours (10, 10.5, 10,5) or h:mm (10:30). Both empty: no filter. */
+    const val = k => (f.op === "range" ? fieldDur(f[k]) : "");
+    const field = (attr, k, label, ph) => `<div class="field hrs__field"><input type="text" ${attr} placeholder="${ph}" value="${val(k)}" aria-label="${label}" autocomplete="off" spellcheck="false"><button type="button" class="field-search__clear hrs__clear" data-fclear aria-label="Clear ${label.toLowerCase()}" title="Clear" ${val(k) === "" ? "hidden" : ""}>${icon("x-circle", "i i-16")}</button></div>`;
+    const has = f.op === "range";
+    /* Range slider with a histogram of members' hours (members in scope, this period, no filters).
+       Two native range inputs share one track (keyboard and screen readers get two sliders); 15-minute steps.
+       Left thumb at 0 = empty From, right thumb at the max = empty To (no limit). */
+    const STEP = 15, BINS = 28;
+    const days = periodDays(), mins = MEMBERS.filter(inScope).map(m => Math.round(hoursFor(m, kind, days)));
+    const MAX = Math.ceil(Math.max(0, ...mins) / STEP) * STEP;
+    const counts = Array(BINS).fill(0);
+    mins.forEach(v => { counts[Math.min(BINS - 1, Math.floor(v / (MAX || 1) * BINS))]++; });
+    const peak = Math.max(1, ...counts); /* bar height ∝ √count, so small groups stay visible next to one big one */
+    const slider = MAX ? `<div class="hslider" data-slider>
+        <div class="hslider__bars" aria-hidden="true">${counts.map(c => `<i style="--h:${Math.sqrt(c / peak)}"${c ? " data-n" : ""}></i>`).join("")}</div>
+        <div class="hslider__track" aria-hidden="true"></div>
+        <input type="range" class="hslider__in" data-lo min="0" max="${MAX}" step="${STEP}" aria-label="Minimum hours">
+        <input type="range" class="hslider__in" data-hi min="0" max="${MAX}" step="${STEP}" aria-label="Maximum hours">
+      </div>` : "";
     menu.innerHTML = `
-      <label class="menu__opt"><input type="checkbox" data-exrest ${f.exRest ? "checked" : ""}><span class="box">${icon("check")}</span><span>Exclude rest days &amp; public holidays</span></label>
-      <label class="menu__opt"><input type="checkbox" data-exoff ${f.exOff ? "checked" : ""}><span class="box">${icon("check")}</span><span>Exclude time offs</span></label>
-      <hr class="menu__sep">
-      ${radio("more", "More than")}${radio("less", "Less than")}${radio("between", "Between")}${radio("equal", "Equal to")}
+      <div class="hrs hrs--range">${field("data-a", "a", "From, hours", "00:00")}<span class="hrs__dash" aria-hidden="true">–</span>${field("data-b", "b", "To, hours", fieldDur(maxDur(kind)))}</div>
+      ${slider}
       <p class="form-error" data-err hidden></p>
-      <div class="menu__foot"><button type="button" data-clear ${state.hourFilters[kind] ? "" : "hidden"}>Clear selection</button><button type="button" data-apply class="is-primary">Apply</button></div>`;
-    menu.onchange = e => {
-      if (e.target.type === "radio") menu.querySelectorAll(".hrs").forEach(h => { h.hidden = h.dataset.op !== e.target.value; if (!h.hidden) h.querySelector("input").focus(); });
+      <hr class="menu__sep">
+      <label class="menu__opt"><input type="checkbox" data-exrest ${f.exRest ? "checked" : ""} ${has ? "" : "disabled"}><span class="box">${icon("check")}</span><span>Exclude rest days &amp; public holidays</span></label>
+      <label class="menu__opt"><input type="checkbox" data-exoff ${f.exOff ? "checked" : ""} ${has ? "" : "disabled"}><span class="box">${icon("check")}</span><span>Exclude time offs</span></label>
+      <div class="menu__foot"><button type="button" data-clear ${has ? "" : "hidden"}>Clear selection</button></div>`;
+    const inA = menu.querySelector("[data-a]"), inB = menu.querySelector("[data-b]"), err = menu.querySelector("[data-err]");
+    /* Field state: each clear (x) shows while its field has a value; Exclude options need at least one value; Clear selection shows while a filter is applied. */
+    const sync = () => {
+      menu.querySelectorAll(".hrs__field").forEach(w => { w.querySelector("[data-fclear]").hidden = w.querySelector("input").value === ""; });
+      const any = inA.value !== "" || inB.value !== "";
+      menu.querySelectorAll("[data-exrest], [data-exoff]").forEach(c => { c.disabled = !any; });
+      menu.querySelector("[data-clear]").hidden = !state.hourFilters[kind]; /* only once the filter has applied and the table updated */
     };
-    menu.onclick = e => {
-      if (e.target.closest("[data-sclear]")) { e.preventDefault(); const i = menu.querySelector("[data-msearch]"); i.value = ""; i.dispatchEvent(new Event("input", { bubbles: true })); i.focus(); }
-      if (e.target.closest("[data-clear]")) { state.hourFilters[kind] = null; state.page = 1; closeMenus(true); renderList(); renderFilters(); }
-      if (e.target.closest("[data-apply]")) {
-        const op = menu.querySelector("input[type=radio]:checked")?.value || null;
-        const box = op ? menu.querySelector(`.hrs[data-op="${op}"]`) : null;
-        const a = box ? box.querySelector("[data-a]").value : "", b = box && box.querySelector("[data-b]") ? box.querySelector("[data-b]").value : "";
-        const err = menu.querySelector("[data-err]");
-        if (op && (a === "" || (op === "between" && b === ""))) { err.textContent = "Enter the hours to compare against."; err.hidden = false; return; }
-        state.hourFilters[kind] = { op, a, b, exRest: menu.querySelector("[data-exrest]").checked, exOff: menu.querySelector("[data-exoff]").checked };
-        state.page = 1; closeMenus(true); renderList(); renderFilters();
+    const sl = menu.querySelector("[data-slider]"), lo = sl?.querySelector("[data-lo]"), hi = sl?.querySelector("[data-hi]");
+    const bars = sl ? [...sl.querySelectorAll(".hslider__bars i")] : [];
+    /* Paint the slider from its two values: track fill, in-range bars, and which thumb sits on top near the ends. */
+    const paint = () => {
+      if (!sl) return;
+      const a = +lo.value, b = +hi.value;
+      sl.style.setProperty("--lo", a / MAX); sl.style.setProperty("--hi", b / MAX);
+      bars.forEach((bar, i) => { const s0 = i / BINS * MAX, s1 = (i + 1) / BINS * MAX; bar.classList.toggle("is-in", s1 > a && s0 < b); });
+      lo.classList.toggle("is-top", a >= MAX - STEP);
+      lo.setAttribute("aria-valuetext", a ? fmtDur(a) : "No minimum"); hi.setAttribute("aria-valuetext", b >= MAX ? "No maximum" : fmtDur(b));
+    };
+    /* Fields → slider (unreadable text leaves the thumbs where they are). */
+    const fromFields = () => {
+      if (!sl) return;
+      const a = parseDur(inA.value), b = parseDur(inB.value);
+      if (a !== null) lo.value = a === "" ? 0 : Math.min(a, MAX);
+      if (b !== null) hi.value = b === "" ? MAX : Math.min(b, MAX);
+      paint();
+    };
+    fromFields();
+    /* No Apply: the filter applies itself 0.5s after the last change, and right away on Enter. */
+    let timer = null;
+    const commit = () => {
+      clearTimeout(timer); timer = null;
+      const a = parseDur(inA.value), b = parseDur(inB.value);
+      if (a === null || b === null) { err.textContent = "Enter hours as 10, 10.5 or 10:30."; err.hidden = false; return; }
+      if (a !== "" && b !== "" && a > b) { err.textContent = "From can't be more than To."; err.hidden = false; return; }
+      err.hidden = true;
+      const prev = state.hourFilters[kind];
+      if (a === "" && b === "") { if (!prev) return; state.hourFilters[kind] = null; }
+      else state.hourFilters[kind] = { op: "range", a, b, exRest: menu.querySelector("[data-exrest]").checked, exOff: menu.querySelector("[data-exoff]").checked };
+      state.page = 1; renderList(); renderHourBtn(kind); sync();
+    };
+    const schedule = () => { clearTimeout(timer); timer = setTimeout(commit, 500); };
+    menu.oninput = e => {
+      if (e.target.matches(".hrs input")) { err.hidden = true; fromFields(); sync(); schedule(); }
+      if (e.target.matches(".hslider__in")) { /* slider → fields; thumbs can't cross */
+        if (+lo.value > +hi.value) (e.target === lo ? lo : hi).value = e.target === lo ? hi.value : lo.value;
+        inA.value = +lo.value ? fieldDur(+lo.value) : ""; inB.value = +hi.value >= MAX ? "" : fieldDur(+hi.value);
+        err.hidden = true; paint(); sync(); schedule();
       }
     };
-    menu.onkeydown = e => { if (e.key === "Enter" && e.target.matches(".hrs input")) { e.preventDefault(); menu.querySelector("[data-apply]").click(); } };
+    menu.onchange = e => { if (e.target.matches("[data-exrest], [data-exoff]")) schedule(); };
+    menu.onclick = e => {
+      const fc = e.target.closest("[data-fclear]");
+      if (fc) { const i = fc.closest(".hrs__field").querySelector("input"); i.value = ""; i.focus(); err.hidden = true; fromFields(); sync(); schedule(); }
+      if (e.target.closest("[data-clear]")) { clearTimeout(timer); state.hourFilters[kind] = null; state.page = 1; closeMenus(true); renderList(); renderFilters(); }
+    };
+    menu.onkeydown = e => { if (e.key === "Enter" && e.target.matches(".hrs input")) { e.preventDefault(); commit(); } };
+  }
+  // Update an hours filter button (label, active state) in place, keeping its menu open.
+  function renderHourBtn(kind) {
+    const btn = $(`#filters [data-f="h:${kind}"] .filter__btn`);
+    if (!btn) return renderFilters();
+    const f = state.hourFilters[kind], on = f && f.op;
+    btn.classList.toggle("is-active", !!on);
+    btn.querySelector("span").textContent = on ? `${HOUR_DEFS[kind]}: ${opText(f)}` : HOUR_DEFS[kind];
+    $("#clearAll").hidden = activeFilterCount() === 0 && !state.search;
   }
   // Re-render filter buttons without losing the open menu.
   function renderFiltersKeepMenu() {
@@ -484,11 +560,10 @@
     const wrap = openMenu.menu.closest(".filter[data-f]");
     if (!wrap) return renderFilters();
     const id = wrap.dataset.f, def = FILTER_DEFS[id], s = state.filters[id], btn = wrap.querySelector(".filter__btn");
-    let label = def.label; if (s.size === 1) label = def.opts().find(o => s.has(o.id))?.name || def.label;
     btn.classList.toggle("is-active", s.size > 0);
-    btn.querySelector("span").textContent = label;
+    btn.querySelector("span").textContent = def.label;
     btn.querySelector(".filter__count")?.remove();
-    if (s.size > 1) btn.querySelector("span").insertAdjacentHTML("afterend", ` <span class="filter__count">${s.size}</span>`);
+    if (s.size) btn.querySelector("span").insertAdjacentHTML("afterend", ` <span class="filter__count">${s.size}</span>`);
     $("#clearAll").hidden = activeFilterCount() === 0 && !state.search;
   }
 
@@ -798,14 +873,10 @@
     }
     const shift = viewerShift(m);
     const none = `<span class="is-empty">–</span>`;
-    // Flat layout variant (?layout=flat, shared/spa-router.js): a borderless list, activity and project chips with the note under them in one column.
-    const flat = document.documentElement.dataset.layout === "flat";
-    list.innerHTML = `<table class="elist${flat ? " elist--list" : ""}"><caption class="sr-only">Time entries, ${fmtDay(day)}</caption>
-      ${flat
-        ? `<colgroup><col class="col-entry"><col class="col-type"><col class="col-flags"><col><col class="col-dur"><col class="col-ops"></colgroup>
-      <thead class="sr-only"><tr><th scope="col">Time entry</th><th scope="col">Type</th><th scope="col">Details</th><th scope="col">Activity, project and note</th><th scope="col">Duration</th><th scope="col">Actions</th></tr></thead>`
-        : `<colgroup><col class="col-entry"><col class="col-type"><col class="col-flags"><col class="col-act"><col class="col-proj"><col><col class="col-dur"><col class="col-ops"></colgroup>
-      <thead><tr><th scope="col">Time entry</th><th scope="col">Type</th><th scope="col"><span class="sr-only">Details</span></th><th scope="col">Activity</th><th scope="col">Project</th><th scope="col">Note</th><th scope="col" class="c-dur">Duration</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>`}
+    // Flat layout (default): a borderless list, activity and project chips with the note under them in one column.
+    list.innerHTML = `<table class="elist elist--list"><caption class="sr-only">Time entries, ${fmtDay(day)}</caption>
+      <colgroup><col class="col-entry"><col class="col-type"><col class="col-flags"><col><col class="col-dur"><col class="col-ops"></colgroup>
+      <thead class="sr-only"><tr><th scope="col">Time entry</th><th scope="col">Type</th><th scope="col">Details</th><th scope="col">Activity, project and note</th><th scope="col">Duration</th><th scope="col">Actions</th></tr></thead>
       <tbody>${rows.concat(hours).map((e, rowIdx) => {
       const A = e.act && ACTIVITIES.find(a => a.id === e.act), Pj = e.proj && PROJECTS.find(p => p.id === e.proj);
       const d = c.durs.get(e.id);
@@ -835,11 +906,7 @@
         <td><span class="elist__entry">${photo}<span class="c-time">${timeTxt}</span></span></td>
         <td>${typeChip}</td>
         <td><span class="flags">${flags}</span></td>
-        ${flat
-          ? `<td>${A || Pj || e.note ? `<div class="elist__meta">${A || Pj ? `<div class="elist__chips">${A ? act : ""}${Pj ? proj : ""}</div>` : ""}${e.note ? note : ""}</div>` : ""}</td>`
-          : `<td>${act}</td>
-        <td>${proj}</td>
-        <td>${note}</td>`}
+        <td>${A || Pj || e.note ? `<div class="elist__meta">${A || Pj ? `<div class="elist__chips">${A ? act : ""}${Pj ? proj : ""}</div>` : ""}${e.note ? note : ""}</div>` : ""}</td>
         <td class="c-dur">${dur}</td>
         <td class="c-ops">${e.deleted ? `<span class="tag tag--deleted">Deleted</span>` : `<span class="entry__acts"><button class="icon-btn" data-edit="${e.id}" aria-label="Edit ${esc(label)}" title="Edit">${icon("pencil")}</button><button class="icon-btn" data-del="${e.id}" aria-label="Delete ${esc(label)}" title="Delete">${icon("trash")}</button></span>`}</td>
       </tr>`;
@@ -1348,9 +1415,9 @@
     $("#apBulkApproveLbl").textContent = mixed ? `Approve ${approve.length}` : "Approve";
     $("#apBulkReopenLbl").textContent = mixed ? `Reopen ${reopen.length}` : "Reopen";
     $("#statusBtn").classList.toggle("is-active", AP.statuses.size > 0);
-    $("#statusLabel").textContent = AP.statuses.size === 1 ? AP_STATUS[[...AP.statuses][0]] : "Statuses";
-    $("#statusCount").textContent = AP.statuses.size > 1 ? AP.statuses.size : "";
-    $("#statusCount").hidden = AP.statuses.size < 2;
+    $("#statusLabel").textContent = "Statuses";
+    $("#statusCount").textContent = AP.statuses.size || "";
+    $("#statusCount").hidden = !AP.statuses.size;
   }
   // After a re-render, put focus back on the row's control (or the table) so keyboard users keep their place.
   function apFocus(id) {
@@ -1366,7 +1433,7 @@
   }
   function buildStatusMenu() {
     const menu = $("#statusMenu");
-    menu.innerHTML = `<div>${Object.entries(AP_STATUS).map(([id, n]) => `<label class="menu__opt"><input type="checkbox" value="${id}" ${AP.statuses.has(id) ? "checked" : ""}><span class="box">${icon("check")}</span><span>${n}</span></label>`).join("")}</div>
+    menu.innerHTML = `<div data-list>${Object.entries(AP_STATUS).map(([id, n]) => `<label class="menu__opt"><input type="checkbox" value="${id}" ${AP.statuses.has(id) ? "checked" : ""}><span class="box">${icon("check")}</span><span>${n}</span></label>`).join("")}</div>
       <div class="menu__foot"><button type="button" data-clear>Clear selection</button></div>`;
     menu.onchange = e => { const i = e.target; if (i.checked) AP.statuses.add(i.value); else AP.statuses.delete(i.value); renderApprovals(); };
     menu.onclick = e => { if (e.target.closest("[data-clear]")) { AP.statuses.clear(); menu.querySelectorAll("input").forEach(i => { i.checked = false; }); renderApprovals(); menu.querySelector("input")?.focus(); } };
@@ -1438,22 +1505,18 @@
   $("#filters").addEventListener("click", e => {
     const b = e.target.closest(".filter__btn"); if (b) openFilterMenu(b.closest(".filter"));
   });
-  // More filters: ticks are staged in the menu and only take effect on Apply; closing the menu discards them.
+  // More filters: each tick adds or removes its filter at once (no Apply); the menu stays open. Unticking clears the filter's values.
   $("#addFilterBtn").addEventListener("click", () => {
     const menu = $("#addFilterMenu");
     if (menu.hidden) menu.innerHTML = Object.keys(FILTER_DEFS).filter(k => FILTER_DEFS[k].extra)
-      .map(k => `<label class="menu__opt"><input type="checkbox" value="${k}" ${state.extra.includes(k) ? "checked" : ""}><span class="box">${icon("check")}</span><span>${esc(FILTER_DEFS[k].label)}</span></label>`).join("")
-      + `<div class="menu__foot menu__foot--end"><button type="button" data-apply class="is-primary">Apply</button></div>`;
+      .map(k => `<label class="menu__opt"><input type="checkbox" value="${k}" ${state.extra.includes(k) ? "checked" : ""}><span class="box">${icon("check")}</span><span>${esc(FILTER_DEFS[k].label)}</span></label>`).join("");
     toggleMenu($("#addFilterBtn"), menu);
   });
-  $("#addFilterMenu").addEventListener("click", e => {
-    if (!e.target.closest("[data-apply]")) return;
-    const on = [...$("#addFilterMenu").querySelectorAll("input[type=checkbox]:checked")].map(i => i.value);
-    const removed = state.extra.filter(k => !on.includes(k));
-    removed.forEach(k => state.filters[k].clear());
-    state.extra = [...state.extra.filter(k => on.includes(k)), ...on.filter(k => !state.extra.includes(k))];
-    if (removed.length) state.page = 1;
-    closeMenus(true); renderList(); renderFilters();
+  $("#addFilterMenu").addEventListener("change", e => {
+    const k = e.target.matches("input[type=checkbox]") && e.target.value; if (!k) return;
+    if (e.target.checked) { if (!state.extra.includes(k)) state.extra.push(k); }
+    else { state.extra = state.extra.filter(x => x !== k); if (state.filters[k].size) { state.filters[k].clear(); state.page = 1; } }
+    renderList(); renderFilters();
   });
   function clearAll() {
     Object.values(state.filters).forEach(s => s.clear());

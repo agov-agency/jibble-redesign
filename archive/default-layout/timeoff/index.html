@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jibble - Time off</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="../shared/tokens.css">
+<link rel="stylesheet" href="../shared/motion.css">
+<link rel="stylesheet" href="../shared/layout.css">
+<link rel="stylesheet" href="../shared/shell.css">
+<link rel="stylesheet" href="../shared/components.css">
+<link rel="stylesheet" href="../shared/layout-flat.css">
+<link rel="stylesheet" href="timeoff.css">
+<script src="../shared/spa-router.js"></script>
+</head>
+<body>
+
+<script src="../shared/icons.js"></script>
+
+
+<div class="app" id="app">
+  <aside class="sidebar" aria-label="Main">
+    <div class="sidebar__head">
+      <a class="logo" href="../dashboard/index.html" aria-label="Jibble home">
+        <img class="logo__mark" src="../shared/assets/jibble-mark.svg" alt="" width="20" height="20">
+        <img class="logo__word" src="../shared/assets/jibble-wordmark.svg" alt="Jibble" width="60.3054" height="18">
+      </a>
+      <button class="icon-btn sidebar__collapse" id="collapseBtn" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar">
+        <svg class="i" aria-hidden="true"><use href="#i-collapse"/></svg>
+      </button>
+    </div>
+
+    <nav class="nav l-stack" aria-label="Primary">
+      <p class="nav__label"><span>Main</span></p>
+      <a class="nav__item" href="../dashboard/index.html"><svg class="i" aria-hidden="true"><use href="#i-nav-dashboard"/></svg><span>Dashboard</span></a>
+      <a class="nav__item" href="../timesheets/index.html"><svg class="i" aria-hidden="true"><use href="#i-nav-clock"/></svg><span>Timesheets</span></a>
+      <a class="nav__item" href="../live/index.html"><svg class="i" aria-hidden="true"><use href="#i-nav-live-location"/></svg><span>Live locations</span></a>
+      <a class="nav__item is-current" href="#/calendar" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-nav-timeoff-fill"/></svg><span>Time off</span></a>
+      <a class="nav__item" href="../overtime/index.html"><svg class="i" aria-hidden="true"><use href="#i-hours-overtime"/></svg><span>Overtime bank</span></a>
+      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-reports"/></svg><span>Reports</span></a>
+      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-invoice"/></svg><span>Invoices</span></a>
+      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg><span>Productivity</span></a>
+      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-spark"/></svg><span>Jibble AI</span></a>
+
+      <button type="button" class="nav__label nav__toggle" aria-expanded="true" aria-controls="navSettings"><span>Settings</span><svg class="i nav__chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+      <div class="nav__sub l-stack" id="navSettings">
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-people"/></svg><span>People</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-timetrack"/></svg><span>Time tracking</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-calendar"/></svg><span>Work schedules</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-timeoff"/></svg><span>Time off &amp; holidays</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-map"/></svg><span>Locations</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-activities"/></svg><span>Activities &amp; Projects</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-org"/></svg><span>Organization</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-integrations"/></svg><span>Integrations</span></a>
+      </div>
+    </nav>
+
+    <div class="sidebar__foot l-stack">
+      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span>Get the app</span></a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar__left">
+        <div class="tabs" role="tablist" aria-label="Time off" id="viewTabs">
+          <a role="tab" class="tabs__tab" href="#/calendar" id="tabCalendar" data-view="calendar" aria-controls="viewCalendar" aria-selected="true">Calendar</a>
+          <a role="tab" class="tabs__tab" href="#/requests" id="tabRequests" data-view="requests" aria-controls="viewRequests" aria-selected="false" tabindex="-1">Requests <span class="count-pill" id="pendingCount" hidden></span></a>
+          <button type="button" role="tab" class="tabs__tab" id="tabBalances" data-proto="off" aria-selected="false" tabindex="-1">Balances</button>
+        </div>
+      </div>
+      <div class="topbar__right" id="topbarRight"></div>
+    </header>
+
+    <main class="content" id="content">
+      <h1 class="sr-only">Time off</h1>
+      <div class="scope-row l-cluster l-cluster--between">
+        <div class="seg scope-switch" role="radiogroup" aria-label="Members shown" id="scopeSeg">
+          <button role="radio" class="seg__opt" aria-checked="true" data-scope="org">Organization</button>
+          <button role="radio" class="seg__opt" aria-checked="false" data-scope="managed" tabindex="-1">Managed by me</button>
+          <button role="radio" class="seg__opt" aria-checked="false" data-scope="personal" tabindex="-1">Personal</button>
+        </div>
+        <div class="filter" id="rangeFilter" hidden><button type="button" class="filter__btn" id="rangeBtn"><span>Any dates</span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button></div>
+        <div class="stepper" id="yearBar" hidden>
+          <button class="round-btn round-btn--outline round-btn--36" id="yearPrev" aria-label="Previous year"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+          <div class="filter"><button type="button" class="filter__btn" id="yearBtn"><span id="yearLabel" aria-live="polite">2026</span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button></div>
+          <button class="round-btn round-btn--outline round-btn--36" id="yearNext" aria-label="Next year"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+        </div>
+        <button class="btn btn--ink btn--36 scope-row__add" id="balAdd" data-add hidden><svg class="i i-16" aria-hidden="true"><use href="#i-plus"/></svg>Add time off</button>
+      </div>
+
+      <!-- ============ Calendar ============ -->
+      <section id="viewCalendar" class="view" role="tabpanel" aria-labelledby="tabCalendar">
+        <div class="bar">
+          <div class="bar__group">
+            <div class="stepper">
+              <button class="round-btn round-btn--outline round-btn--36" id="monPrev" aria-label="Previous month"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+              <div class="filter"><button type="button" class="filter__btn" id="monBtn"><span id="monLabel" aria-live="polite">November 2026</span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button></div>
+              <button class="round-btn round-btn--outline round-btn--36" id="monNext" aria-label="Next month"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+            </div>
+            <div class="reveal is-hidden" id="monTodayWrap" inert><div><button class="btn btn--outlined btn--36" id="monToday">Today</button></div></div>
+          </div>
+          <div class="bar__group">
+            <div class="filter">
+              <button class="filter__btn" id="legendBtn" aria-haspopup="true" aria-expanded="false" aria-controls="legendMenu"><span>Policies</span><span class="filter__count" id="legendCount" hidden></span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+              <div class="menu menu--legend is-right" id="legendMenu" role="group" aria-label="Show policies" hidden></div>
+            </div>
+            <button class="btn btn--ink btn--36" data-add><svg class="i i-16" aria-hidden="true"><use href="#i-plus"/></svg>Add time off</button>
+          </div>
+        </div>
+        <div class="cal" id="cal" role="grid" aria-labelledby="monLabel"></div>
+      </section>
+
+      <!-- ============ Requests ============ -->
+      <section id="viewRequests" class="view" role="tabpanel" aria-labelledby="tabRequests" hidden>
+        <div class="bar bar--filters">
+          <label class="field-search">
+            <svg class="i i-16" aria-hidden="true"><use href="#i-search"/></svg>
+            <span class="sr-only">Search members</span>
+            <input type="search" id="reqSearch" placeholder="Search" autocomplete="off">
+            <button type="button" class="field-search__clear" data-field-clear aria-label="Clear search" title="Clear search" hidden><svg class="i i-16" aria-hidden="true"><use href="#i-x-circle"/></svg></button>
+          </label>
+          <div class="filter">
+            <button class="filter__btn" id="statusBtn" aria-haspopup="true" aria-expanded="false" aria-controls="statusMenu"><span>Status</span><span class="filter__count" id="statusCount" hidden></span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+            <div class="menu menu--legend" id="statusMenu" role="group" aria-label="Filter by status" hidden></div>
+          </div>
+          <div class="filter">
+            <button class="filter__btn" id="polBtn" aria-haspopup="true" aria-expanded="false" aria-controls="polMenu"><span>Policy</span><span class="filter__count" id="polCount" hidden></span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+            <div class="menu menu--legend" id="polMenu" role="group" aria-label="Filter by policy" hidden></div>
+          </div>
+          <div class="filter">
+            <button class="filter__btn" id="grpBtn" aria-haspopup="true" aria-expanded="false" aria-controls="grpMenu"><span>Groups</span><span class="filter__count" id="grpCount" hidden></span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+            <div class="menu menu--legend" id="grpMenu" role="group" aria-label="Filter by groups" hidden></div>
+          </div>
+          <div class="filter">
+            <button class="filter__btn" id="posnBtn" aria-haspopup="true" aria-expanded="false" aria-controls="posnMenu"><span>Positions</span><span class="filter__count" id="posnCount" hidden></span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+            <div class="menu menu--legend" id="posnMenu" role="group" aria-label="Filter by positions" hidden></div>
+          </div>
+          <div class="filter">
+            <button class="filter__btn" id="empBtn" aria-haspopup="true" aria-expanded="false" aria-controls="empMenu"><span>Employment types</span><span class="filter__count" id="empCount" hidden></span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+            <div class="menu menu--legend" id="empMenu" role="group" aria-label="Filter by employment types" hidden></div>
+          </div>
+          <button class="filter__btn filter__btn--chip" id="memberChip" hidden><span id="memberChipLabel"></span><span class="filter__x" aria-label="Clear member filter"><svg class="i i-16" aria-hidden="true"><use href="#i-x"/></svg></span></button>
+          <button class="link-btn" id="reqClear" hidden>Clear filters</button>
+  <div class="bar__group bar__group--end">
+              <button class="btn btn--outlined btn--36" id="exportBtn"><svg class="i i-16" aria-hidden="true"><use href="#i-download"/></svg>Export XLSX</button>
+              <button class="btn btn--ink btn--36" data-add><svg class="i i-16" aria-hidden="true"><use href="#i-plus"/></svg>Add time off</button>
+            </div>
+        </div>
+        <div class="tbl-wrap" role="region" aria-label="Time off requests" tabindex="0">
+          <table class="tbl" id="reqTable">
+            <thead><tr>
+              <th scope="col" class="c-member">Member</th><th scope="col">Policy</th><th scope="col">Dates</th>
+              <th scope="col" class="c-num">Duration</th><th scope="col">Status</th><th scope="col">Requested</th><th scope="col" class="c-acts"><span class="sr-only">Actions</span></th>
+            </tr></thead>
+            <tbody id="reqBody"></tbody>
+          </table>
+        </div>
+        <p class="grid-empty" id="reqEmpty" hidden></p>
+      </section>
+
+      <!-- ============ Balances ============ -->
+      <section id="viewBalances" class="view" role="tabpanel" hidden>
+        <!-- Balances is not part of this prototype: its tab shows a toast and no route reaches this view (kept dormant; to restore, give the tab href="#/balances" and add "balances" to VIEWS in timeoff.js). -->
+        <div class="bal-split">
+          <nav class="bal-members" aria-label="Members">
+            <label class="field-search bal-members__search">
+              <svg class="i i-16" aria-hidden="true"><use href="#i-search"/></svg>
+              <span class="sr-only">Search members</span>
+              <input type="search" id="balSearch" placeholder="Search members" autocomplete="off">
+            <button type="button" class="field-search__clear" data-field-clear aria-label="Clear search" title="Clear search" hidden><svg class="i i-16" aria-hidden="true"><use href="#i-x-circle"/></svg></button>
+            </label>
+            <ul class="bal-members__list" id="balMembers" role="listbox" aria-label="Choose a member"></ul>
+            <p class="bal-members__empty" id="balEmpty" hidden></p>
+          </nav>
+          <div class="bal-main">
+            <div class="tbl-wrap" role="region" aria-label="Leave balances" tabindex="0">
+              <table class="tbl" id="balTable">
+                <thead><tr>
+                  <th scope="col">Leave policy</th>
+                  <th scope="col" class="c-num">Carryover</th>
+                  <th scope="col" class="c-num">Entitled</th>
+                  <th scope="col" class="c-num">Amendments</th>
+                  <th scope="col" class="c-num">Taken</th>
+                  <th scope="col" class="c-num">Balance</th>
+                  <th scope="col" class="c-acts"><span class="sr-only">Actions</span></th>
+                </tr></thead>
+                <tbody id="balBody"></tbody>
+              </table>
+            </div>
+            <p class="panel-note">Working days in the calendar year. Weekends and public holidays are not counted.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+
+<!-- Add / edit time off -->
+<aside class="drawer" id="addDrawer" role="dialog" aria-modal="true" aria-labelledby="addTitle" hidden>
+  <header class="drawer__head">
+    <h2 class="drawer__title" id="addTitle">Add time off</h2>
+    <button type="button" class="round-btn drawer__close" data-close aria-label="Close panel"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <form class="drawer__body" id="addForm" novalidate>
+    <div class="field"><span class="field__label">Member</span><select name="m" id="fMember" required></select></div>
+    <div class="field"><span class="field__label">Policy <span class="field__aside" id="fPolicyAside"></span></span><select name="policy" id="fPolicy" required></select></div>
+    <div class="pair">
+      <div class="field"><span class="field__label">Start date</span><input type="date" name="from" id="fFrom" required></div>
+      <div class="field"><span class="field__label">End date <span class="field__aside">Optional</span></span><input type="date" name="to" id="fTo"></div>
+    </div>
+    <div class="half-row l-cluster" id="halfRow">
+      <label class="check"><input type="checkbox" id="fHalf"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>Half day</label>
+      <div class="seg" role="radiogroup" aria-label="Which half" id="halfSeg" hidden>
+        <button type="button" role="radio" class="seg__opt" data-half="am" aria-checked="true">Morning</button>
+        <button type="button" role="radio" class="seg__opt" data-half="pm" aria-checked="false" tabindex="-1">Afternoon</button>
+      </div>
+    </div>
+    <div class="summary" id="fSummary" aria-live="polite" hidden></div>
+    <label class="field"><span class="field__label">Note <span class="field__aside">Optional</span></span><textarea name="note" id="fNote" rows="3" maxlength="300" placeholder="Add a reason or note"></textarea></label>
+    <p class="form-error" id="addError" role="alert" hidden></p>
+  </form>
+  <footer class="drawer__foot">
+    <button class="btn btn--outlined" data-close>Cancel</button>
+    <button class="btn btn--ink" form="addForm" type="submit" id="addSave">Add time off</button>
+  </footer>
+</aside>
+
+<!-- Request detail -->
+<aside class="drawer" id="detDrawer" role="dialog" aria-modal="true" aria-labelledby="detTitle" hidden>
+  <header class="drawer__head">
+    <h2 class="drawer__title" id="detTitle">Time off</h2>
+    <button type="button" class="round-btn drawer__close" data-close aria-label="Close panel"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="drawer__body" id="detBody"></div>
+  <footer class="drawer__foot" id="detFoot"></footer>
+</aside>
+
+<!-- Balance adjustment -->
+<aside class="drawer" id="amdDrawer" role="dialog" aria-modal="true" aria-labelledby="amdTitle" hidden>
+  <header class="drawer__head">
+    <h2 class="drawer__title" id="amdTitle">Adjust balance</h2>
+    <button type="button" class="round-btn drawer__close" data-close aria-label="Close panel"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <form class="drawer__body" id="amdForm" novalidate>
+    <div class="det-bal" id="amdSummary"></div>
+    <div class="field"><span class="field__label">Adjust by</span>
+      <div class="seg seg--full" id="amdDir" role="radiogroup" aria-label="Direction">
+        <button type="button" class="seg__opt" role="radio" aria-checked="true" data-dir="1">Add days</button>
+        <button type="button" class="seg__opt" role="radio" aria-checked="false" tabindex="-1" data-dir="-1">Deduct days</button>
+      </div>
+    </div>
+    <label class="field"><span class="field__label">Days</span><input type="number" id="amdDays" min="0.5" max="365" step="0.5" value="1" required></label>
+    <label class="field"><span class="field__label">Reason <span class="field__aside">Optional</span></span><textarea id="amdNote" rows="2" maxlength="200" placeholder="For example, extra day for overtime"></textarea></label>
+    <p class="form-error" id="amdError" role="alert" hidden></p>
+    <div id="amdHistory"></div>
+  </form>
+  <footer class="drawer__foot">
+    <button class="btn btn--outlined" data-close>Cancel</button>
+    <button class="btn btn--ink" form="amdForm" type="submit">Save adjustment</button>
+  </footer>
+</aside>
+
+<!-- Day list ("+N more") -->
+<aside class="drawer" id="dayDrawer" role="dialog" aria-modal="true" aria-labelledby="dayTitle" hidden>
+  <header class="drawer__head">
+    <h2 class="drawer__title" id="dayTitle"></h2>
+    <button type="button" class="round-btn drawer__close" data-close aria-label="Close panel"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="drawer__body" id="dayBody"></div>
+  <footer class="drawer__foot">
+    <button class="btn btn--ink btn--36" id="dayAdd"><svg class="i i-16" aria-hidden="true"><use href="#i-plus"/></svg>Add time off on this day</button>
+  </footer>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="../shared/avatars.js"></script>
+<script src="../shared/topbar.js"></script>
+<script src="../shared/menu-motion.js"></script>
+<script src="../shared/avatar-colors.js"></script>
+<script src="../shared/menu-search.js"></script>
+<script src="../shared/date-picker.js"></script>
+<script src="../shared/range-picker.js"></script>
+<script src="../shared/dropdown.js"></script>
+<script src="../shared/clock-panel.js"></script>
+<script src="../shared/top-clock.js"></script>
+<script src="../shared/member-cell.js"></script>
+<script src="../shared/time-off-store.js"></script>
+<script src="../shared/time-off-detail.js"></script>
+<script src="timeoff.js"></script>
+<script src="../shared/nav-group.js"></script>
+<script src="../shared/nav-pill.js"></script>
+<script src="../shared/seg-pill.js"></script>
+<script src="../shared/account.js"></script>
+</body>
+</html>

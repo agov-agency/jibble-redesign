@@ -78,6 +78,9 @@
     { id: "m11", name: "Angela Bower", group: "support", loc: "post", sched: "early", status: "out", since: null, managed: false, proj: { desk: 3, onb: 1 }, act: { sup: 3, meet: 1 } },
   ];
   const ME = MEMBERS[0];
+  // Member ids on the Timesheets page (its own demo data): a row in Who's in/out opens that member's timesheet for today.
+  const TS_ID = { me: "jl", m1: "hi", m2: "tr", m3: "dz", m4: "sm", m5: "dm", m6: "ck", m7: "am", m8: "lw", m9: "jh", m10: "hk", m11: "ab" };
+  const tsHref = m => `../timesheets/index.html#/details/${TS_ID[m.id]}/2026-11-${String(TODAY).padStart(2, "0")}`;
 
   const HOLIDAYS = [
     { name: "Thanksgiving Day", cal: "Imported calendar (United States)", from: [11, 26], to: [11, 26], days: 1 },
@@ -397,7 +400,7 @@
       else when = m.since != null ? `Out at ${fmtClock(m.end ?? m.since)}` : "Not in today";
       return `<li class="member" data-status="${m.status}" data-name="${esc(m.name.toLowerCase())}">
         <span class="member__av avatar avatar--40${m.id === "me" ? " avatar--me" : ""}" aria-hidden="true">${window.JibbleAvatars.img(m.name, 40)}</span>
-        <span class="member__text"><span class="member__name">${esc(m.name)}${m.id === "me" ? '<span class="member__you">(you)</span>' : ""}</span>
+        <span class="member__text"><a class="member__name member__go" href="${tsHref(m)}">${esc(m.name)}${m.id === "me" ? '<span class="member__you">(you)</span>' : ""}</a>
         <span class="member__meta text-body-2-slim">${when} · ${esc(loc)}</span></span></li>`;
     }).join("") + `<li class="empty" data-empty hidden><strong></strong><span></span></li>`;
     filterRail(false);
@@ -593,7 +596,6 @@
       const btn = wrap.querySelector(".filter__btn");
       let label;
       if (!set.size) label = cfg.all;
-      else if (set.size === 1) label = esc(cfg.opts.find(o => set.has(o.id)).name);
       else label = `${cfg.many} <span class="filter__count">${set.size}</span>`;
       btn.innerHTML = `<span>${label}</span>${icon("chevron-down", "i")}`;
       btn.classList.toggle("is-active", set.size > 0);

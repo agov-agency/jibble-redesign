@@ -1,0 +1,95 @@
+/* Live locations (Figma 2285:77934): map on the left, Members Board on the right. Routes are out of scope. */
+
+/* The page fills the viewport under the top bar; the map and the board scroll on their own. */
+.content.live {
+  padding: 0; flex: none; /* fixed height, not grown by .main */
+  display: grid; grid-template-columns: minmax(0, 1fr) 424px; grid-template-rows: minmax(0, 1fr); /* ds-allow: board width from Figma (376 + 2 × 24) */
+  height: calc(100vh - var(--topbar-h)); min-height: 480px; /* ds-allow: floor so the board stays usable on short windows */
+}
+
+/* ---------- Map ---------- */
+/* The map sits inset on the page with rounded corners (Figma), 16px from the top, left and bottom; the board's own padding gives the gap on its right. */
+.live__map { position: relative; min-width: 0; overflow: hidden; margin: var(--space-4) 0 var(--space-4) var(--space-4); border-radius: var(--radius); background: var(--surface-150); }
+.live__map .lmap { position: absolute; inset: 0; font: inherit; } /* beats .maplibregl-map { position: relative } */
+.lmap .maplibregl-canvas:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
+.lmap .maplibregl-ctrl-attrib { font-size: var(--text-xs); }
+
+/* Floating controls: white, radius 4, the Figma float shadow. */
+.lmap__zoom { position: absolute; bottom: var(--space-4); z-index: var(--z-raised); background: var(--surface); border-radius: var(--radius); box-shadow: -2px -2px 12px rgb(37 37 37 / .05), 2px 2px 8px rgb(0 0 0 / .05); } /* ds-allow: Figma "Shadow" effect on map controls */
+.lmap__zoom { left: var(--space-4); display: flex; flex-direction: column; overflow: hidden; }
+.lmap__zoom-btn { display: grid; place-items: center; width: 36px; height: 36px; color: var(--ink); transition: background-color var(--dur-fast); }
+.lmap__zoom-btn + .lmap__zoom-btn { border-top: 1px solid var(--surface-200); }
+.lmap__zoom-btn:hover { background: var(--surface-150); }
+.lmap__zoom-btn:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
+.lmap__zoom-btn:disabled { color: var(--ink-subtle); background: var(--surface); cursor: default; }
+
+
+
+/* Pins: a 44 × 46 balloon whose tip marks the point. Only the (possibly scaled) button takes clicks, not its wrapper. */
+.lpin-wrap { pointer-events: none; }
+.lpin-wrap > .lpin { pointer-events: auto; }
+.lpin { position: relative; display: block; width: 44px; height: 46px; padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 2px 4px rgb(7 7 23 / .18)); transition: transform var(--dur-fast) var(--ease-out); transform-origin: 50% 100%; } /* ds-allow: pin drop shadow on the map */
+.lpin__bg { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--surface); }
+.lpin:hover { transform: scale(1.06); }
+.lpin:focus-visible { outline: none; }
+.lpin:focus-visible .lpin__bg { stroke: var(--primary); stroke-width: 2px; }
+/* Location: dark balloon with the number of members there. */
+.lpin--count .lpin__bg { fill: var(--ink); }
+.lpin__n { position: absolute; left: 0; right: 0; top: 11px; text-align: center; font-size: var(--text-md); line-height: 20px; color: var(--surface); font-variant-numeric: tabular-nums; }
+/* Member: a white balloon (48 × 50.2, the same shape) with the avatar inside. */
+.lpin[data-status] { width: 48px; height: 50.18px; } /* ds-allow: 44 × 46.0011 balloon scaled to 48 wide */
+/* Status ring around the avatar: green clocked in, yellow on a break, grey otherwise (as the board's status dot). */
+.lpin__av { position: absolute; left: 4px; top: 4px; width: 40px; height: 40px; border-radius: var(--radius-round); overflow: hidden; box-shadow: 0 0 0 3px var(--ink-subtle); }
+.lpin[data-status="in"] .lpin__av { box-shadow: 0 0 0 3px var(--green); }
+.lpin[data-status="break"] .lpin__av { box-shadow: 0 0 0 3px var(--yellow); }
+.lpin__av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lpin__av.avatar { display: grid; place-items: center; }
+/* The selected member's balloon turns dark. */
+.lpin.is-selected { transform: none; z-index: 1; }
+.lpin.is-selected .lpin__bg { fill: var(--ink); }
+.maplibregl-marker:has(.lpin.is-selected) { z-index: 2; }
+@media (prefers-reduced-motion: reduce) { .lpin { transition: none; } }
+
+/* Member popover: opens over the selected member's pin. One line: status, since when, then activity and device chips. */
+.lpop .maplibregl-popup-content { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-pill); background: var(--surface); box-shadow: var(--shadow-pop); color: var(--ink); font: inherit; white-space: nowrap; }
+.lpop.maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: var(--surface); }
+.lpop__since { font-size: var(--text-sm); line-height: var(--leading-sm-loose); color: var(--ink-650); font-variant-numeric: tabular-nums; }
+.lpop .tag { flex: none; }
+/* Status chips: centre the label on the chip (the shared .tag--ongoing / .tag--break sit it 2px high for table rows). */
+.lpop .tag--ongoing, .lpop .tag--break { padding-bottom: 0; }
+.lpop .tag--ongoing::before, .lpop .tag--break::before { translate: none; }
+
+/* ---------- Members Board ---------- */
+/* Top padding matches the map's top inset; no bottom padding, so the list scrolls to the page edge. */
+.board { display: flex; flex-direction: column; min-height: 0; padding: var(--space-4) var(--space-6) 0; background: var(--surface); }
+.board__title { margin: 0; font-size: var(--text-lg); line-height: var(--leading-lg); font-weight: var(--weight-regular); color: var(--ink); }
+
+/* The location picked on the map, with a way back to all of them. */
+
+.board__search { flex: none; min-width: 0; margin-top: var(--space-4); }
+.board__seg { margin-top: var(--space-4); }
+
+/* List: the shared .members / .member rows (shared/components.css), as in the Dashboard "Who's in/out" rail. */
+.board__list { margin: 0 calc(-1 * var(--space-2)) 0; padding-top: var(--space-3); padding-bottom: var(--space-4); }
+/* The list scrolls from right under the status tabs, so rows are cut by the tabs' edge (no fade, no blank strip in between). */
+
+/* Narrow end of the supported range (1040px): the board keeps its controls, slightly narrower. */
+@media (max-width: 1199px) {
+  .content.live { grid-template-columns: minmax(0, 1fr) 360px; } /* ds-allow: board width at the narrow end */
+  .board { padding-inline: var(--space-4); }
+}
+
+/* ========== Flat layout variant (shared/layout-flat.css, ?layout=flat) ========== */
+/* Map edge to edge; the Members Board is a full-height side panel divided from the map by a line, its blocks flush rather than inset. */
+:root[data-layout="flat"] .live__map { margin: 0; border-radius: 0; }
+:root[data-layout="flat"] .board { padding: 0; border-left: 1px solid var(--border); }
+:root[data-layout="flat"] .board__title { padding: var(--space-4) var(--space-6) 0; }
+:root[data-layout="flat"] .board__search { margin: var(--space-4) var(--space-6) 0; }
+:root[data-layout="flat"] .board__seg { margin: var(--space-4) var(--space-6) 0; }
+:root[data-layout="flat"] .board__list { margin: 0; padding: var(--space-3) var(--space-4) var(--space-4); }
+
+@media (max-width: 1199px) {
+  :root[data-layout="flat"] .board__title { padding-inline: var(--space-4); }
+  :root[data-layout="flat"] .board__search, :root[data-layout="flat"] .board__seg { margin-inline: var(--space-4); }
+  :root[data-layout="flat"] .board__list { padding-inline: var(--space-2); }
+}

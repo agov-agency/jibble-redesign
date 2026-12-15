@@ -115,7 +115,7 @@
   .row-acts { transition: none; }
 }
 
-/* ========== Flat layout variant (shared/layout-flat.css, ?layout=flat) ========== */
+/* ========== Flat layout (default; shared/layout-flat.css) ========== */
 /* ---------- Full-width tables (Balances, Payouts) ---------- */
 :root[data-layout="flat"] .tbl-wrap {
   margin-inline: calc(-1 * var(--pad));

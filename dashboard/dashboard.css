@@ -121,7 +121,7 @@ button.title-go { padding: 0; font: inherit; background: none; border: 0; cursor
    Icon + label: the 24px icons carry ~4-7px of air on the left, so 12px reads as the label side's 18px (text cap ~18px from top).
    Resume: chips sit 12px from top and bottom, so 12px from the right edge; the play glyph has 7px air, so 5px + 1px border reads as 12-13px. */
 .clock__actions .btn--lg { gap: var(--space-0-5); padding: 0 18px 0 var(--space-3); } /* ds-allow: optical, see above. 2px gap + the icon's own air reads ~8-10px, tighter than the 16-18px outside */
-.clock__actions .resume { padding: 0 17px 0 11px; } /* ds-allow: optical: same sides as Clock in (glyph ~19px from the left, content ends 18px from the right; +1px border) */
+.clock__actions .resume { padding: 0 11px; } /* ds-allow: optical: chips 12px from the right, as from the top and bottom (11px + 1px border); glyph ~19px from the left */
 .clock__actions .clock__lbl { position: relative; top: -1px; } /* optical: the label's line box sits low against the icon */
 /* Narrow card: the actions turn into round icon buttons (labels stay as accessible names); Resume keeps its play icon. */
 .clock { container: clock / inline-size; }
@@ -136,6 +136,13 @@ button.title-go { padding: 0; font: inherit; background: none; border: 0; cursor
 .clock__period .toolbar__range { margin-left: auto; }
 
 /* ---------- Who's in/out rail ---------- */
+/* Each row opens that member's timesheet for today: the name is the link, stretched over the whole row. */
+#memberList .member { position: relative; cursor: pointer; }
+.member__go { text-decoration: none; }
+.member__go::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.member__go:focus-visible { outline: none; }
+#memberList .member:has(.member__go:focus-visible) { box-shadow: var(--focus-ring); }
+#memberList .member:active { background: var(--surface-150); }
 .rail {
   display: flex; flex-direction: column;
   align-self: start; position: sticky; top: calc(var(--topbar-h) + 16px);
@@ -194,7 +201,7 @@ button.title-go { padding: 0; font: inherit; background: none; border: 0; cursor
 .clockwrap__row > .widget.card { background: none; border: 0; border-radius: 0; padding: 0; }
 .clockwrap__row > .widget > .widget__head { margin-bottom: var(--space-4); } /* 16px from title to cards / map */
 /* Card / Upcoming Events (Figma 6435:62665): name + avatar, type + status, dates + day count. */
-.events { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.events { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); } /* tighter than the 16px between widgets */
 /* Locations switched off: Upcoming spans the row, so the cards run in three columns. */
 .clockwrap__row:has(> .locations[hidden]) .events { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .widget.upcoming { container: upcoming / inline-size; }
@@ -334,13 +341,13 @@ button.title-go { padding: 0; font: inherit; background: none; border: 0; cursor
 /* Map sits inside the standard widget padding and fills the height the row gives it. */
 .widget.locations { display: flex; flex-direction: column; }
 /* Map is as tall as three time-off cards (3 × 120px + two gaps), so both widgets match side by side and stacked. */
-.widget.locations .map { flex: 1 1 auto; height: auto; min-height: calc(3 * 120px + 2 * var(--space-4)); border-radius: var(--radius-card); }
+.widget.locations .map { flex: 1 1 auto; height: auto; min-height: calc(3 * 120px + 2 * var(--space-3)); border-radius: var(--radius-card); }
 
 /* Personal scope shows only your own data, so the team filters are hidden. */
 .toolbar[hidden] { display: none; }
 
 
-/* ========== Flat layout variant (shared/layout-flat.css, ?layout=flat) ========== */
+/* ========== Flat layout (default; shared/layout-flat.css) ========== */
 /* ---------- Grid: the rail becomes a flush side panel ---------- */
 :root[data-layout="flat"] .dash { column-gap: var(--space-6); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) calc(360px - var(--pad)); }
 :root[data-layout="flat"] .dash.no-rail { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }

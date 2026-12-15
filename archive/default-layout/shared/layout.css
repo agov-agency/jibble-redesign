@@ -1,0 +1,35 @@
+/* Layout primitives. A page arranges blocks with these instead of writing its own flex/grid.
+   Spacing comes from --gap, set to a --space-* token (default: --space-4).
+   Prefix l- so they never collide with component classes (.bar, .grid, .stats already exist in pages). */
+
+/* Stack: vertical flow with even gaps */
+.l-stack { display: flex; flex-direction: column; gap: var(--gap, var(--space-4)); }
+.l-stack > * { margin-block: 0; }
+
+/* Cluster: a wrapping row (toolbars, chip groups, button rows) */
+.l-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap, var(--space-2)); }
+.l-cluster--between { justify-content: space-between; }
+.l-cluster--end { justify-content: flex-end; }
+
+/* Grid: responsive columns that never go narrower than --min */
+.l-grid { display: grid; gap: var(--gap, var(--space-4)); grid-template-columns: repeat(auto-fill, minmax(min(var(--min, 240px), 100%), 1fr)); }
+
+/* Sidebar: fixed-width side + fluid main; wraps to one column below --break-at of main width */
+.l-sidebar { display: flex; flex-wrap: wrap; gap: var(--gap, var(--space-6)); }
+.l-sidebar > :first-child { flex: 1 1 var(--side, 240px); }
+.l-sidebar > :last-child { flex: 999 1 0; min-width: var(--break-at, 60%); }
+.l-sidebar--end > :first-child { flex: 999 1 0; min-width: var(--break-at, 60%); }
+.l-sidebar--end > :last-child { flex: 1 1 var(--side, 240px); min-width: 0; }
+
+/* Split: two equal columns that stack when the nearest .l-container is under 480px */
+.l-split { display: grid; gap: var(--gap, var(--space-3)); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@container (max-width: 480px) { .l-split { grid-template-columns: minmax(0, 1fr); } }
+
+/* Center: readable max width, centered */
+.l-center { box-sizing: content-box; max-width: var(--measure, 1200px); margin-inline: auto; padding-inline: var(--gutter, var(--pad)); }
+
+/* Page: the content area of an app-shell screen (header row, then body) */
+.l-page { display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-6) var(--pad); min-width: 0; }
+
+/* Make any block a size container so .l-split and components can respond to their own width */
+.l-container { container-type: inline-size; }

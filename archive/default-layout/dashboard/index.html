@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jibble - Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="../shared/tokens.css">
+<link rel="stylesheet" href="../shared/motion.css">
+<link rel="stylesheet" href="../shared/layout.css">
+<link rel="stylesheet" href="../shared/shell.css">
+<link rel="stylesheet" href="../shared/components.css">
+<link rel="stylesheet" href="../shared/layout-flat.css">
+<link rel="stylesheet" href="dashboard.css">
+<script src="../shared/spa-router.js"></script>
+</head>
+<body>
+
+<script src="../shared/icons.js"></script>
+
+
+<div class="app" id="app">
+  <!-- Sidebar: Figma concept appearance, live navigation items -->
+  <aside class="sidebar" aria-label="Main">
+    <div class="sidebar__head">
+      <a class="logo" href="#" aria-label="Jibble home">
+        <img class="logo__mark" src="../shared/assets/jibble-mark.svg" alt="" width="20" height="20">
+        <img class="logo__word" src="../shared/assets/jibble-wordmark.svg" alt="Jibble" width="60.3054" height="18">
+      </a>
+      <button class="icon-btn sidebar__collapse" id="collapseBtn" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar">
+        <svg class="i" aria-hidden="true"><use href="#i-collapse"/></svg>
+      </button>
+    </div>
+
+    <nav class="nav l-stack" aria-label="Primary">
+      <p class="nav__label"><span>Main</span></p>
+      <a class="nav__item is-current" href="./index.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-nav-dashboard-fill"/></svg><span>Dashboard</span></a>
+      <a class="nav__item" href="../timesheets/index.html"><svg class="i" aria-hidden="true"><use href="#i-nav-clock"/></svg><span>Timesheets</span></a>
+      <a class="nav__item" href="../live/index.html"><svg class="i" aria-hidden="true"><use href="#i-nav-live-location"/></svg><span>Live locations</span></a>
+      <a class="nav__item" href="../timeoff/index.html"><svg class="i" aria-hidden="true"><use href="#i-nav-timeoff"/></svg><span>Time off</span></a>
+      <a class="nav__item" href="../overtime/index.html"><svg class="i" aria-hidden="true"><use href="#i-hours-overtime"/></svg><span>Overtime bank</span></a>
+      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-reports"/></svg><span>Reports</span></a>
+      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-invoice"/></svg><span>Invoices</span></a>
+      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg><span>Productivity</span></a>
+      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-spark"/></svg><span>Jibble AI</span></a>
+
+      <button type="button" class="nav__label nav__toggle" aria-expanded="true" aria-controls="navSettings"><span>Settings</span><svg class="i nav__chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+      <div class="nav__sub l-stack" id="navSettings">
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-people"/></svg><span>People</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-timetrack"/></svg><span>Time tracking</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-calendar"/></svg><span>Work schedules</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-timeoff"/></svg><span>Time off &amp; holidays</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-map"/></svg><span>Locations</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-activities"/></svg><span>Activities &amp; Projects</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-org"/></svg><span>Organization</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-integrations"/></svg><span>Integrations</span></a>
+      </div>
+    </nav>
+
+    <div class="sidebar__foot l-stack">
+      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span>Get the app</span></a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <!-- Top bar -->
+    <header class="topbar">
+      <h1 class="topbar__title">Dashboard</h1>
+      <div class="topbar__right" id="topbarRight" data-no-clock></div>
+    </header>
+
+    <main class="content l-stack" id="content">
+      <div class="topbar-row">
+      <div class="seg scope-switch" role="radiogroup" aria-label="Members shown" id="scopeTabs">
+        <button role="radio" class="seg__opt" aria-checked="true" data-scope="org">Organization</button>
+        <button role="radio" class="seg__opt" aria-checked="false" data-scope="managed" tabindex="-1">Managed by me</button>
+        <button role="radio" class="seg__opt" aria-checked="false" data-scope="personal" tabindex="-1">Personal</button>
+      </div>
+
+      <div class="toolbar" role="toolbar" aria-label="Dashboard filters">
+        <div class="toolbar__filters">
+          <button class="link-btn" id="clearFilters" hidden>Clear filters</button>
+          <div class="filter" data-filter="locations"></div>
+          <div class="filter" data-filter="groups"></div>
+          <div class="filter" data-filter="schedules"></div>
+        </div>
+      </div>
+      </div>
+
+      <div class="dash">
+        <!-- Clock card -->
+        <div class="clockwrap l-stack">
+          <section class="card dark clock" aria-labelledby="clockTitle" data-state="out">
+            <div class="clock__top">
+              <div class="clock__left">
+                <h2 class="sr-only" id="clockTitle">Your time clock</h2>
+                <p class="clock__timer" id="clockTimer" aria-live="off"><span id="timerHM">0:00</span><span class="clock__sec" id="timerS">:00</span></p>
+                <p class="clock__sub" id="clockSub">Last out 4 minutes ago · Today 3h 12m</p>
+                <p class="clock__now" id="clockNow" hidden></p>
+              </div>
+              <div class="clock__actions" id="clockActions"></div>
+            </div>
+          </section>
+        <div class="clockwrap__row">
+        <!-- Upcoming time off & holidays -->
+        <section class="card widget upcoming" data-widget="upcoming" aria-labelledby="upTitle">
+          <div class="widget__head">
+            <h2 class="title-1" id="upTitle">Upcoming <a class="title-go" data-hint="Go to time off" href="../timeoff/index.html#/calendar">time off</a> &amp; <button type="button" class="title-go" data-hint="Go to holidays" id="holidaysLink">holidays</button></h2>
+          </div>
+          <ul class="events" id="eventList"></ul>
+        </section>
+          <!-- Locations -->
+          <section class="card widget locations" data-widget="locations" aria-labelledby="locTitle">
+            <div class="widget__head">
+              <h2 class="title-1" id="locTitle"><a class="title-go" data-hint="Go to locations" href="../live/index.html">Locations<svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></h2>
+            </div>
+            <div class="map card" id="map"></div>
+          </section>
+        </div>
+        </div>
+
+        <!-- Who's in / out -->
+        <aside class="card rail" aria-labelledby="railTitle">
+          <div class="rail__head">
+            <h2 class="title-1" id="railTitle">Who's in/out</h2>
+          </div>
+          <label class="field-search rail__search">
+            <svg class="i i-16" aria-hidden="true"><use href="#i-search"/></svg>
+            <span class="sr-only">Search members</span>
+            <input type="search" id="memberSearch" placeholder="Search members" autocomplete="off">
+            <button type="button" class="field-search__clear" id="memberSearchClear" aria-label="Clear search" title="Clear search" hidden><svg class="i i-16" aria-hidden="true"><use href="#i-x-circle"/></svg></button>
+          </label>
+          <div class="seg seg--full rail__seg" role="radiogroup" aria-label="Member status" id="countTabs">
+            <button role="radio" class="seg__opt" data-status="in" aria-checked="true">In<span class="seg__count" data-tone="green" id="nIn">0</span></button>
+            <button role="radio" class="seg__opt" data-status="break" aria-checked="false" tabindex="-1">Break<span class="seg__count" data-tone="yellow" id="nBreak">0</span></button>
+            <button role="radio" class="seg__opt" data-status="out" aria-checked="false" tabindex="-1">Out<span class="seg__count" id="nOut">0</span></button>
+          </div>
+          <ul class="members" id="memberList" tabindex="0" aria-label="Members"></ul>
+        </aside>
+
+        <!-- Tracked hours: title and period controls sit with the chart card below -->
+        <div class="clock__period">
+        <h2 class="title-1 clock__period-title" id="hoursTitle"><a class="title-go" data-hint="Go to timesheets" href="../timesheets/index.html">Tracked hours<svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></h2>
+        <span class="toolbar__range" id="rangeLabel">16 – 22 Nov</span>
+        <div class="seg" role="radiogroup" aria-label="Period" id="periodSeg">
+          <button role="radio" class="seg__opt" aria-checked="false" data-period="day">Day</button>
+          <button role="radio" class="seg__opt" aria-checked="true" data-period="week">Week</button>
+          <button role="radio" class="seg__opt" aria-checked="false" data-period="month">Month</button>
+        </div>
+        </div>
+
+        <!-- Tracked hours -->
+        <section class="card widget hours" data-widget="hours" aria-labelledby="hoursTitle">
+          <div id="hoursMount"></div>
+        </section>
+
+        <!-- Top 10 projects -->
+        <section class="card widget projects" data-widget="projects" aria-labelledby="projTitle">
+          <div class="widget__head">
+            <h2 class="title-1 widget__title" id="projTitle"><a class="title-go" data-hint="Go to projects" href="#">Top 10 projects<svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></h2>
+          </div>
+          <div id="projMount"></div>
+        </section>
+
+        <!-- Top 10 activities -->
+        <section class="card widget activities" data-widget="activities" aria-labelledby="actTitle">
+          <div class="widget__head">
+            <h2 class="title-1 widget__title" id="actTitle"><a class="title-go" data-hint="Go to activities" href="#">Top 10 activities<svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></h2>
+          </div>
+          <div id="actMount"></div>
+        </section>
+
+      </div>
+
+      <div class="configure">
+        <div class="configure__anchor">
+          <button class="btn btn--ink" id="configureBtn" aria-haspopup="true" aria-expanded="false" aria-controls="configureMenu">
+            <svg class="i i-16" aria-hidden="true"><use href="#i-widgets"/></svg> Configure widgets
+          </button>
+          <div class="menu menu--configure is-up" id="configureMenu" hidden>
+            <p class="menu__title">Show on dashboard</p>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<!-- Time off request detail (shared/time-off-detail.js) -->
+<aside class="drawer" id="detDrawer" role="dialog" aria-modal="true" aria-labelledby="detTitle" hidden>
+  <header class="drawer__head">
+    <h2 class="drawer__title" id="detTitle">Time off</h2>
+    <button type="button" class="round-btn drawer__close" data-close aria-label="Close panel"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="drawer__body" id="detBody"></div>
+  <footer class="drawer__foot" id="detFoot"></footer>
+</aside>
+
+<script src="../shared/avatars.js"></script>
+<script src="../shared/topbar.js"></script>
+<script src="../shared/menu-motion.js"></script>
+<script src="../shared/avatar-colors.js"></script>
+<script src="../shared/menu-search.js"></script>
+<script src="../shared/date-picker.js"></script>
+<script src="../shared/dropdown.js"></script>
+<script src="../shared/clock-panel.js"></script>
+<script src="../shared/time-off-store.js"></script>
+<script src="../shared/time-off-detail.js"></script>
+<script src="dashboard.js"></script>
+<script src="../shared/nav-group.js"></script>
+<script src="../shared/nav-pill.js"></script>
+<script src="../shared/seg-pill.js"></script>
+<script type="module" src="./widgets.jsx"></script>
+<script type="module" src="./map.js"></script>
+<script src="../shared/account.js"></script>
+</body>
+</html>

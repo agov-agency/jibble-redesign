@@ -15,14 +15,35 @@
 .menu--full { left: 0; right: 0; max-width: none; }
 .menu__opt .tick { margin-left: auto; }
 .menu__sub { margin: var(--space-2) var(--space-2-5) var(--space-1); font-size: var(--text-xs); line-height: 16px; color: var(--ink-muted); }
-.menu__opt--radio .radio-dot { width: 16px; height: 16px; flex: none; border-radius: var(--radius-round); border: 1px solid var(--border-450); display: grid; place-items: center; }
-.menu__opt--radio input:checked + .radio-dot { border-color: var(--ink); }
-.menu__opt--radio input:checked + .radio-dot::after { content: ""; width: 8px; height: 8px; border-radius: var(--radius-round); background: var(--ink); }
-.menu__opt--radio input:focus-visible + .radio-dot { box-shadow: var(--focus-ring); }
 .hrs { display: flex; align-items: center; gap: var(--space-1-5); padding: var(--space-1) var(--space-2-5) var(--space-2) 36px; color: var(--ink-muted); font-size: var(--text-xs); } /* ds-allow: 36px indent aligns with the member name after the avatar */
 .hrs .field { width: 72px; flex: none; }
+/* From–To range: clearable duration fields (text, h:mm), x at the right while filled */
+.hrs--range { padding: var(--space-2) var(--space-3); }
+.hrs__dash { font-size: var(--text-md); line-height: 1; } /* a touch larger than the 12px row text */
+.hrs .hrs__field { position: relative; flex: 1; width: auto; min-width: 0; } /* the two fields share the row */
+.hrs__clear { position: absolute; right: var(--space-2); top: 50%; translate: 0 -50%; }
+.hrs__field:has(.hrs__clear:not([hidden])) input { padding-right: 28px; }
+/* Hours range slider with histogram (hours filter). Bars and the track line span the thumbs' travel (10px in from each
+   side, half a 20px thumb); bars inside the range use --primary, the rest --border-control. */
+.hslider { --lo: 0; --hi: 1; position: relative; height: 64px; margin: 0 var(--space-3) var(--space-2); }
+.hslider__bars { position: absolute; left: 10px; right: 10px; bottom: 11px; height: 44px; display: flex; align-items: flex-end; gap: 2px; }
+.hslider__bars i { flex: 1; height: calc(var(--h) * 100%); border-radius: var(--radius-xs) var(--radius-xs) 0 0; background: var(--border-control); transition: background-color var(--dur-fast); }
+.hslider__bars i.is-in { background: var(--primary); }
+.hslider__bars i[data-n] { min-height: 4px; } /* any member at all gets a visible bar */
+.hslider__track { position: absolute; left: 10px; right: 10px; bottom: 9px; height: 2px; border-radius: var(--radius-xs);
+  background: linear-gradient(to right, var(--border-control) calc(var(--lo) * 100%), var(--primary) calc(var(--lo) * 100%), var(--primary) calc(var(--hi) * 100%), var(--border-control) calc(var(--hi) * 100%)); }
+.hslider__in { position: absolute; left: 0; bottom: 0; width: 100%; height: 20px; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
+.hslider__in.is-top { z-index: 1; }
+.hslider__in::-webkit-slider-runnable-track { height: 20px; background: none; }
+.hslider__in::-moz-range-track { height: 20px; background: none; }
+.hslider__in::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border: 1px solid var(--border-control); border-radius: var(--radius-round); background: var(--surface); box-shadow: var(--shadow-raised); pointer-events: auto; cursor: grab; }
+.hslider__in::-moz-range-thumb { width: 20px; height: 20px; border: 1px solid var(--border-control); border-radius: var(--radius-round); background: var(--surface); box-shadow: var(--shadow-raised); pointer-events: auto; cursor: grab; }
+.hslider__in:active::-webkit-slider-thumb { cursor: grabbing; }
+.hslider__in:focus-visible { outline: none; }
+.hslider__in:focus-visible::-webkit-slider-thumb { box-shadow: var(--shadow-raised), 0 0 0 2px var(--surface), 0 0 0 4px var(--primary); }
+.hslider__in:focus-visible::-moz-range-thumb { box-shadow: var(--shadow-raised), 0 0 0 2px var(--surface), 0 0 0 4px var(--primary); }
 /* Number field: shared/components.css (.num-field, shared/num-field.js). */
-.menu--hours { min-width: 272px; max-height: none; }
+.menu--hours { min-width: 288px; max-height: none; }
 
 /* Calendar popover */
 .menu--cal { width: 288px; max-width: none; max-height: none; padding: var(--space-3); }
@@ -368,11 +389,9 @@ button.who:active { border-color: var(--pressed-support); }
 /* Edit drawer: Delete sits apart, on the left */
 #entryDelete { margin-right: auto; }
 
-.menu__foot--end { justify-content: flex-end; }
-.menu__foot--end button { flex: none; text-align: right; }
 
 
-/* ========== Flat layout variant (shared/layout-flat.css, ?layout=flat) ========== */
+/* ========== Flat layout (default; shared/layout-flat.css) ========== */
 /* ---------- Full-width tables ---------- */
 :root[data-layout="flat"] .grid-wrap {
   margin-inline: calc(-1 * var(--pad));

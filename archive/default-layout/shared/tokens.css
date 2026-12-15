@@ -1,0 +1,178 @@
+/* Jibble web app tokens. Values from DESIGN.md (Figma concept variables). */
+:root {
+  --primary: #FC6300;
+  --primary-350: #FDA66D;
+  --primary-100: #FEE8D9;
+  --primary-50: #FFF4EC; /* Figma bg/brand/subtlest: tinted chips such as the active sort chevron */
+  --primary-25: #FFF9F6;
+  --primary-text: #C24C00; /* deeper Jibble Orange for text and small fills on white (4.5:1+) */
+
+  --ink: #070717;
+  --ink-825: #161628;
+  --ink-750: #2C2C39;
+  --ink-650: #4B4B53;
+  --ink-muted: #707074;
+  --ink-subtle: #949495;
+  --ink-hover: #1D1D2E;
+
+  --surface: #FFFFFF;
+  --surface-100: #FAFAFA;
+  --surface-150: #F7F7F6;
+  --surface-200: #F2F2F1;
+  --surface-250: #EDEDEB;
+  --border: #F2F2F1;         /* light gray: non-functional lines (dividers, table and card outlines, menus) */
+  --border-control: #E5E5E2; /* dark gray: rest border of functional controls (buttons, inputs, dropdowns); hover --hover-support, pressed --pressed-support */
+  --border-450: #CBCBC7;
+  --hover-key: #B0B0B0;
+  --hover-support: #C9C9C6; /* hover borders on outlined controls; between border-450 and pressed-support */
+  --pressed-support: #BEBEBB; /* Figma: Support Pressed 250 */
+  --disabled: #E5E5E5;
+
+  --green: #16A713;
+  --green-tint: #EBF7EB;
+  --red: #E50041;
+  --red-tint: #FDEEF2;
+  --yellow: #FDA300;
+  --yellow-tint: #FFF8EB;
+  /* Text-safe darker steps for status labels on tints (new, derived for contrast). */
+  --green-text: #0E7A0C;
+  --yellow-text: #9A5F00;
+  --red-text: #C20037;
+  /* Hover steps for filled status buttons (new, derived). */
+  --green-hover: #12920F;
+  --red-hover: #C8003A;
+  /* Text on the Deep Ink panel (new, derived). */
+  --surface-dark: #15181A; /* near-black: dashboard clock card (Figma) */
+  --border-dark: #2C3033;  /* hairline on --surface-dark */
+  --on-dark: #FFFFFF;
+  --on-dark-2: #C9C9CF;
+  --on-dark-3: #A3A3AD;
+  --on-dark-muted: #B8B8C0;
+  --ap-none: #5A5A66;
+
+  /* Activity hues: each tuned in OKLCH to the same 5.0:1 contrast on white so no activity reads louder or fainter. */
+  --ap-violet: #C102D2;
+  --ap-pink: #CD2978;
+  --ap-red: #CE3726;
+  --ap-orange: #B55306;
+  --ap-green: #068203;
+  --ap-turquoise: #077E67;
+  --ap-blue: #266DD0;
+  --ap-purple: #9143EA;
+
+  --radius: 4px;
+  --radius-card: 20px; /* read from concept screenshots, not a bound variable */
+  --radius-pill: 999px;
+  --focus-ring: 0 0 0 1px var(--surface);
+
+  --font: "PolySans", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --tracking: -0.01em;
+  --tracking-wide: 0.01em; /* body-2-slim (+1%, user decision 2026-12-10) */
+
+  --sidebar-w: 232px;
+  --topbar-h: 60px;
+  --pad: 24px;
+
+  /* ---- Design-system scales (2026-12-04). Built from the values pages already use; see DESIGN-SYSTEM-PLAN.md. ---- */
+
+  /* Overlays and ink alphas (replace literal #0707xxxx in shadows and scrims) */
+  --ink-a4: #0707170A;
+  --ink-a8: #07071714;
+  --ink-a12: #0707171F;
+  --ink-a25: #07071740;
+  --scrim: var(--ink-a25);
+
+  /* Type scale: size / line height. 12px is the floor (DESIGN.md, Typography). */
+  --text-xs: 12px;   --leading-xs: 16px;
+  --text-sm: 14px;   --leading-sm: 18px; --leading-sm-loose: 20px;
+  --text-md: 16px;   --leading-md: 20px;
+  --text-lg: 20px;   --leading-lg: 32px;
+  --text-xl: 24px;   --leading-xl: 28px;
+  --text-2xl: 28px;  --leading-2xl: 32px;
+  --text-3xl: 48px;  --leading-3xl: 48px;
+  --text-4xl: 64px;  --leading-4xl: 64px; /* display: clock timer */
+  --weight-light: 300;
+  --weight-regular: 400;
+  --weight-medium: 500;
+
+  /* Spacing scale (4px base, with the 2 / 6 half steps the UI uses) */
+  --space-0: 0;
+  --space-0-5: 2px;
+  --space-1: 4px;
+  --space-1-5: 6px;
+  --space-2: 8px;
+  --space-2-5: 10px;
+  --space-3: 12px;
+  --space-3-5: 14px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-14: 56px;
+
+  /* Radius scale (--radius 4px and --radius-card 20px above stay the canonical names) */
+  --radius-xs: 2px;           /* thin bars, lines, tiny markers */
+  --radius-sm: var(--radius);
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;          /* inset media inside a card (e.g. the locations map) */
+  --radius-round: 50%;
+
+  /* Elevation: flat at rest, shadow only on raised or floating layers */
+  --shadow-raised: 0 1px 2px var(--ink-a8), 0 0 0 1px var(--ink-a4);       /* selected tab / segment */
+  --shadow-pop: 0 2px 6px var(--ink-a8), 0 12px 32px var(--ink-a12);        /* popovers over content */
+  --shadow-panel: 0 0 3px #0000000D, 0 16px 40px #00000020;                /* drawers, side panels */
+
+  /* Z-index layers (low to high) */
+  --z-raised: 1;
+  --z-dropdown-local: 5;
+  --z-menu: 10;
+  --z-topbar: 20;
+  --z-sidebar: 30;
+  --z-popover: 40;
+  --z-overlay: 60;
+  --z-scrim: 70;
+  --z-drawer: 80;
+  --z-toast: 90;
+  --z-tooltip: 95;
+
+  /* Motion: durations */
+  --dur-instant: 100ms;  /* press feedback (scale), checkbox fill */
+  --dur-fast: 150ms;     /* hover, border and color changes */
+  --dur-base: 180ms;     /* menus and popovers in */
+  --dur-slow: 240ms;     /* drawers, panels, page-level moves */
+  --dur-chart: 500ms;    /* chart bars and data growing in */
+  --dur-page: 400ms;     /* page change: content enter and the sidebar tab glide, in sync */
+  /* Motion: easings */
+  --ease-standard: ease;                          /* color, opacity */
+  --ease-out: cubic-bezier(.2, .8, .2, 1);         /* menus, popovers */
+  --ease-emphasized: cubic-bezier(.16, 1, .3, 1);  /* panels, reveals */
+  --ease-in: ease-in;                             /* exits */
+  --ease-spring: linear(0, .02 2%, .08 5%, .2 10%, .38 16%, .58 23%, .75 31%, .87 40%, .94 50%, .98 62%, 1.003 76%, 1); /* soft start, long glide, settles with no visible bounce */
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: var(--tracking);
+  font-feature-settings: "tnum" 1, "cv11" 1;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--primary-100); color: var(--ink); }
+button, input, select, textarea { font: inherit; letter-spacing: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; }
+:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+svg.i-16 { width: 16px; height: 16px; }
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+* { scrollbar-width: thin; scrollbar-color: var(--hover-support) transparent; }

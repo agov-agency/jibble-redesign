@@ -10,8 +10,11 @@
   background: var(--surface-200);
   padding: 0 var(--space-2) var(--space-3);
   overflow: hidden auto;
+  scrollbar-width: none; /* still scrolls by wheel, touch and keyboard; no visible bar (user decision 2026-12-14) */
 }
-.sidebar__head { position: relative; display: flex; align-items: center; padding: 0 var(--space-4) 0 var(--space-6); height: var(--topbar-h); margin: 0 calc(-1 * var(--space-2)) var(--space-2); }
+.sidebar::-webkit-scrollbar { display: none; }
+/* On short screens only the menu scrolls: the head (logo) and the foot stay pinned, on the rail colour so items slide under them. */
+.sidebar__head { position: sticky; top: 0; z-index: var(--z-dropdown-local); flex: none; background: var(--surface-200); display: flex; align-items: center; padding: 0 var(--space-4) 0 var(--space-6); height: var(--topbar-h); margin: 0 calc(-1 * var(--space-2)) var(--space-2); }
 .sidebar__collapse { position: absolute; top: 0; bottom: 0; right: var(--space-4); margin: auto 0; }
 .sidebar__collapse .i { transition: transform var(--dur-slow) var(--ease-out); }
 .sidebar__collapse { opacity: 0; pointer-events: none; }
@@ -61,15 +64,17 @@
 .nav__label span { display: block; overflow: hidden; max-width: 12em; }
 .nav__sub { --gap: var(--space-0-5); } /* .l-stack */
 /* Collapsible group title (Settings): the label is a button with a chevron; shared/nav-group.js toggles .is-closed on the list. */
-.nav__toggle { display: flex; align-items: center; gap: var(--space-1); width: 100%; border: 0; background: none; font: inherit; font-size: var(--text-xs); text-align: left; cursor: pointer; border-radius: var(--radius); transition: color var(--dur-fast); }
+.nav__toggle { display: flex; align-items: center; gap: var(--space-0-5); width: 100%; border: 0; background: none; font: inherit; font-size: var(--text-xs); text-align: left; cursor: pointer; border-radius: var(--radius); transition: color var(--dur-fast); }
 .nav__toggle:hover { color: var(--ink); }
-.nav__chev { width: 14px; height: 14px; flex: none; transition: transform var(--dur-base) var(--ease-out), opacity var(--dur-fast); }
+/* 16px chevron for the 12px label, 2px from the text.
+   1px down to the optical middle of the label, like the sidebar icons. */
+.nav__toggle .nav__chev { width: 16px; height: 16px; translate: 0 1px; flex: none; transition: transform var(--dur-base) var(--ease-out), opacity var(--dur-fast); }
 .nav__toggle[aria-expanded="false"] .nav__chev { transform: rotate(-90deg); }
 .app:not(.is-collapsed) .nav__sub.is-closed { display: none; }
 /* Collapsed rail: every item stays reachable, so the toggle rests as the divider. */
 .app.is-collapsed .nav__toggle { pointer-events: none; }
 .app.is-collapsed .nav__chev { opacity: 0; }
-.sidebar__foot { margin-top: auto; padding-top: var(--space-4); --gap: var(--space-0-5); } /* .l-stack */
+.sidebar__foot { position: sticky; bottom: calc(-1 * var(--space-3)); flex: none; z-index: var(--z-dropdown-local); margin: auto calc(-1 * var(--space-2)) calc(-1 * var(--space-3)); padding: var(--space-4) var(--space-2) var(--space-3); background: var(--surface-200); --gap: var(--space-0-5); } /* .l-stack */
 .pick--profile { position: relative; margin-top: var(--space-1-5); padding-top: var(--space-2); }
 .pick--profile::before { content: ""; position: absolute; top: 0; left: var(--space-3); right: var(--space-3); height: 1px; background: var(--ink-a8); }
 .profile { display: flex; align-items: center; gap: var(--space-2-5); width: 100%; padding: var(--space-1-5) var(--space-2); border: 0; border-radius: var(--radius-lg); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
@@ -208,7 +213,7 @@
 .resume > .i { width: 20px; height: 20px; color: var(--green); flex: none; }
 .resume .chip:hover { filter: none; }
 .resume-top {
-  height: 36px; padding: 0 7px 0 5px; gap: var(--space-0-5); flex: none; /* ds-allow: optical: chips 6px from top and bottom, 8px from the right; the play glyph's 7px air puts it ~13px from the left and ~6px before the chips, so inside never exceeds outside */
+  height: 36px; padding: 0 5px; gap: var(--space-0-5); flex: none; /* ds-allow: optical: chips 6px from the top, bottom and right (5px + 1px border); the play glyph's 7px air puts it ~13px from the left and ~6px before the chips, so inside never exceeds outside */
   border: 1px solid var(--border-control); border-radius: var(--radius-pill);
   background: var(--surface); color: var(--ink); font-size: var(--text-sm);
   transition: border-color var(--dur-fast), background-color var(--dur-fast);
@@ -356,10 +361,10 @@
 .filter__btn > .i:last-child:has(use[href="#i-chevron-down"]) { translate: 0 1px; }
 .filter__btn:hover { border-color: var(--hover-support); }
 .filter__btn:active { border-color: var(--pressed-support); }
-/* Activated (open) and Selected (has a value): hover-style border, Ink label */
-.filter__btn[aria-expanded="true"], .filter__btn.is-active { border-color: var(--hover-support); color: var(--ink-650); }
+/* Open: hover-style border. Selected (has a value) looks like the rest state: same border and Ink label; the value or count says it's set. */
+.filter__btn[aria-expanded="true"] { border-color: var(--hover-support); }
 .filter__btn[aria-expanded="true"] > .i:last-child:has(use[href="#i-chevron-down"]) { transform: rotate(180deg); } /* only the chevron flips; calendar/plus icons stay put */
-.filter__count { display: inline-grid; place-items: center; min-width: 20px; height: 16px; padding: 1px var(--space-1); border-radius: var(--radius-card); background: var(--ink); color: var(--surface); font-size: var(--text-xs); line-height: 14px; font-weight: var(--weight-regular); } /* ds-allow: optical 1px inset in a 16px count badge */
+.filter__count { display: inline-grid; place-items: center; min-width: 20px; height: 16px; padding: 1px var(--space-1); border-radius: var(--radius-card); background: var(--primary-100); color: var(--primary-text); font-size: var(--text-xs); line-height: 14px; font-weight: var(--weight-regular); } /* ds-allow: optical 1px inset in a 16px count badge */ /* tinted orange chip, orange text */
 
 .menu {
   position: absolute; top: calc(100% + 6px); left: 0; z-index: var(--z-popover);
@@ -402,6 +407,10 @@
 .box .i { width: 12px; height: 12px; stroke-width: 2.2; }
 .menu__opt input:checked + .box { background: var(--ink); border-color: var(--ink); color: var(--surface); }
 .menu__opt input:focus-visible + .box { box-shadow: var(--focus-ring); }
+/* Disabled option: no fill, lighter text and border (same as .check disabled in components.css), no hover */
+.menu__opt:has(input:disabled) { color: var(--ink-subtle); cursor: default; }
+.menu__opt:has(input:disabled):hover { background: none; }
+.menu__opt input:disabled + .box { border-color: var(--border-control); }
 /* Single-select: selected row gets Support 100, hover still wins */
 .menu__opt[aria-selected="true"] { background: var(--surface-100); }
 .menu__opt[aria-selected="true"]:hover, .menu__opt[aria-selected="true"]:focus-visible { background: var(--surface-150); }
@@ -436,15 +445,26 @@
 .menu__opt.is-filtered { visibility: hidden; height: 0; min-height: 0; padding-block: 0; overflow: hidden; }
 .menu__empty { margin: 0; padding: var(--space-2) var(--space-3) var(--space-2-5); color: var(--ink-subtle); line-height: 18px; }
 /* Footer row: full panel width, top border */
-.menu__foot { position: sticky; bottom: -4px; display: flex; margin: var(--space-1) -4px -4px; border-top: 1px solid var(--border); background: var(--surface); }
+/* A menu with a footer scrolls only its option list, so the scrollbar stops above the footer and
+   the footer row (and its hover fill) spans the full menu width. */
+.menu:has(> .menu__foot) { display: flex; flex-direction: column; overflow: hidden; }
+.menu:has(> .menu__foot)[hidden] { display: none; }
+.menu:has(> .menu__foot).is-closing[hidden] { display: flex !important; } /* keep the layout during the exit fade */
+.menu:has(> .menu__foot) > :is([data-list], .dd__list) { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin-inline: -4px; padding-inline: 4px; }
+.menu:has(> .menu__foot) > .menu__foot { flex: none; }
+/* No white strip at the bottom: the list scrolls right to the menu edge (or to the footer line);
+   its own bottom padding keeps the last option off the edge once scrolled to the end. */
+.menu:has(> .menu__foot):has(> [data-list], > .dd__list) { padding-bottom: 0; }
+.menu:has(> .menu__foot) > :is([data-list], .dd__list) { padding-bottom: var(--space-1); }
+.menu:has(> .menu__foot):has(> [data-list], > .dd__list) > .menu__foot { margin-bottom: 0; }
+.menu__foot { position: sticky; bottom: -4px; display: flex; margin: 0 -4px -4px; border-top: 1px solid var(--border); background: var(--surface); }
 .menu__foot button { flex: 1; padding: var(--space-2) var(--space-4) var(--space-2-5); text-align: left; line-height: 18px; font-weight: var(--weight-light); color: var(--ink); }
 .menu__foot button + button { flex: none; text-align: right; }
 .menu__foot button:hover { background: var(--surface-150); }
-.menu__foot .is-primary { font-weight: var(--weight-regular); }
+.menu__foot [data-clear] { font-weight: var(--weight-regular); } /* regular weight, ink */
 /* Clear selection shows only when there is something to clear: a checkbox list with nothing ticked, or a JS-hidden [data-clear], drops its foot. */
-.menu:not(:has(input[type="checkbox"]:checked)) > .menu__foot:has(> [data-clear]:only-child),
+.menu:not([data-clear-js]):not(:has(input[type="checkbox"]:checked)):not(:has(input[type="radio"])) > .menu__foot:has(> [data-clear]:only-child), /* radio menus and [data-clear-js] menus (hours filter) toggle their Clear in JS */
 .menu__foot:has(> [data-clear][hidden]:only-child) { display: none; }
-.menu__foot { justify-content: flex-end; } /* Apply stays right when its Clear selection is hidden */
 
 .menu__sep { height: 1px; margin: var(--space-1-5) var(--space-1); background: var(--border); border: 0; }
 

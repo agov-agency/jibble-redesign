@@ -79,7 +79,7 @@
   .board { padding-inline: var(--space-4); }
 }
 
-/* ========== Flat layout variant (shared/layout-flat.css, ?layout=flat) ========== */
+/* ========== Flat layout (default; shared/layout-flat.css) ========== */
 /* Map edge to edge; the Members Board is a full-height side panel divided from the map by a line, its blocks flush rather than inset. */
 :root[data-layout="flat"] .live__map { margin: 0; border-radius: 0; }
 :root[data-layout="flat"] .board { padding: 0; border-left: 1px solid var(--border); }

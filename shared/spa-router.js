@@ -13,16 +13,8 @@
 
    Scripts that set up document-wide behaviour once (PERSIST) run only on the first load. */
 
-/* Layout variant (experiment). ?layout=flat in the URL switches this tab to the flat layout (shared/layout-flat.css),
-   ?layout=default switches back. The choice is kept in sessionStorage, so it holds across pages and reloads in this tab only,
-   and two tabs can show the two variants side by side. Sets <html data-layout="flat"> before first paint. */
-(function () {
-  try {
-    var q = new URLSearchParams(location.search).get("layout");
-    if (q) sessionStorage.setItem("jb-layout", q === "flat" ? "flat" : "default");
-    if (sessionStorage.getItem("jb-layout") === "flat") document.documentElement.dataset.layout = "flat";
-  } catch (e) { /* storage blocked: default layout */ }
-})();
+/* Layout: the flat layout (shared/layout-flat.css) is the default; every app page sets <html data-layout="flat"> in its markup.
+   The old card layout is archived, unpublished, in archive/default-layout/. */
 
 (function () {
   "use strict";
@@ -175,6 +167,9 @@
       try {
         Array.prototype.forEach.call(sheet.cssRules, function (r) { if (!(r instanceof CSSImportRule)) text += r.cssText + "\n"; });
       } catch (e) { return; } // cross-origin (Google Fonts): its @font-face rules apply document-wide anyway
+      // :root never matches inside a shadow root, so rules keyed on <html> attributes (e.g. :root[data-layout="flat"])
+      // would drop out and the old page would flash its unflattened look; aim them at the stand-in <html> instead.
+      text = text.replace(/:root(?=\[)/g, "html");
       var s = new CSSStyleSheet();
       try { s.replaceSync(text); out.push(s); } catch (e) {}
     });

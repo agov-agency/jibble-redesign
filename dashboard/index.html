@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-layout="flat">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -35,7 +35,6 @@
     </div>
 
     <nav class="nav l-stack" aria-label="Primary">
-      <p class="nav__label"><span>Main</span></p>
       <a class="nav__item is-current" href="./index.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-nav-dashboard-fill"/></svg><span>Dashboard</span></a>
       <a class="nav__item" href="../timesheets/index.html"><svg class="i" aria-hidden="true"><use href="#i-nav-clock"/></svg><span>Timesheets</span></a>
       <a class="nav__item" href="../live/index.html"><svg class="i" aria-hidden="true"><use href="#i-nav-live-location"/></svg><span>Live locations</span></a>
@@ -107,7 +106,7 @@
         <!-- Upcoming time off & holidays -->
         <section class="card widget upcoming" data-widget="upcoming" aria-labelledby="upTitle">
           <div class="widget__head">
-            <h2 class="title-1" id="upTitle">Upcoming <a class="title-go" data-hint="Go to time off" href="../timeoff/index.html#/calendar">time off<svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></a> &amp; <button type="button" class="title-go" data-hint="Go to holidays" id="holidaysLink">holidays<svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></button></h2>
+            <h2 class="title-1" id="upTitle">Upcoming <a class="title-go" data-hint="Go to time off" href="../timeoff/index.html#/calendar">time off</a> &amp; <button type="button" class="title-go" data-hint="Go to holidays" id="holidaysLink">holidays</button></h2>
           </div>
           <ul class="events" id="eventList"></ul>
         </section>

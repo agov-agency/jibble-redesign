@@ -185,7 +185,7 @@
 }
 
 
-/* ========== Flat layout variant (shared/layout-flat.css, ?layout=flat) ========== */
+/* ========== Flat layout (default; shared/layout-flat.css) ========== */
 /* ---------- Month calendar and tables: edge to edge ---------- */
 :root[data-layout="flat"] .cal {
   margin-inline: calc(-1 * var(--pad));

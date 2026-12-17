@@ -462,7 +462,7 @@
         <td class="c-num">${capped ? (bb.amend ? signed(bb.amend) : "0") : "–"}</td>
         <td class="c-num">${taken}</td>
         <td class="c-num">${balCell}</td>
-        <td class="c-acts"><span class="acts-row">
+        <td class="c-acts"><span class="row-acts">
           ${capped ? `<button class="round-btn round-btn--36" data-amend aria-label="Adjust ${esc(p.name)} balance for ${esc(m.name)}" title="Adjust balance"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg></button>` : ""}
           <button class="round-btn round-btn--36" data-reqs aria-label="Show ${esc(p.name)} requests for ${esc(m.name)}" title="Show requests"><svg class="i" aria-hidden="true"><use href="#i-history"/></svg></button>
         </span></td></tr>`;

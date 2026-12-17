@@ -907,7 +907,7 @@
         <td><span class="flags">${flags}</span></td>
         <td>${A || Pj || e.note ? `<div class="elist__meta">${A || Pj ? `<div class="elist__chips">${A ? act : ""}${Pj ? proj : ""}</div>` : ""}${e.note ? note : ""}</div>` : ""}</td>
         <td class="c-dur">${dur}</td>
-        <td class="c-ops">${e.deleted ? `<span class="tag tag--deleted">Deleted</span>` : `<span class="entry__acts"><button class="round-btn round-btn--36" data-edit="${e.id}" aria-label="Edit ${esc(label)}" title="Edit">${icon("pencil")}</button><button class="round-btn round-btn--36" data-del="${e.id}" aria-label="Delete ${esc(label)}" title="Delete">${icon("trash")}</button></span>`}</td>
+        <td class="c-ops">${e.deleted ? `<span class="tag tag--deleted">Deleted</span>` : `<span class="row-acts"><button class="round-btn round-btn--36" data-edit="${e.id}" aria-label="Edit ${esc(label)}" title="Edit">${icon("pencil")}</button><button class="round-btn round-btn--36" data-del="${e.id}" aria-label="Delete ${esc(label)}" title="Delete">${icon("trash")}</button></span>`}</td>
       </tr>`;
     }).join("")}</tbody></table>`;
   }

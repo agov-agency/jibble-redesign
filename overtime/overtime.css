@@ -58,10 +58,6 @@
 .ot-v.is-neg { color: var(--red-text); }
 
 /* Row actions appear on hover/focus, as on Time off › Balances */
-.row-acts { display: inline-flex; gap: var(--space-1); opacity: 0; transition: opacity var(--dur-fast); }
-.tbl tr:hover .row-acts, .row-acts:focus-within { opacity: 1; }
-@media (hover: none) { .row-acts { opacity: 1; } }
-.row-acts .round-btn:is(:hover, :focus-visible) { color: var(--primary); background: var(--surface); }
 
 
 
@@ -114,9 +110,6 @@
 .hist__acts { display: flex; gap: var(--space-2); margin-top: var(--space-1); }
 .hist__month { margin: var(--space-4) 0 0; font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 16px; color: var(--ink-650); text-transform: none; font-weight: var(--weight-regular); }
 
-@media (prefers-reduced-motion: reduce) {
-  .row-acts { transition: none; }
-}
 
 /* ========== Flat layout (default; shared/layout-flat.css) ========== */
 /* ---------- Full-width tables (Balances, Payouts) ---------- */

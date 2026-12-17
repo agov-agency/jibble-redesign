@@ -35,6 +35,8 @@ const copyClassicScripts = () => {
     // Avatars are only referenced from JS template strings, so Vite never sees them.
     cpSync(resolve(import.meta.dirname, "shared/assets/avatars"), resolve(outDir, "shared/assets/avatars"), { recursive: true });
     cpSync(resolve(import.meta.dirname, "shared/assets/selfies"), resolve(outDir, "shared/assets/selfies"), { recursive: true });
+    // Same for the timesheet screenshots and their placeholders (timesheets.js builds their paths).
+    cpSync(resolve(import.meta.dirname, "timesheets/assets"), resolve(outDir, "timesheets/assets"), { recursive: true });
   },
   };
 };

@@ -32,7 +32,7 @@
   const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 
   // ---------- Store ----------
-  const KEY = "jb-overtime-v2";
+  const KEY = "jb-overtime-v3"; /* v3: seed amounts with odd minutes */
   const DEFAULT_RULE = {
     types: [{ id: "daily", name: "Daily", ratio: 1.5 }, { id: "double", name: "Daily double", ratio: 2 }, { id: "weekly", name: "Weekly", ratio: 1 }, { id: "rest", name: "Rest day", ratio: 2 }, { id: "holiday", name: "Public holiday", ratio: 2 }],
     post: "weekly", unit: "both", dayHours: 8, reset: "payout",
@@ -64,12 +64,12 @@
         events.push({ id: id("e"), m: m.id, kind: "posted", at: S.addDays(from, 7), week: from, mins, parts });
         bal += mins;
         if (bal > 600 && rnd() < 0.22) { // took some of it off
-          const take = Math.min(bal - 60, pick([240, 480]));
+          const take = Math.min(bal - 60, pick([195, 270, 480]));
           const day = S.addDays(from, 9);
           if (day < TODAY) { events.push({ id: id("e"), m: m.id, kind: "toil", status: "approved", at: S.addDays(day, -5), from: day, to: day, mins: -take, unit: take >= 480 ? "days" : "hours" }); bal -= take; }
         }
         if (bal > 600 && rnd() < 0.3) { // paid out
-          const pay = pick([240, 360, 480]), at = S.addDays(from, 8);
+          const pay = pick([225, 345, 450]), at = S.addDays(from, 8);
           if (at <= TODAY) {
             const e = { id: id("e"), m: m.id, kind: "payout", at, mins: -pay };
             events.push(e); bal -= pay;
@@ -79,7 +79,7 @@
         }
       }
       if (i % 3 !== 2 && bal > 300) { // a payment request in the last ten weeks
-        const pay = Math.min(bal - 60, pick([180, 240, 360, 480])), at = S.addDays(TODAY, -((i * 7) % 70) - 1);
+        const pay = Math.min(bal - 60, pick([165, 255, 375, 450])), at = S.addDays(TODAY, -((i * 7) % 70) - 1);
         const e = { id: id("e"), m: m.id, kind: "payout", at, mins: -pay };
         events.push(e); bal -= pay;
         const paid = at < S.addDays(TODAY, -14) || i % 2 === 0;
@@ -88,7 +88,7 @@
       if (i % 7 === 2) { events.push({ id: id("e"), m: m.id, kind: "adjust", at: S.addDays(TODAY, -30 - i), mins: 120, note: "Birthday gift", by: admin }); bal += 120; }
       if (i % 5 === 1 && bal > 300) { // pending request, held
         const day = S.addDays(TODAY, 6 + i);
-        events.push({ id: id("e"), m: m.id, kind: "toil", status: "pending", at: S.addDays(TODAY, -2), from: day, to: day, mins: -Math.min(240, bal - 60), unit: "hours", note: "Family appointment" });
+        events.push({ id: id("e"), m: m.id, kind: "toil", status: "pending", at: S.addDays(TODAY, -2), from: day, to: day, mins: -Math.min(pick([135, 195, 285]), bal - 60), unit: "hours", note: "Family appointment" });
       }
       if (i % 4 === 0) lines.push({ id: id("p"), m: m.id, source: "archive", sub: "Remaining balance", created: `${THIS_YEAR}-01-01`, mins: pick([300, 450, 600, 765]), status: "paid" });
       if (i % 9 === 3) lines.push({ id: id("p"), m: m.id, source: "archive", sub: "Cancelled time off request", created: S.addDays(TODAY, -3 - i), mins: pick([240, 480]), status: "due", info: `Time off from last year's bank, cancelled after the reset.` });
@@ -101,7 +101,7 @@
   /* Requests to take banked time off now live in Time off (policy "Overtime Bank"); drop the old local pending ones. */
   db.events = db.events.filter(e => !(e.kind === "toil" && e.status === "pending"));
   const otRequests = mid => S.requests.filter(r => r.policy === "overtime" && r.m === mid && (r.status === "pending" || r.status === "approved"));
-  const reqMins = r => Math.round(S.days(r) * db.rule.dayHours * 60);
+  const reqMins = r => r.mins || Math.round(S.days(r) * db.rule.dayHours * 60);
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { /* storage unavailable */ } render(); };
 
   const memberById = idv => S.MEMBERS.find(m => m.id === idv);
@@ -190,6 +190,7 @@
     if (rows) { tip.classList.add("tooltip--rows"); tip.innerHTML = `<dl>${JSON.parse(rows).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`; }
     else { tip.classList.remove("tooltip--rows"); tip.textContent = text; }
     tip.hidden = false;
+    tip.style.left = "0px"; tip.style.top = "0px";
     const r = t.getBoundingClientRect(), b = tip.getBoundingClientRect();
     let x = r.left + r.width / 2 - b.width / 2; x = Math.min(Math.max(8, x), innerWidth - b.width - 8);
     let y = r.top - b.height - 8; if (y < 68) y = r.bottom + 8;
@@ -224,7 +225,19 @@
 
   // ---------- Routing ----------
   const VIEWS = ["balances", "payouts"];
+  const viewEl = x => $("#view" + x[0].toUpperCase() + x.slice(1));
+  let routed = false;
+  /* A tab switch: the tabs answer at once, the content changes with the page transition (shared/spa-router.js). */
   function route() {
+    const v = (location.hash.match(/^#\/(\w+)/) || [])[1], next = VIEWS.includes(v) ? v : "balances";
+    if (routed && next !== state.view && window.jbSwapView) {
+      VIEWS.forEach(x => $(`#viewTabs [data-view="${x}"]`).setAttribute("aria-selected", x === next));
+      return jbSwapView(viewEl(state.view), () => { routeNow(); return viewEl(state.view); });
+    }
+    routeNow();
+  }
+  function routeNow() {
+    routed = true;
     const v = (location.hash.match(/^#\/(\w+)/) || [])[1];
     state.view = VIEWS.includes(v) ? v : "balances";
     VIEWS.forEach(x => {
@@ -256,16 +269,16 @@
     return banked().map(m => ({ m, b: balance(m.id) })).filter(({ m, b }) =>
       (!q || m.name.toLowerCase().includes(q)) && (!state.bgrp.size || state.bgrp.has(m.group)) && (!state.pendingOnly || b.pending > 0));
   }
-  const paintBgrp = multiFilter("bgrp", state.bgrp, () => S.GROUPS, () => renderBalances());
+  const paintBgrp = JibbleOrgFilter.mount($("#bgrpFilter"), { kind: "groups", set: state.bgrp, onChange: () => renderBalances(), toggle: toggleMenu });
   function renderBanner() {
     const el = $("#balBanner"), pend = banked().filter(m => balance(m.id).pending > 0).length, days = daysBetween(TODAY, resetDay);
     const resetTxt = db.rule.reset === "payout" ? "Unused hours are added to Payouts as due." : db.rule.reset === "carry" ? "Unused hours carry over to next year." : "Unused hours expire.";
     if (pend) {
       el.className = "ot-banner is-warn"; el.hidden = false;
-      el.innerHTML = `${icon("info", "i i-16")}<span class="ot-banner__text"><strong>${plural(pend, "member has", "members have")} pending time off from the bank.</strong> Approve or reject ${pend === 1 ? "it" : "them"} before ${dShort(resetDay)}; balances can’t reset while requests are pending.</span><a class="link-btn" id="bannerShow" href="../timeoff/index.html?status=pending&policy=overtime#/requests">Review requests</a>`;
+      el.innerHTML = `${icon("warning", "i i-24")}<span class="ot-banner__text"><strong>${plural(pend, "member has", "members have")} pending time off from the bank.</strong> Approve or reject ${pend === 1 ? "it" : "them"} before ${dShort(resetDay)}; balances can’t reset while requests are pending.</span><a class="link-btn" id="bannerShow" href="../timeoff/index.html?status=pending&policy=overtime#/requests">Review requests<svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>`;
     } else if (!localStorage.getItem(bannerKey)) {
       el.className = "ot-banner"; el.hidden = false;
-      el.innerHTML = `${icon("info", "i i-16")}<span class="ot-banner__text"><strong>Balances reset in ${plural(days, "day")}.</strong> On ${dLong(resetDay)}, available hours return to 0. ${resetTxt}</span><button type="button" class="round-btn round-btn--36" id="bannerClose" aria-label="Dismiss" title="Dismiss">${icon("x", "i i-16")}</button>`;
+      el.innerHTML = `${icon("info", "i i-24")}<span class="ot-banner__text"><strong>Balances reset in ${plural(days, "day")}.</strong> On ${dLong(resetDay)}, available hours return to 0. ${resetTxt}</span><button type="button" class="round-btn round-btn--36" id="bannerClose" aria-label="Dismiss" title="Dismiss">${icon("x", "i i-16")}</button>`;
     } else el.hidden = true;
   }
   $("#balBanner").addEventListener("click", e => {
@@ -273,35 +286,73 @@
   });
   const tipRows = rows => esc(JSON.stringify(rows));
   const rowsLabel = rows => rows.map(([k, v]) => `${k} ${v}`).join(", ");
-  /* rows: optional [[label, value]] shown in a list tooltip on the figure's info icon */
-  function stat(label, value, rows) {
-    const tipEl = rows ? `<span class="tip-mark" data-tip-rows="${tipRows(rows)}" tabindex="0" role="img" aria-label="${esc(rowsLabel(rows))}">${icon("info", "i")}</span>` : "";
-    return `<div class="stat-card"><span class="stat-card__label">${label}</span><span class="stat-card__value">${tipEl ? `<span class="ot-v">${value}${tipEl}</span>` : value}</span></div>`;
+  /* Summary cards (Figma 6556:66154): label, figure (28px hours + 16px minutes), caption with the change in green,
+     and a 138×15 line chart bottom-right, level with the caption.
+     weekly(): totals at the end of each of the last WEEKS weeks, walked back from today's figure by each week's net flow. */
+  const WEEKS = 12;
+  function weekly(now, flow) {
+    const mon = mondayOf(TODAY), edge = k => k >= WEEKS - 1 ? "9999" : S.addDays(mon, -7 * (WEEKS - 2 - k));
+    const pts = [now];
+    for (let k = WEEKS - 2; k >= 0; k--) {
+      const net = db.events.filter(e => e.at >= edge(k) && e.at < edge(k + 1)).reduce((a, e) => a + flow(e), 0);
+      pts.unshift(Math.max(0, pts[0] - net));
+    }
+    return pts;
+  }
+  const bigHm = mins => { const a = Math.round(Math.abs(mins)), h = Math.floor(a / 60), m = a % 60; return `${h.toLocaleString("en-US")}h<span class="stat-card__unit">${m}m</span>`; };
+  const tipMark = rows => `<span class="tip-mark" data-tip-rows="${tipRows(rows)}" tabindex="0" role="img" aria-label="${esc(rowsLabel(rows))}">${icon("info", "i")}</span>`;
+  /* Caption: the change in green when it grew, then plain context */
+  function delta(pts, suffix) {
+    const d = pts.at(-1) - pts.at(-2);
+    return d ? `<span class="${d > 0 ? "is-up" : "is-down"}">${d > 0 ? "+" : "−"}${hmShort(d)}</span> ${suffix}` : `No change ${suffix}`;
+  }
+  /* Smoothed line (Catmull-Rom → Bézier), 1.4px stroke, 2.4px end dot, no fill: same drawing as the Figma line chart.
+     The chart stretches from the top of the figure to the bottom of the caption, so the line is drawn in a 0–100 box
+     (non-scaling stroke) and the dot is an HTML element, which keeps it round at any height. */
+  function spark(pts) {
+    const W = 100, H = 100, lo = Math.min(...pts), hi = Math.max(...pts), span = hi - lo, PAD = 4;
+    const xy = pts.map((v, i) => [(i * W) / (pts.length - 1), span ? PAD + (1 - (v - lo) / span) * (H - 2 * PAD) : H / 2]);
+    let d = `M${xy[0][0].toFixed(2)} ${xy[0][1].toFixed(2)}`;
+    for (let i = 0; i < xy.length - 1; i++) {
+      const p0 = xy[i - 1] || xy[i], p1 = xy[i], p2 = xy[i + 1], p3 = xy[i + 2] || p2;
+      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+      d += `C${c1.map(n => n.toFixed(2)).join(" ")} ${c2.map(n => n.toFixed(2)).join(" ")} ${p2.map(n => n.toFixed(2)).join(" ")}`;
+    }
+    return `<span class="stat-card__chart" aria-hidden="true"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}"/></svg><span class="stat-card__dot" style="top: ${xy.at(-1)[1].toFixed(1)}%"></span></span>`;
+  }
+  /* Grid: label across the top; figure and caption on the left; chart on the right from the figure's top to the caption's bottom */
+  function trendCard(label, value, caption, pts) {
+    return `<div class="stat-card"><span class="stat-card__label">${label}</span><span class="stat-card__value">${value}</span><span class="stat-card__caption">${caption}</span>${pts ? spark(pts) : ""}</div>`;
   }
   function renderBalances() {
     renderBanner();
     const all = banked().map(m => balance(m.id));
     const sum = k => all.reduce((a, b) => a + b[k], 0);
-    $("#balStats").innerHTML = stat("Available", hmShort(sum("available")))
-      + stat("Pending", hmShort(sum("pending")))
-      + stat("Used this cycle", hmShort(sum("used")), [["Time off", hmShort(sum("usedToil"))], ["Paid", hmShort(sum("usedPaid"))]])
-      + stat("Last posted", weekRange(db.lastPosted));
+    const avail = weekly(sum("available"), e => e.kind === "posted" || e.kind === "adjust" || e.kind === "payout" || (e.kind === "toil" && e.status !== "rejected") ? e.mins : 0);
+    const used = weekly(sum("used"), e => (e.kind === "payout" && e.at >= cycleStart) || (e.kind === "toil" && e.status === "approved" && e.from >= cycleStart) ? -e.mins : 0);
+    const pendN = banked().reduce((n, m) => n + db.events.filter(e => e.m === m.id && e.kind === "toil" && e.status === "pending").length + otRequests(m.id).filter(r => r.status === "pending").length, 0);
+    const lp = S.parse(db.lastPosted), lpEnd = S.parse(S.addDays(db.lastPosted, 6));
+    const lastWeek = lp.getMonth() === lpEnd.getMonth() ? `${lp.getDate()} – ${lpEnd.getDate()}<span class="stat-card__unit">${MON[lpEnd.getMonth()]}</span>` : weekRange(db.lastPosted);
+    $("#balStats").innerHTML = trendCard("Available", bigHm(sum("available")), delta(avail, "last week"), avail)
+      + trendCard("Pending", bigHm(sum("pending")), pendN ? `<a class="stat-card__go" href="../timeoff/index.html?status=pending&policy=overtime#/requests" aria-label="Review ${plural(pendN, "pending request")} in Time off">${plural(pendN, "request")}${icon("arrow-right", "i")}</a>` : "No requests", null)
+      + trendCard("Used this cycle", bigHm(sum("used")) + tipMark([["Time off", hmShort(sum("usedToil"))], ["Paid", hmShort(sum("usedPaid"))]]), delta(used, "this week"), used)
+      + trendCard("Last posted", lastWeek, `Reset cycle: ${dShort(cycleStart)} – ${dShort(S.addDays(resetDay, -1))}`, null);
     const rows = balRows(), s = state.balSort;
     const val = r => ({ name: r.m.name, available: r.b.available, pending: r.b.pending, used: r.b.used, last: r.b.last || "" })[s.key];
     rows.sort((a, b) => cmp(val(a), val(b), s.dir) || a.m.name.localeCompare(b.m.name));
-    $("#balHead").innerHTML = `<tr>${th(`<span><b>${rows.length}</b> ${rows.length === 1 ? "member" : "members"}</span>`, "name", s)}${th("Available", "available", s)}${th("Pending", "pending", s)}${th("Used this cycle", "used", s)}${th("Last posted", "last", s)}<th scope="col" class="c-acts"><span class="sr-only">Actions</span></th></tr>`;
+    $("#balHead").innerHTML = `<tr>${th(`Member (${rows.length})`, "name", s)}${th("Available", "available", s)}${th("Pending", "pending", s)}${th("Used this cycle", "used", s)}${th("Last posted", "last", s)}<th scope="col" class="c-acts"><span class="sr-only">Actions</span></th></tr>`;
     $("#balBody").innerHTML = rows.map(({ m, b }) => {
       const availRows = b.left.map(([k, v]) => [k, hmShort(v)]), usedRows = [["Time off", hmShort(b.usedToil)], ["Paid", hmShort(b.usedPaid)]];
       const mark = rows => `<span class="tip-mark" data-tip-rows="${tipRows(rows)}" tabindex="0" role="img" aria-label="${esc(rowsLabel(rows))}">${icon("info", "i")}</span>`;
       return `<tr data-m="${m.id}">
         <td>${JibbleMember.cell({ name: m.name, pos: groupName(m.group) }, { me: m.id === S.ME })}</td>
         <td><span class="ot-v${b.available < 0 ? " is-neg" : !b.available ? " is-zero" : ""}">${b.available < 0 ? "−" : ""}${hm(b.available)}${mark(availRows)}</span></td>
-        <td><span class="ot-v${b.pending ? " is-pending" : " is-zero"}">${hm(b.pending)}</span></td>
+        <td><span class="ot-v${b.pending ? "" : " is-zero"}">${hm(b.pending)}</span></td>
         <td><span class="ot-v${b.used ? "" : " is-zero"}">${hm(b.used)}${mark(usedRows)}</span></td>
         <td>${b.last ? weekRange(b.last) : `<span class="ot-v is-zero">–</span>`}</td>
         <td class="c-acts"><span class="row-acts">
-          <button class="round-btn round-btn--36" data-act="adjust" aria-label="Adjust ${esc(m.name)}’s overtime bank" title="Adjust">${icon("pencil", "i i-16")}</button>
-          <button class="round-btn round-btn--36" data-act="history" aria-label="${esc(m.name)}’s balance history" title="Balance history">${icon("history", "i i-16")}</button>
+          <button class="round-btn round-btn--36" data-act="adjust" aria-label="Adjust ${esc(m.name)}’s overtime bank" title="Adjust overtime bank">${icon("pencil")}</button>
+          <button class="round-btn round-btn--36" data-act="history" aria-label="${esc(m.name)}’s balance history" title="Balance history">${icon("history")}</button>
         </span></td></tr>`;
     }).join("");
     const filtered = state.balQ || state.bgrp.size || state.pendingOnly;
@@ -329,7 +380,7 @@
     const amt = v => `<b class="${v > 0 ? "is-pos" : v < 0 ? "is-neg" : ""}">${signed(v)}</b>`;
     let title = "", body = "", acts = "";
     if (e.kind === "posted") {
-      title = `Overtime posted · ${weekRange(e.week)}`;
+      title = `Overtime posted (${weekRange(e.week)})`;
       body = `<span class="hist__amt">${Object.entries(e.parts).map(([t, v]) => `${esc(typeById(t)?.name || t)} ${amt(v)}`).join(" · ")}</span>`;
     } else if (e.kind === "adjust") {
       title = `Balance adjusted${by ? ` by ${esc(by)}` : ""}`;
@@ -344,15 +395,14 @@
       if (e.req) acts = `<a class="link-btn hist__link" href="../timeoff/index.html?status=${e.status}&policy=overtime#/requests">View in Time off</a>`;
       else if (e.status === "pending") acts = `<span class="hist__acts"><button type="button" class="btn btn--outlined btn--36" data-dec="rejected" data-e="${e.id}">Reject</button><button type="button" class="btn btn--positive btn--36" data-dec="approved" data-e="${e.id}">${icon("check", "i i-16")}Approve</button></span>`;
     }
-    return `<li><span class="hist__title">${title}</span>${body}<span class="hist__meta">${dLong(e.at)}</span>${acts}</li>`;
+    return `<li><span class="hist__head"><span class="hist__title">${title}</span><span class="hist__meta">${dLong(e.at)}</span></span>${body}${acts}</li>`;
   }
   function renderHistory() {
-    const m = memberById(histM), b = balance(histM);
+    const m = memberById(histM);
     $("#histTitle").textContent = `Balance history · ${m.name}`;
     const fromTimeOff = otRequests(histM).map(r => ({ id: r.id, req: true, m: r.m, kind: "toil", status: r.status, at: r.created, from: r.from, to: r.to, mins: -reqMins(r), note: r.note }));
     const list = db.events.filter(e => e.m === histM).concat(fromTimeOff).sort((a, b2) => (b2.at.localeCompare(a.at)) || (a.kind === "toil" ? -1 : 1));
-    $("#histBody").innerHTML = `<div class="det-bal"><strong>${hm(b.available)}</strong> available${b.pending ? ` · ${hm(b.pending)} pending` : ""} · ${hm(b.used)} used this cycle</div>`
-      + (list.length ? `<ul class="hist">${list.map(histItem).join("")}</ul>` : `<p class="panel-note">No history yet.</p>`);
+    $("#histBody").innerHTML = (list.length ? `<ul class="hist">${list.map(histItem).join("")}</ul>` : `<p class="panel-note">No history yet.</p>`);
   }
   function openHistory(mid) { histM = mid; renderHistory(); drawers.show($("#histDrawer"), "[data-dec]"); }
   $("#histBody").addEventListener("click", e => {
@@ -379,7 +429,7 @@
   function openAdjust(mid) {
     adjM = mid;
     const m = memberById(mid), b = balance(mid);
-    $("#adjSub").innerHTML = `${esc(m.name)}<span class="ot-sep" aria-hidden="true"></span>${hm(b.available)} available`;
+    $("#adjSub").textContent = m.name;
     adjType.innerHTML = db.rule.types.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join("");
     adjType.value = db.rule.types[0].id; adjType._sync();
     $("#adjHours").value = 1; $("#adjNote").value = ""; $("#adjError").hidden = true;
@@ -513,13 +563,13 @@
   // ============ Payouts ============
   const SOURCES = [{ id: "request", name: "Payment request" }, { id: "archive", name: "Archive" }];
   const STATUSES = [{ id: "due", name: "Due" }, { id: "paid", name: "Paid" }];
-  function periodRange() {
-    const a = S.parse(state.anchor);
+  function periodRange(anchor = state.anchor) {
+    const a = S.parse(anchor);
     if (state.period === "month") {
       const from = S.key(new Date(a.getFullYear(), a.getMonth(), 1, 12)), to = S.key(new Date(a.getFullYear(), a.getMonth() + 1, 0, 12));
       return { from, to, label: `${MONTHS[a.getMonth()]} ${a.getFullYear()}`, current: from <= TODAY && TODAY <= to };
     }
-    const from = mondayOf(state.anchor), to = S.addDays(from, 6);
+    const from = mondayOf(anchor), to = S.addDays(from, 6);
     return { from, to, label: `${weekRange(from)} ${S.parse(to).getFullYear()}`, current: from <= TODAY && TODAY <= to };
   }
   function payLines() {
@@ -530,7 +580,7 @@
         && (!state.src.size || state.src.has(l.source)) && (!state.st.size || state.st.has(l.status));
     });
   }
-  const paintPgrp = multiFilter("pgrp", state.pgrp, () => S.GROUPS, () => { state.sel.clear(); renderPayouts(); });
+  const paintPgrp = JibbleOrgFilter.mount($("#pgrpFilter"), { kind: "groups", set: state.pgrp, onChange: () => { state.sel.clear(); renderPayouts(); }, toggle: toggleMenu });
   const paintSrc = multiFilter("src", state.src, () => SOURCES, () => { state.sel.clear(); renderPayouts(); });
   const paintSt = multiFilter("st", state.st, () => STATUSES, () => { state.sel.clear(); renderPayouts(); });
   function reveal(wrap, on) {
@@ -546,9 +596,11 @@
     $("#perPrev").setAttribute("aria-label", `Previous ${state.period}`); $("#perNext").setAttribute("aria-label", `Next ${state.period}`);
     $("#perToday").textContent = state.period === "month" ? "This month" : "This week";
     reveal($("#perTodayWrap"), !per.current);
-    const inPer = db.lines.filter(l => l.created >= per.from && l.created <= per.to);
-    const tot = st => { const ls = inPer.filter(l => l.status === st); return `${hm(ls.reduce((a, l) => a + l.mins, 0))} <span class="sub">(${plural(ls.length, "line")})</span>`; };
-    $("#payStats").innerHTML = stat("Due", tot("due")) + stat("Paid", tot("paid"));
+    /* Same cards as Balances: this period's total, the change from the previous period, and the last 12 periods */
+    const back = k => { const a = S.parse(state.anchor); return state.period === "month" ? S.key(new Date(a.getFullYear(), a.getMonth() - k, 1, 12)) : S.addDays(state.anchor, -7 * k); };
+    const series = st => Array.from({ length: 12 }, (_, i) => { const r = periodRange(back(11 - i)); return db.lines.filter(l => l.status === st && l.created >= r.from && l.created <= r.to).reduce((a, l) => a + l.mins, 0); });
+    const payCard = (label, st) => { const pts = series(st); return trendCard(label, bigHm(pts.at(-1)), delta(pts, `vs previous ${state.period}`), pts); };
+    $("#payStats").innerHTML = payCard("Due", "due") + payCard("Paid", "paid");
     const rows = payLines(), s = state.paySort;
     const val = l => ({ name: memberById(l.m).name, source: l.source, created: l.created, used: l.mins, status: l.status })[s.key];
     rows.sort((a, b) => cmp(val(a), val(b), s.dir) || b.created.localeCompare(a.created));
@@ -556,7 +608,7 @@
     state.sel.forEach(x => { if (!vis.has(x)) state.sel.delete(x); });
     const allOn = rows.length && rows.every(l => state.sel.has(l.id)), someOn = rows.some(l => state.sel.has(l.id));
     const box = (attrs, on, label) => `<label class="check check--bare"><input type="checkbox" ${attrs} ${on ? "checked" : ""} aria-label="${esc(label)}"><span class="box">${icon("check")}</span></label>`;
-    $("#payHead").innerHTML = `<tr><th scope="col" class="c-check">${box(`id="payAll"${rows.length ? "" : " disabled"}`, allOn, "Select all payout lines")}</th>${th(`<span><b>${rows.length}</b> payout ${rows.length === 1 ? "line" : "lines"}</span>`, "name", s)}${th("Source", "source", s)}${th("Created", "created", s)}${th("Used", "used", s)}${th("Status", "status", s)}<th scope="col" class="c-acts"><span class="sr-only">Actions</span></th></tr>`;
+    $("#payHead").innerHTML = `<tr><th scope="col" class="c-check">${box(`id="payAll"${rows.length ? "" : " disabled"}`, allOn, "Select all payout lines")}</th>${th(`Payout ${rows.length === 1 ? "line" : "lines"} (${rows.length})`, "name", s)}${th("Source", "source", s)}${th("Created", "created", s)}${th("Used", "used", s)}${th("Status", "status", s)}<th scope="col" class="c-acts"><span class="sr-only">Actions</span></th></tr>`;
     if ($("#payAll")) $("#payAll").indeterminate = someOn && !allOn;
     $("#payBody").innerHTML = rows.map(l => {
       const m = memberById(l.m), due = l.status === "due", src = SOURCES.find(x => x.id === l.source).name;
@@ -568,8 +620,8 @@
         <td>${hm(l.mins)}</td>
         <td><span class="tag tag--line tag--${l.status}">${due ? "Due" : "Paid"}</span></td>
         <td class="c-acts">${due
-          ? `<button type="button" class="btn btn--positive btn--icon" data-act="paid" aria-label="Mark ${esc(m.name)}’s ${hm(l.mins)} as paid" title="Mark as paid">${icon("check", "i i-16")}</button>`
-          : `<button type="button" class="btn btn--outlined btn--icon" data-act="due" aria-label="Mark ${esc(m.name)}’s ${hm(l.mins)} as due again" title="Mark as due">${icon("history", "i i-16")}</button>`}</td></tr>`;
+          ? `<button type="button" class="btn btn--positive btn--icon" data-act="paid" aria-label="Mark ${esc(m.name)}’s ${hm(l.mins)} as paid" title="Mark as paid">${icon("check")}</button>`
+          : `<button type="button" class="btn btn--outlined btn--icon" data-act="due" aria-label="Mark ${esc(m.name)}’s ${hm(l.mins)} as due again" title="Mark as due">${icon("history")}</button>`}</td></tr>`;
     }).join("");
     const filtered = state.payQ || state.pgrp.size || state.src.size || state.st.size;
     $("#payEmpty").hidden = !!rows.length;
@@ -582,9 +634,10 @@
   function renderBulk() {
     const sel = db.lines.filter(l => state.sel.has(l.id)), dueN = sel.filter(l => l.status === "due").length, paidN = sel.length - dueN;
     $("#payBulk").hidden = !sel.length;
+    if (!sel.length) return; /* keep the last labels while the bar fades out */
     $("#payBulkCountText").textContent = `${sel.length} selected`;
-    $("#payBulkPaid").hidden = !dueN; $("#payBulkPaidLbl").textContent = `Mark ${dueN} as paid`;
-    $("#payBulkDue").hidden = !paidN; $("#payBulkDueLbl").textContent = `Mark ${paidN} as due`;
+    $("#payBulkPaid").hidden = !dueN; $("#payBulkPaidLbl").textContent = `Mark as paid (${dueN})`;
+    $("#payBulkDue").hidden = !paidN; $("#payBulkDueLbl").textContent = `Mark as due (${paidN})`;
   }
   function setStatus(lines, st) {
     const before = lines.map(l => [l, l.status, l.paidAt]);

@@ -87,12 +87,9 @@
             <input type="search" id="balSearch" placeholder="Search" autocomplete="off">
             <button type="button" class="field-search__clear" data-field-clear aria-label="Clear search" title="Clear search" hidden><svg class="i i-16" aria-hidden="true"><use href="#i-x-circle"/></svg></button>
           </label>
-          <div class="filter">
-            <button class="filter__btn" id="bgrpBtn" aria-haspopup="true" aria-expanded="false" aria-controls="bgrpMenu"><span>Groups</span><span class="filter__count" id="bgrpCount" hidden></span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
-            <div class="menu menu--legend" id="bgrpMenu" role="group" aria-label="Filter by groups" hidden></div>
-          </div>
+          <div class="filter" id="bgrpFilter"></div>
           <button class="filter__btn filter__btn--chip" id="pendingChip" hidden><span>With pending time off</span><span class="filter__x" aria-label="Clear filter"><svg class="i i-16" aria-hidden="true"><use href="#i-x"/></svg></span></button>
-          <button class="link-btn" id="balClear" hidden>Clear filters</button>
+          <button class="btn btn--ghost btn--36" id="balClear" hidden>Clear filters</button>
           <div class="bar__group bar__group--end">
             <button class="btn btn--ink btn--36" data-add-toil><svg class="i i-16" aria-hidden="true"><use href="#i-plus"/></svg>Add TOIL</button>
           </div>
@@ -136,10 +133,7 @@
             <input type="search" id="paySearch" placeholder="Search" autocomplete="off">
             <button type="button" class="field-search__clear" data-field-clear aria-label="Clear search" title="Clear search" hidden><svg class="i i-16" aria-hidden="true"><use href="#i-x-circle"/></svg></button>
           </label>
-          <div class="filter">
-            <button class="filter__btn" id="pgrpBtn" aria-haspopup="true" aria-expanded="false" aria-controls="pgrpMenu"><span>Groups</span><span class="filter__count" id="pgrpCount" hidden></span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
-            <div class="menu menu--legend" id="pgrpMenu" role="group" aria-label="Filter by groups" hidden></div>
-          </div>
+          <div class="filter" id="pgrpFilter"></div>
           <div class="filter">
             <button class="filter__btn" id="srcBtn" aria-haspopup="true" aria-expanded="false" aria-controls="srcMenu"><span>Sources</span><span class="filter__count" id="srcCount" hidden></span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
             <div class="menu menu--legend" id="srcMenu" role="group" aria-label="Filter by source" hidden></div>
@@ -148,7 +142,7 @@
             <button class="filter__btn" id="stBtn" aria-haspopup="true" aria-expanded="false" aria-controls="stMenu"><span>Statuses</span><span class="filter__count" id="stCount" hidden></span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
             <div class="menu menu--legend" id="stMenu" role="group" aria-label="Filter by status" hidden></div>
           </div>
-          <button class="link-btn" id="payClear" hidden>Clear filters</button>
+          <button class="btn btn--ghost btn--36" id="payClear" hidden>Clear filters</button>
         </div>
         <div class="tbl-wrap" role="region" aria-label="Payouts" tabindex="0">
           <table class="tbl tbl--ot tbl--pay" id="payTable">
@@ -183,7 +177,7 @@
         <span class="ot-num__total" id="adjTotal" aria-live="polite"></span>
       </div>
     </div>
-    <label class="field"><span class="field__label">Reason <span class="field__aside">Optional</span></span><textarea id="adjNote" rows="3" maxlength="200" placeholder="For example, birthday gift"></textarea></label>
+    <label class="field"><span class="field__label">Reason <span class="field__aside">Optional</span></span><textarea id="adjNote" rows="3" maxlength="200"></textarea></label>
     <p class="form-error" id="adjError" role="alert" hidden></p>
   </form>
   <footer class="drawer__foot">
@@ -270,8 +264,10 @@
 <script src="../shared/avatars.js"></script>
 <script src="../shared/topbar.js"></script>
 <script src="../shared/menu-motion.js"></script>
+<script src="../shared/filter-count-clear.js"></script>
 <script src="../shared/avatar-colors.js"></script>
 <script src="../shared/menu-search.js"></script>
+<script src="../shared/org-filter.js"></script>
 <script src="../shared/date-picker.js"></script>
 <script src="../shared/dropdown.js"></script>
 <script src="../shared/num-field.js"></script>

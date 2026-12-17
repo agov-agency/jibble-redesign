@@ -102,9 +102,10 @@
     }).catch(() => {});
   };
 
-  /* Tooltips for icon-only buttons (every page): an icon button's aria-label (or title) shows in the shared
+  /* Tooltips for icon-only buttons (every page): an icon button's title (else its aria-label) shows in the shared
      .tooltip after a short hover, or at once on keyboard focus. The native title is held back while it shows,
-     so the two never double up. Opt out with data-no-tip; [data-tip] elements keep their page's own tooltip.
+     so the two never double up. Keep the title short and generic ("Adjust overtime bank");
+     the aria-label can carry the row context ("Adjust Devon Miles’s overtime bank") for screen readers. Opt out with data-no-tip; [data-tip] elements keep their page's own tooltip.
      Only small controls count, so card-sized overlay buttons (e.g. dashboard time off cards) stay quiet. */
   const tip = document.createElement("div");
   tip.className = "tooltip"; tip.id = "iconTip"; tip.setAttribute("role", "tooltip"); tip.hidden = true;
@@ -117,7 +118,7 @@
     if (!r.width || r.width > 64 || r.height > 64) return "";
     const text = [...el.childNodes].some(n => n.nodeType === 3 ? n.textContent.trim() :
       n.nodeType === 1 && n.tagName.toLowerCase() !== "svg" && n.textContent.trim() && n.getBoundingClientRect().width > 1);
-    return text ? "" : (el.getAttribute("aria-label") || el.dataset.tipTitle || el.getAttribute("title") || "").trim();
+    return text ? "" : (el.dataset.tipTitle || el.getAttribute("title") || el.getAttribute("aria-label") || "").trim();
   };
   const hideTip = () => {
     clearTimeout(tipTimer); tip.hidden = true;
@@ -126,6 +127,7 @@
   };
   const showTip = (el, label) => {
     tip.textContent = label; tip.hidden = false;
+    tip.style.left = "0px"; tip.style.top = "0px";
     const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, gap = 6, m = 8;
     let top = r.bottom + gap;
     if (top + h > innerHeight - m) top = r.top - gap - h;

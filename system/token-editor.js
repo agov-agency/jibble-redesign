@@ -93,7 +93,7 @@ export function initTokenEditor({ openButton, toast }) {
     return `<div class="ds-editor__row${changed ? " is-changed" : ""}" data-row="${name}">
       ${picker}
       <label class="ds-editor__field"><span class="ds-editor__name">${esc(name)}</span><input type="text" value="${esc(v)}" data-input="${name}" spellcheck="false" autocomplete="off"></label>
-      <button class="icon-btn" type="button" data-reset="${name}" aria-label="Reset ${name}" ${changed ? "" : "hidden"}>${icon("replay")}</button>
+      <button class="icon-btn" type="button" data-reset="${name}" aria-label="Reset ${name}" title="Reset" ${changed ? "" : "hidden"}>${icon("replay")}</button>
     </div>`;
   }
 

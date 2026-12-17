@@ -110,7 +110,7 @@
             <button class="btn btn--ink btn--36" data-add><svg class="i i-16" aria-hidden="true"><use href="#i-plus"/></svg>Add time off</button>
           </div>
         </div>
-        <div class="cal" id="cal" role="grid" aria-labelledby="monLabel"></div>
+        <div class="cal" id="cal" data-scope-content role="grid" aria-labelledby="monLabel"></div>
       </section>
 
       <!-- ============ Requests ============ -->
@@ -130,10 +130,7 @@
             <button class="filter__btn" id="polBtn" aria-haspopup="true" aria-expanded="false" aria-controls="polMenu"><span>Policy</span><span class="filter__count" id="polCount" hidden></span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
             <div class="menu menu--legend" id="polMenu" role="group" aria-label="Filter by policy" hidden></div>
           </div>
-          <div class="filter">
-            <button class="filter__btn" id="grpBtn" aria-haspopup="true" aria-expanded="false" aria-controls="grpMenu"><span>Groups</span><span class="filter__count" id="grpCount" hidden></span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
-            <div class="menu menu--legend" id="grpMenu" role="group" aria-label="Filter by groups" hidden></div>
-          </div>
+          <div class="filter" id="grpFilter"></div>
           <div class="filter">
             <button class="filter__btn" id="posnBtn" aria-haspopup="true" aria-expanded="false" aria-controls="posnMenu"><span>Positions</span><span class="filter__count" id="posnCount" hidden></span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
             <div class="menu menu--legend" id="posnMenu" role="group" aria-label="Filter by positions" hidden></div>
@@ -143,28 +140,28 @@
             <div class="menu menu--legend" id="empMenu" role="group" aria-label="Filter by employment types" hidden></div>
           </div>
           <button class="filter__btn filter__btn--chip" id="memberChip" hidden><span id="memberChipLabel"></span><span class="filter__x" aria-label="Clear member filter"><svg class="i i-16" aria-hidden="true"><use href="#i-x"/></svg></span></button>
-          <button class="link-btn" id="reqClear" hidden>Clear filters</button>
+          <button class="btn btn--ghost btn--36" id="reqClear" hidden>Clear filters</button>
   <div class="bar__group bar__group--end">
               <button class="btn btn--outlined btn--36" id="exportBtn"><svg class="i i-16" aria-hidden="true"><use href="#i-download"/></svg>Export XLSX</button>
               <button class="btn btn--ink btn--36" data-add><svg class="i i-16" aria-hidden="true"><use href="#i-plus"/></svg>Add time off</button>
             </div>
         </div>
-        <div class="tbl-wrap" role="region" aria-label="Time off requests" tabindex="0">
+        <div class="tbl-wrap" role="region" aria-label="Time off requests" data-scope-content tabindex="0">
           <table class="tbl" id="reqTable">
             <thead><tr>
-              <th scope="col" class="c-member">Member</th><th scope="col">Policy</th><th scope="col">Dates</th>
+              <th scope="col" class="c-member" id="reqMemHead">Member</th><th scope="col">Policy</th><th scope="col">Dates</th>
               <th scope="col" class="c-num">Duration</th><th scope="col">Status</th><th scope="col">Requested</th><th scope="col" class="c-acts"><span class="sr-only">Actions</span></th>
             </tr></thead>
             <tbody id="reqBody"></tbody>
           </table>
         </div>
-        <p class="grid-empty" id="reqEmpty" hidden></p>
+        <p class="grid-empty" id="reqEmpty" data-scope-content hidden></p>
       </section>
 
       <!-- ============ Balances ============ -->
       <section id="viewBalances" class="view" role="tabpanel" hidden>
         <!-- Balances is not part of this prototype: its tab shows a toast and no route reaches this view (kept dormant; to restore, give the tab href="#/balances" and add "balances" to VIEWS in timeoff.js). -->
-        <div class="bal-split">
+        <div class="bal-split" data-scope-content>
           <nav class="bal-members" aria-label="Members">
             <label class="field-search bal-members__search">
               <svg class="i i-16" aria-hidden="true"><use href="#i-search"/></svg>
@@ -282,8 +279,10 @@
 <script src="../shared/avatars.js"></script>
 <script src="../shared/topbar.js"></script>
 <script src="../shared/menu-motion.js"></script>
+<script src="../shared/filter-count-clear.js"></script>
 <script src="../shared/avatar-colors.js"></script>
 <script src="../shared/menu-search.js"></script>
+<script src="../shared/org-filter.js"></script>
 <script src="../shared/date-picker.js"></script>
 <script src="../shared/range-picker.js"></script>
 <script src="../shared/dropdown.js"></script>

@@ -131,7 +131,7 @@
           <dt>Status</dt><dd><span class="tag tag--line tag--${r.status}">${STATUS_LABEL[r.status]}</span></dd>
           <dt>Policy</dt><dd>${esc(p.name)}${p.paid ? "" : `<span class="sub">Unpaid</span>`}</dd>
           <dt>Dates</dt><dd>${esc(S.fmtRange(r.from, r.to))}${r.half ? ` · ${HALF_LABEL[r.half]}` : ""}</dd>
-          <dt>Working days</dt><dd>${d}${exTxt ? `<span class="sub">Not counted: ${esc(exTxt)}</span>` : ""}</dd>
+          ${r.mins ? `<dt>Hours</dt><dd>${esc(S.fmtAmount(r))}</dd>` : `<dt>Working days</dt><dd>${d}${exTxt ? `<span class="sub">Not counted: ${esc(exTxt)}</span>` : ""}</dd>`}
           ${r.note ? `<dt>Note</dt><dd>${esc(r.note)}</dd>` : ""}
           <dt>Requested</dt><dd>${esc(S.fmtDate(r.created))}</dd>
           ${r.decidedBy && r.status !== "pending" ? `<dt>${STATUS_LABEL[r.status]}</dt><dd>${esc(S.memberById(r.decidedBy).name)} · ${esc(S.fmtDate(r.decidedAt))}</dd>` : ""}

@@ -47,24 +47,40 @@
 /* A widget whose row partner is hidden takes both left columns. */
 .dash > .is-solo { grid-column: 1 / 3; }
 
-@container content (max-width: 1100px) {
-  .dash {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas:
-      "clock    clock"
-      "rail     rail"
-      "period   period"
-      "hours    hours"
-      "projects projects"
-      "activities activities";
+/* Widgets enter one by one: a slow fade and a 20px rise on a long, soft glide. Opacity and position run as
+   two animations so the fade stays even while the rise decelerates. Dashboard's <main> skips the shared
+   page-enter (shell.css) so the rise isn't doubled; the toolbar above the grid keeps it. `translate`, not
+   transform, so nothing the widgets set on transform is overridden. Reduced motion: no movement (shell.css). */
+@keyframes dash-fade { from { opacity: 0; } }
+@keyframes dash-rise { from { translate: 0 20px; } }
+@media (prefers-reduced-motion: no-preference) {
+  main#content { animation: none; }
+  #content > :not(.dash) { animation: page-enter var(--dur-page) cubic-bezier(.2, .7, .2, 1); }
+  .dash > :not(.clockwrap), .clockwrap > * {
+    --dash-delay: 0ms;
+    animation:
+      dash-fade 700ms var(--ease-standard) var(--dash-delay) both,
+      dash-rise 900ms var(--ease-emphasized) var(--dash-delay) both;
   }
-  .dash .rail { margin-bottom: 0; position: relative; top: auto; height: auto; min-height: 0; align-self: stretch; }
-  .dash .rail .members { position: static; }
-  .members { max-height: 296px; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); column-gap: var(--space-4); }
+  .dash > .rail { --dash-delay: 90ms; }
+  .clockwrap > .clockwrap__row { --dash-delay: 180ms; }
+  .dash > .clock__period { --dash-delay: 270ms; }
+  .dash > .hours { --dash-delay: 360ms; }
+  .dash > .projects { --dash-delay: 450ms; }
+  .dash > .activities { --dash-delay: 540ms; }
+}
+
+/* Who's in/out stays the right column at every width: the rail narrows, the main column stacks. */
+@container content (max-width: 1100px) {
+  .dash { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 300px; }
 }
 @container content (max-width: 860px) {
   .clockwrap__row { grid-template-columns: minmax(0, 1fr); }
-  .dash { grid-template-columns: minmax(0, 1fr); grid-template-areas: "clock" "rail" "period" "hours" "projects" "activities"; }
+  .dash {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    grid-template-areas: "clock rail" "period rail" "hours rail" "projects rail" "activities rail";
+  }
+  .dash.no-rail { grid-template-columns: minmax(0, 1fr); grid-template-areas: "clock" "period" "hours" "projects" "activities"; }
   .dash:has(.projects[hidden]) .activities, .dash:has(.activities[hidden]) .projects { grid-column: auto; }
   .dash > .is-solo { grid-column: auto; }
 }
@@ -75,12 +91,16 @@
 .widget__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-5); }
 .widget__head--bare { align-items: center; padding: 0 var(--space-1); margin-bottom: var(--space-3); }
 .widget__tools { display: flex; align-items: center; gap: var(--space-3); flex: none; }
-/* Widget titles link to their page: the whole title plus a 20px arrow ~8px after the text; the arrow tilts 45° up-right on hover and keyboard focus. */
-.title-go { display: inline-flex; align-items: center; gap: var(--space-1); max-width: 100%; color: inherit; text-decoration: none; border-radius: var(--radius); }
-.title-go .i { flex: none; width: 20px; height: 20px; color: var(--ink-750); transition: transform var(--dur-fast) var(--ease-standard), color var(--dur-fast); }
-.title-go:is(:hover, :focus-visible) .i { color: var(--ink); transform: rotate(-45deg); }
+/* Go-to link: ghost 36px round button at the head's top-right; negative margin keeps the head at the 20px title height.
+   Ghost effect as .btn--ghost (user decision 2026-12-17): no border or fill, ink at rest, --primary orange on hover and press. */
+.widget__go { flex: none; margin: -8px 0; background: none; color: var(--ink); text-decoration: none; }
+.widget__go:is(:hover, :active) { background: none; color: var(--primary); }
+.title-go { display: inline-flex; align-items: center; max-width: 100%; color: inherit; text-decoration: none; border-radius: var(--radius); }
 /* Title words that link (Upcoming time off & holidays) reuse .title-go; the holidays one is a button. */
 button.title-go { padding: 0; font: inherit; background: none; border: 0; cursor: pointer; }
+/* Title links turn --primary orange on hover and keyboard focus. */
+.title-go { transition: color var(--dur-fast); }
+.title-go:is(:hover, :focus-visible) { color: var(--primary); }
 /* Titles stay on one line so heads in a row keep the same height; the full text is in the title attribute. */
 .widget__head > .title-1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .title-1 { margin: 0; font-size: var(--text-md); line-height: 20px; font-weight: var(--weight-medium); }
@@ -105,7 +125,7 @@ button.title-go { padding: 0; font: inherit; background: none; border: 0; cursor
 .clock .resume:hover { border-color: color-mix(in srgb, var(--border-dark) 60%, var(--on-dark-3)); background: rgb(255 255 255 / .05); }
 .clock .resume > .i { color: var(--green); }
 .clock__now[hidden] { display: none; }
-.status { display: inline-flex; align-items: center; gap: var(--space-1-5); padding: var(--space-1) var(--space-2-5); border-radius: var(--radius-pill); font-size: var(--text-xs); line-height: 16px; background: var(--surface-150); color: var(--ink-650); }
+.status { display: inline-flex; align-items: center; gap: var(--space-1-5); padding: var(--space-1) var(--space-2-5); border-radius: var(--radius-pill); font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 16px; background: var(--surface-150); color: var(--ink-650); }
 .status__dot { width: 6px; height: 6px; border-radius: var(--radius-round); background: var(--ink-subtle); }
 .clock[data-state="in"] .status { background: var(--green-tint); color: var(--green-text); }
 .clock[data-state="in"] .status__dot { background: var(--green); }
@@ -113,7 +133,7 @@ button.title-go { padding: 0; font: inherit; background: none; border: 0; cursor
 .clock[data-state="break"] .status__dot { background: var(--yellow); }
 .clock__timer { margin: 0; color: var(--on-dark); font-size: var(--text-4xl); line-height: var(--leading-4xl); letter-spacing: -0.0225em; font-weight: var(--weight-light); font-variant-numeric: tabular-nums; }
 .clock__sec { font-size: var(--text-xl); line-height: 1; letter-spacing: -0.01em; color: var(--on-dark-3); margin-left: var(--space-0-5); }
-.clock__sub { margin: 0; display: flex; align-items: center; min-height: 24px; font-size: var(--text-xs); line-height: var(--leading-sm); color: var(--on-dark-muted); }
+.clock__sub { margin: 0; display: flex; align-items: center; min-height: 24px; font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: var(--leading-sm); color: var(--on-dark-muted); }
 .clock__sub[hidden] { display: none; }
 .clock__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .clock__actions .i { width: 24px; height: 24px; }
@@ -166,6 +186,8 @@ button.title-go { padding: 0; font: inherit; background: none; border: 0; cursor
 
 /* ---------- Tracked hours ---------- */
 .hours { position: relative; }
+/* Go to timesheets sits in the card's top-right corner, level with the stat tiles. */
+.hours__go { position: absolute; top: var(--space-5); right: var(--space-5); margin: 0; z-index: 1; }
 .hours__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); align-items: stretch; }
 .stats { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; gap: var(--space-5) var(--space-12); margin: 0; }
 .stat { display: flex; align-items: center; gap: var(--space-4); cursor: default; }
@@ -180,7 +202,7 @@ button.title-go { padding: 0; font: inherit; background: none; border: 0; cursor
 .stat--over .stat__icon { background: var(--red-tint); color: var(--red); }
 .stat dt { font-size: var(--text-sm); line-height: 18px; font-weight: var(--weight-light); color: var(--ink-650); }
 .stat dd { margin: var(--space-1) 0 0; font-size: var(--text-2xl); line-height: 28px; letter-spacing: -0.01em; white-space: nowrap; }
-.stat dd small { font-size: var(--text-md); line-height: 1; margin-left: var(--space-0-5); } /* line-height 1 keeps the dd line at 28px, so the text block matches the 50px icon */
+.stat dd small { font-size: var(--text-md); line-height: 1; margin-left: var(--space-1); } /* line-height 1 keeps the dd line at 28px, so the text block matches the 50px icon */
 
 .chart-wrap { min-width: 0; }
 .chart { position: relative; }
@@ -228,9 +250,9 @@ button.title-go { padding: 0; font: inherit; background: none; border: 0; cursor
 .event__foot { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-2); margin-top: auto; padding-top: var(--space-3); }
 .event__when { display: flex; gap: var(--space-2); font-size: var(--text-sm); line-height: 20px; color: var(--ink); white-space: nowrap; }
 /* Chips on the card: status is the shared outlined .tag--line, day count is a quiet filled chip. */
-.event .tag { height: 20px; line-height: 12px; padding: 0 var(--space-2); font-weight: var(--weight-regular); }
+.event .tag { height: 20px; line-height: 13px; padding: 0 var(--space-2); font-weight: var(--weight-regular); }
 .event .tag--days { margin-bottom: 0; background: var(--surface-150); color: var(--ink-muted); }
-.pill { display: inline-flex; align-items: center; height: 24px; padding: 0 var(--space-2); border-radius: var(--radius-md); background: var(--surface-150); font-size: var(--text-xs); line-height: 16px; color: var(--ink-650); white-space: nowrap; }
+.pill { display: inline-flex; align-items: center; height: 24px; padding: 0 var(--space-2); border-radius: var(--radius-md); background: var(--surface-150); font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 16px; color: var(--ink-650); white-space: nowrap; }
 
 /* ---------- Dark breakdown panel ---------- */
 .dark { background: var(--ink); border-color: var(--ink); color: var(--surface); }
@@ -248,15 +270,16 @@ button.title-go { padding: 0; font: inherit; background: none; border: 0; cursor
 /* Top 10 widgets: 24px from the title to the bar (set on the head; a margin on the chart would collapse into it). */
 .widget.projects > .widget__head, .widget.activities > .widget__head { margin-bottom: var(--space-6); }
 /* Top 10 breakdown: one bar split into segments by share (each project/activity in its own colour), legend below. */
-.segbar__bar { display: flex; gap: var(--space-0-5); height: 32px; transform-origin: left; animation: growx var(--dur-chart) var(--ease-out) both; }
+.segbar__bar { display: flex; gap: var(--space-0-5); height: 16px; transform-origin: left; animation: growx var(--dur-chart) var(--ease-out) both; }
 @keyframes growx { from { transform: scaleX(0); } }
 .is-quiet .chart__stack, .is-quiet .segbar__bar { animation: none; }
-.segbar__seg { flex: 1 1 0; min-width: 4px; border-radius: var(--radius-md); transition: opacity var(--dur-fast); }
+.segbar__seg { flex: 1 1 0; min-width: 2px; border-radius: var(--radius-xs); /* same 2px corners, 2px gaps as the Tracked hours bars */ transition: opacity var(--dur-fast); }
 .segbar__legend { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); margin: var(--space-4) 0 0; padding: 0; list-style: none; }
 .segbar__item { display: inline-flex; align-items: center; gap: var(--space-2); height: 28px; padding: 0 var(--space-2); border-radius: var(--radius-md); font-size: var(--text-sm); color: var(--ink); cursor: default; transition: background-color var(--dur-fast), opacity var(--dur-fast); }
 .segbar__item i { width: 12px; height: 12px; flex: none; border-radius: var(--radius-xs); }
 .segbar__item.is-active { background: var(--surface-150); }
-.segbar.has-active .segbar__seg:not(.is-active), .segbar.has-active .segbar__item:not(.is-active) { opacity: .35; }
+.segbar.has-active .segbar__seg:not(.is-active) { opacity: .1; } /* as Tracked hours: other series dim to 10% */
+.segbar.has-active .segbar__item:not(.is-active) { opacity: .35; }
 .dark .empty { margin: 0; color: var(--on-dark-muted); }
 .dark .empty strong { display: block; color: var(--surface); }
 
@@ -268,7 +291,7 @@ button.title-go { padding: 0; font: inherit; background: none; border: 0; cursor
 .map .maplibregl-ctrl-group { border-radius: var(--radius-lg); box-shadow: var(--shadow-pop); overflow: hidden; }
 .map .maplibregl-ctrl-group button { width: 32px; height: 32px; }
 .map .maplibregl-ctrl-group button:focus-visible { box-shadow: inset 0 0 0 2px var(--ink); }
-.map .maplibregl-ctrl-attrib { font-size: var(--text-xs); }
+.map .maplibregl-ctrl-attrib { font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); }
 /* Location marker: a circle showing how many people are clocked in there (green; grey at 0) with a soft halo,
    and the location name in a pill to its right. */
 .map__pin {
@@ -280,7 +303,7 @@ button.title-go { padding: 0; font: inherit; background: none; border: 0; cursor
 .map__pin[data-tone="in"] { color: var(--green); }
 .map__pin[data-tone="out"] { color: var(--ink-subtle); }
 .map__count {
-  position: relative; z-index: 1; min-width: 24px; height: 24px; padding: 0 var(--space-1); border-radius: var(--radius-pill);
+  position: relative; z-index: 1; min-width: 24px; height: 24px; padding: 0 var(--space-1) 1px; border-radius: var(--radius-pill);
   display: grid; place-items: center; background: var(--count-bg); color: var(--surface); box-shadow: 0 0 0 2px var(--surface);
   font-size: var(--text-xs); line-height: 1; font-weight: var(--weight-medium); font-variant-numeric: tabular-nums;
 }
@@ -289,7 +312,7 @@ button.title-go { padding: 0; font: inherit; background: none; border: 0; cursor
 .map__name {
   position: absolute; left: calc(100% - 4px); top: 50%; transform: translateY(-50%);
   padding: var(--space-0-5) var(--space-2); border-radius: var(--radius-pill); white-space: nowrap;
-  background: var(--surface); color: var(--ink); font-size: var(--text-xs); line-height: 16px;
+  background: var(--surface); color: var(--ink); font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 16px;
   box-shadow: var(--shadow-pop);
 }
 .map__popup .maplibregl-popup-content { border-radius: var(--radius-card); box-shadow: var(--shadow-pop); color: var(--ink); padding: var(--space-3) var(--space-10) var(--space-3) var(--space-3); font: inherit; font-size: var(--text-sm); line-height: 20px; min-width: 200px; }
@@ -306,7 +329,7 @@ button.title-go { padding: 0; font: inherit; background: none; border: 0; cursor
 .map__popup .maplibregl-popup-close-button::after { transform: rotate(-45deg); }
 .map__popup .maplibregl-popup-close-button:hover { background: var(--surface-hover, rgba(0,0,0,.06)); color: var(--ink); }
 .map__popup .maplibregl-popup-close-button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
-.map__pop-addr { margin: var(--space-0-5) 0 var(--space-2); font-size: var(--text-xs); line-height: 16px; color: var(--ink-muted); }
+.map__pop-addr { margin: var(--space-0-5) 0 var(--space-2); font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 16px; color: var(--ink-muted); }
 .map__pop-grp { display: grid; gap: var(--space-0-5); margin-top: var(--space-2); }
 .map__pop-lbl { font-size: var(--text-xs); line-height: 16px; font-weight: var(--weight-medium); }
 .map__pop-lbl[data-tone="in"] { color: var(--green); }
@@ -365,15 +388,15 @@ button.title-go { padding: 0; font: inherit; background: none; border: 0; cursor
   height: calc(100vh - var(--topbar-h)) !important; min-height: 0 !important;
   padding-top: var(--space-6);
 }
+/* Title centred on the 36px filter row so its text sits level with the filter labels; search stays put. */
+:root[data-layout="flat"] .rail__head { padding-top: var(--space-2); padding-bottom: var(--space-1); }
 
 @container content (max-width: 1100px) {
-  :root[data-layout="flat"] #content:has(.dash:not(.no-rail)) > .topbar-row { padding-right: 0; }
-  :root[data-layout="flat"] .dash { column-gap: var(--space-4); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  :root[data-layout="flat"] .dash .rail {
-    margin-top: 0; margin-right: 0; border-left: 0; border-top: 1px solid var(--border);
-    height: auto !important; padding-top: var(--space-6);
-  }
+  :root[data-layout="flat"] #content:has(.dash:not(.no-rail)) > .topbar-row { padding-right: calc(300px - var(--pad) + var(--space-4)); }
+  :root[data-layout="flat"] .dash { column-gap: var(--space-4); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) calc(300px - var(--pad)); }
 }
 @container content (max-width: 860px) {
-  :root[data-layout="flat"] .dash { grid-template-columns: minmax(0, 1fr); }
+  :root[data-layout="flat"] #content:has(.dash:not(.no-rail)) > .topbar-row { padding-right: calc(280px - var(--pad) + var(--space-4)); }
+  :root[data-layout="flat"] .dash { grid-template-columns: minmax(0, 1fr) calc(280px - var(--pad)); }
+  :root[data-layout="flat"] .dash.no-rail { grid-template-columns: minmax(0, 1fr); }
 }

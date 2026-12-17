@@ -1,14 +1,14 @@
-/* Number field with the design-system chevrons (shared): the native spinner is hidden and two 16x12 step buttons
-   (i-step-up / i-step-down, the table sort chevrons) sit inside the right edge. Styles: .num-field in shared/components.css.
+/* Number field with minus / plus steppers (shared): the native spinner is hidden and two square step buttons
+   (i-minus, i-plus), split by 1px dividers, sit inside the right edge. Styles: .num-field in shared/components.css.
    Use it for every number input.
      JibbleNum.html(attrs, label)  → markup for a new field, e.g. JibbleNum.html('min="0" step="0.5" data-a value="8"', "Hours")
      JibbleNum.enhance(input)      → wraps an existing <input type="number"> in place
-   Clicking a chevron calls stepUp/stepDown (so min, max and step apply), fires "input" and keeps focus in the field.
-   The chevrons are aria-hidden and out of the tab order; the keyboard uses the input's own Arrow Up/Down. */
+   Clicking − or + calls stepUp/stepDown (so min, max and step apply), fires "input" and keeps focus in the field.
+   The step buttons are aria-hidden and out of the tab order; the keyboard uses the input's own Arrow Up/Down. */
 (() => {
   "use strict";
   const icon = id => `<svg class="i" aria-hidden="true"><use href="#i-${id}"/></svg>`;
-  const steps = `<span class="num-step" aria-hidden="true"><button type="button" tabindex="-1" data-num-step="1">${icon("step-up")}</button><button type="button" tabindex="-1" data-num-step="-1">${icon("step-down")}</button></span>`;
+  const steps = `<span class="num-step" aria-hidden="true"><button type="button" tabindex="-1" data-num-step="-1">${icon("minus")}</button><button type="button" tabindex="-1" data-num-step="1">${icon("plus")}</button></span>`;
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   function html(attrs, label) {
     return `<span class="num-field"><input type="number" ${attrs}${label ? ` aria-label="${esc(label)}"` : ""}>${steps}</span>`;
@@ -22,7 +22,7 @@
     wrap.insertAdjacentHTML("beforeend", steps);
     return input;
   }
-  // Keep focus in the input when a chevron is pressed, then step on click.
+  // Keep focus in the input when a step button is pressed, then step on click.
   document.addEventListener("mousedown", e => { if (e.target.closest("[data-num-step]")) e.preventDefault(); });
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-num-step]"); if (!b) return;

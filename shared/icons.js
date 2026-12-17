@@ -10,11 +10,11 @@
     '<symbol id="i-calendar-fill" viewBox="0 0 20 20"><rect x="3.5" y="4.5" width="13" height="12" rx="1.5" fill="currentColor"/><path d="M7 3v3M13 3v3"/><path d="M5.5 8.5h9" style="stroke:var(--surface)"/></symbol>' +
     '<symbol id="i-case" viewBox="0 0 20 20"><rect x="3" y="6.5" width="14" height="10" rx="1.5"/><path d="M7.5 6.5V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.5M3 10.5h14"/></symbol>' +
     '<symbol id="i-case-fill" viewBox="0 0 20 20"><rect x="3" y="6.5" width="14" height="10" rx="1.5" fill="currentColor"/><path d="M7.5 6.5V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.5"/><path d="M5 10.5h10" style="stroke:var(--surface)"/></symbol>' +
-    '<symbol id="i-check" viewBox="0 0 20 20"><path d="m5 10.5 3 3 7-7"/></symbol>' +
-    '<symbol id="i-chevron-down" viewBox="0 0 20 20"><path d="M6 8l4 4 4-4"/></symbol>' +
-    '<symbol id="i-chevron-left" viewBox="0 0 20 20"><path d="M12 5l-5 5 5 5"/></symbol>' +
-    '<symbol id="i-chevron-right" viewBox="0 0 20 20"><path d="M8 5l5 5-5 5"/></symbol>' +
-    '<symbol id="i-chevron-up" viewBox="0 0 20 20"><path d="M6 12l4-4 4 4"/></symbol>' +
+    '<symbol id="i-check" viewBox="0 0 16 16"><path d="M3.33 8l3.34 3.33 6.66-6.66" style="stroke-width:var(--i-check-w,1);stroke-linecap:butt;stroke-linejoin:miter"/></symbol>' +
+    '<symbol id="i-chevron-down" viewBox="0 0 16 16" stroke-width="1" stroke-linecap="butt"><path d="M4 6.8l4 4 4-4"/></symbol>' +
+    '<symbol id="i-chevron-left" viewBox="0 0 16 16" stroke-width="1" stroke-linecap="butt"><path d="M9.2 4l-4 4 4 4"/></symbol>' +
+    '<symbol id="i-chevron-right" viewBox="0 0 16 16" stroke-width="1" stroke-linecap="butt"><path d="M6.8 4l4 4-4 4"/></symbol>' +
+    '<symbol id="i-chevron-up" viewBox="0 0 16 16" stroke-width="1" stroke-linecap="butt"><path d="M4 9.2l4-4 4 4"/></symbol>' +
     '<symbol id="i-clock" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.5 2"/></symbol>' +
     '<symbol id="i-clock-fill" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="currentColor"/><path d="M10 6.5v3.5l2.5 2" style="stroke:var(--surface)"/></symbol>' +
     '<symbol id="i-coffee" viewBox="0 0 20 20"><path d="M4 8h10v4a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M14 9h1a2 2 0 0 1 0 4h-1M7 3.5c0 1 1 1 1 2M10 3.5c0 1 1 1 1 2"/></symbol>' +
@@ -32,7 +32,10 @@
     '<symbol id="i-hand" viewBox="0 0 20 20"><path d="M7 10V4.8a1.2 1.2 0 0 1 2.4 0V9M9.4 9V3.7a1.2 1.2 0 0 1 2.4 0V9M11.8 9V4.8a1.2 1.2 0 0 1 2.4 0V12a5 5 0 0 1-5 5h-.5a4.6 4.6 0 0 1-3.9-2.2L3.6 12a1.2 1.2 0 0 1 2-1.3L7 12.5"/></symbol>' +
     '<symbol id="i-history" viewBox="0 0 20 20"><path d="M3.5 10a6.5 6.5 0 1 0 2-4.7L3.5 7.2"/><path d="M3.5 4v3.2h3.2M10 7v3.2l2.2 1.4"/></symbol>' +
     '<symbol id="i-image" viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="1.5"/><circle cx="7.5" cy="8" r="1.3"/><path d="M3.5 14l4-3.5 3 2.5 2.5-2 3.5 3"/></symbol>' +
-    '<symbol id="i-info" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 9v4.5M10 6.5v.01"/></symbol>' +
+    /* Figma "icon / warning" (676:525645), 16px grid, filled */
+    '<symbol id="i-warning" viewBox="0 0 16 16" style="fill:currentColor;stroke:none"><path fill-rule="evenodd" clip-rule="evenodd" d="M8 1.17c.18 0 .34.1.43.25l7.34 12.66a.5.5 0 0 1-.44.75H.67a.5.5 0 0 1-.44-.75L7.57 1.42A.5.5 0 0 1 8 1.17ZM1.53 13.83h12.94L8 2.66 1.53 13.83Zm5.97-4.16V6.33h1v3.34h-1ZM7.5 12v-1h1v1h-1Z"/></symbol>' +
+    /* Figma "icon / info" (503:493853), 16px grid, filled */
+    '<symbol id="i-info" viewBox="0 0 16 16" style="fill:currentColor;stroke:none"><path d="M8.17 6.19H7.5v.96h.19v3.7H7v.96h2.33v-.96h-.69V6.67a.48.48 0 0 0-.48-.48Z"/><path d="M8.72 4.64a.64.64 0 1 0-1.28 0 .64.64 0 0 0 1.28 0Z"/><path fill-rule="evenodd" clip-rule="evenodd" d="M8 .85a7.15 7.15 0 1 0 0 14.3A7.15 7.15 0 0 0 8 .85Zm0 .96a6.19 6.19 0 1 1 0 12.38A6.19 6.19 0 0 1 8 1.81Z"/></symbol>' +
     '<symbol id="i-invoice" viewBox="0 0 20 20"><path d="M5 3h7l3 3v11H5z"/><path d="M12 3v3h3M8 10h4M8 13h2.5"/></symbol>' +
     '<symbol id="i-invoice-fill" viewBox="0 0 20 20"><path d="M5 3h7l3 3v11H5z" fill="currentColor"/><path d="M12.2 4.2V6h1.8M8 10h4M8 13h2.5" style="stroke:var(--surface)"/></symbol>' +
     '<symbol id="i-kiosk" viewBox="0 0 20 20"><rect x="4" y="3" width="12" height="10" rx="1.5"/><path d="M10 13v4M7 17h6"/></symbol>' +
@@ -61,9 +64,9 @@
     '<symbol id="i-play" viewBox="0 0 20 20"><path d="M7 5.2v9.6a.6.6 0 0 0 .9.5l7.6-4.8a.6.6 0 0 0 0-1L7.9 4.7a.6.6 0 0 0-.9.5z" fill="currentColor" stroke="none"/></symbol>' +
     '<symbol id="i-plug" viewBox="0 0 20 20"><path d="M7.5 3v3.5M12.5 3v3.5M5.5 6.5h9v3a4.5 4.5 0 0 1-9 0z"/><path d="M10 14v3"/></symbol>' +
     '<symbol id="i-plug-fill" viewBox="0 0 20 20"><path d="M7.5 3v3.5M12.5 3v3.5"/><path d="M5.5 6.5h9v3a4.5 4.5 0 0 1-9 0z" fill="currentColor"/><path d="M10 14v3"/></symbol>' +
-    '<symbol id="i-minus" viewBox="0 0 20 20"><path d="M4.5 10h11"/></symbol>' +
+    '<symbol id="i-minus" viewBox="0 0 16 16" stroke-width="1" stroke-linecap="butt"><path d="M3.2 8h9.6"/></symbol>' +
     '<symbol id="i-geofence" viewBox="0 0 16 16" style="fill:currentColor;stroke:none"><path d="M9.01 7.67h1.33v.66H9.01zM11.02 7.67h1.32v.66h-1.32z"/><circle cx="7.42" cy="8" r="1.46"/><path fill-rule="evenodd" d="M14.49 6.64A7.06 7.06 0 0 0 7.56.94a7.06 7.06 0 1 0 6.93 8.43 1.46 1.46 0 0 0 0-2.73ZM7.56 1.94a6.06 6.06 0 1 0 5.91 7.43 1.46 1.46 0 0 1 0-2.73 6.06 6.06 0 0 0-5.91-4.7Z"/></symbol>' +
-    '<symbol id="i-plus" viewBox="0 0 20 20"><path d="M10 4.5v11M4.5 10h11"/></symbol>' +
+    '<symbol id="i-plus" viewBox="0 0 16 16" stroke-width="1" stroke-linecap="butt"><path d="M8 3.2v9.6M3.2 8h9.6"/></symbol>' +
     '<symbol id="i-receipt" viewBox="0 0 20 20"><path d="M5 3h10v14l-2-1.2-1.7 1.2L10 15.8 8.7 17 7 15.8 5 17z"/><path d="M8 7h4M8 10h4"/></symbol>' +
     '<symbol id="i-replay" viewBox="0 0 20 20"><path d="M4.5 10a5.5 5.5 0 1 0 1.8-4.1M4.5 4v3.5H8"/></symbol>' +
     '<symbol id="i-report" viewBox="0 0 20 20"><rect x="4.5" y="4" width="11" height="13" rx="1.5"/><path d="M7.5 4V3h5v1M7.5 9h5M7.5 12h3.5"/></symbol>' +
@@ -87,7 +90,7 @@
     '<symbol id="i-umbrella" viewBox="0 0 20 20"><path d="M3 10a7 7 0 0 1 14 0zM10 10v5.5a1.5 1.5 0 0 1-3 0M10 3v.5"/></symbol>' +
     '<symbol id="i-widgets" viewBox="0 0 20 20"><rect x="3.5" y="3.5" width="5" height="5" rx="1"/><rect x="11.5" y="3.5" width="5" height="5" rx="1"/><rect x="3.5" y="11.5" width="5" height="5" rx="1"/><path d="M14 11.5v5M11.5 14h5"/></symbol>' +
     '<symbol id="i-wifi-off" viewBox="0 0 20 20"><path d="M3 3l14 14M10 15.5h.01M7.5 12.8a3.6 3.6 0 0 1 4.6-.2M4.8 10.1a7.4 7.4 0 0 1 3.2-1.8M12.2 8.4a7.4 7.4 0 0 1 3 1.7M2.3 7.3a11 11 0 0 1 3.2-2M9 4.5a11 11 0 0 1 8.7 2.8"/></symbol>' +
-    '<symbol id="i-x" viewBox="0 0 20 20"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></symbol>' +
+    '<symbol id="i-x" viewBox="0 0 16 16" stroke-width="1" stroke-linecap="butt"><path d="M3 3l10 10M3 13 13 3"/></symbol>' +
     '<symbol id="i-x-circle" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="m7.75 7.75 4.5 4.5M12.25 7.75l-4.5 4.5"/></symbol>' +
     /* Sidebar nav icons redrawn from Figma (UI Concept, sidebar / main) on its 16px grid, shown at 20px: stroke-width 1.2 in the 16-unit box renders as 1.5px. -fill twins for the current item. */
     '<symbol id="i-nav-dashboard" viewBox="0 0 16 16" stroke-width="1.2"><rect x="2" y="2" width="4.67" height="4.67" rx=".67"/><rect x="9.33" y="2" width="4.67" height="4.67" rx=".67"/><rect x="2" y="9.33" width="4.67" height="4.67" rx=".67"/><rect x="9.33" y="9.33" width="4.67" height="4.67" rx=".67"/></symbol>' +

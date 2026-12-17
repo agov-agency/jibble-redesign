@@ -11,9 +11,9 @@
 .round-btn--arrow:hover { color: var(--ink); }
 .round-btn--arrow .i { transition: transform var(--dur-fast) var(--ease-standard); }
 .round-btn--arrow:is(:hover, :focus-visible) .i { transform: rotate(-45deg); }
-.btn--36 { height: 36px; padding: 0 var(--space-3); }
-/* A leading 16px icon carries ~3-4px of built-in air: trim the left padding so the glyph sits ~13-14px in, like the label's 13px on the right. */
-.btn--36:where(:has(> .i:first-child)) { padding-left: var(--space-2-5); }
+.btn--36 { height: 36px; padding-inline: var(--space-3); }
+/* A leading 16px icon carries ~3px of built-in air, and the label's last glyph ~1px: 10px puts the glyph ~13-14px in, and 13px on the label side puts its ink the same ~13-14px from the right edge. */
+.btn--36:where(:has(> .i:first-child)) { padding-inline: var(--space-2-5) 13px; } /* ds-allow: optical, measured to match the icon side within 0.4px */
 .bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-4); flex-wrap: wrap; }
 .bar__group { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .scope-switch + .bar { margin-top: var(--space-6); }
@@ -46,14 +46,16 @@
 .filter__btn--field[aria-expanded="true"] { color: var(--ink); } /* Dropdown field: focus border only, value stays Ink */
 
 .field-search {
-  display: flex; align-items: center; gap: var(--space-2); flex: 0 1 274px; min-width: 200px;
+  display: flex; align-items: center; gap: var(--space-2); flex: 0 1 261px; min-width: 200px; /* toolbar search matches the scope tabs (Organization | Managed by me); panel searches stretch to their panel */
   height: 36px; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-control); border-radius: var(--radius);
   background: var(--surface); color: var(--ink); cursor: text; transition: border-color var(--dur-fast);
 }
 .field-search:hover { border-color: var(--hover-support); }
 .field-search:focus-within { border-color: var(--hover-support); box-shadow: none; }
 .field-search input:focus-visible { box-shadow: none; }
-.field-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; }
+.field-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; }
+/* Toolbar search sits beside filter buttons, so it follows the button rule: text stays on the shared baseline and the icons drop 1px to the text's optical centre (PolySans sits ~1px low). */
+.field-search:not(.field-search--menu) > .i:first-child, .field-search:not(.field-search--menu) .field-search__clear { translate: 0 1px; }
 .field-search input::placeholder { color: var(--ink-muted); }
 .field-search input { caret-color: var(--primary); font-weight: var(--weight-light); }
 .field-search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; } /* .field-search__clear replaces it */
@@ -65,9 +67,10 @@
 .pager[hidden] { display: none; }
 .pager__pages { display: flex; align-items: center; gap: var(--space-2); }
 .pager__pages[hidden] { display: none; }
-.pg { width: 36px; height: 36px; border-radius: var(--radius-round); border: 1px solid var(--border-control); background: var(--surface); display: inline-grid; place-items: center; color: var(--ink-750); font-variant-numeric: tabular-nums; transition: border-color var(--dur-fast); }
+.pg { width: 36px; height: 36px; border-radius: var(--radius-round); border: 1px solid var(--border-control); background: var(--surface); display: inline-grid; place-items: center; color: var(--ink-750); font-variant-numeric: tabular-nums; padding-bottom: 2px; transition: border-color var(--dur-fast); } /* lifts digits 1px to the optical centre */
+.pg > svg { margin-bottom: -2px; } /* arrows stay geometrically centred */
 .pg:hover:not(:disabled) { border-color: var(--hover-support); }
-.pg[aria-current="page"] { color: var(--primary-text); border-color: var(--primary-350); background: var(--primary-25); }
+.pg[aria-current="page"] { color: var(--primary); }
 .pg:disabled { color: var(--hover-key); cursor: default; }
 .pg--gap { border: 0; color: var(--ink-muted); }
 .pager__size { margin-left: auto; display: flex; align-items: center; gap: var(--space-2); color: var(--ink-750); }
@@ -97,13 +100,13 @@
 }
 @keyframes fade { from { opacity: 0; } }
 @keyframes fade-out { to { opacity: 0; } }
-.drawer__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); min-height: 80px; padding: var(--space-6) var(--space-6) var(--space-2); }
+.drawer__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); padding: var(--space-4) var(--space-6); border-bottom: 1px solid var(--border); }
 .drawer__title { margin: 0; font-size: var(--text-lg); line-height: 32px; font-weight: var(--weight-regular); }
-.drawer__close { flex: none; width: 32px; height: 32px; border: 1px solid var(--border-control); background: var(--surface); color: var(--ink); }
+.drawer__close { flex: none; width: 28px; height: 28px; margin-block: 2px; border: 1px solid var(--border-control); background: var(--surface); color: var(--ink); }
 .drawer__close:hover { border-color: var(--hover-support); background: var(--surface-100); }
 .drawer__close:active { border-color: var(--pressed-support); background: var(--surface-150); }
-.drawer__close .i { width: 16px; height: 16px; }
-.drawer__body { flex: 1; overflow-y: auto; padding: var(--space-2) var(--space-5) var(--space-5); display: flex; flex-direction: column; gap: var(--space-4); }
+.drawer__close .i { width: 14px; height: 14px; }
+.drawer__body { flex: 1; overflow-y: auto; padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-4); }
 .drawer__foot { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-4) var(--space-5); border-top: 1px solid var(--border); }
 /* Popover variant (.drawer--pop): the same panel anchored beside what opened it (a Time off calendar chip), placed by
    shared/time-off-detail.js. Popover shadow, compact paddings, no dimmed backdrop (.scrim.is-clear still catches outside clicks). */
@@ -131,14 +134,14 @@
 }
 .format__card:hover { border-color: var(--hover-support); }
 .format__file { display: grid; place-items: center; width: 40px; height: 48px; border: 1.5px solid var(--border-450); border-radius: var(--radius) var(--radius-card) var(--radius) var(--radius); font-size: var(--text-xs); letter-spacing: .02em; color: var(--ink-650); }
-.format__name { font-size: var(--text-xs); line-height: 16px; color: var(--ink-650); }
+.format__name { font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 16px; color: var(--ink-650); }
 .format .box { position: absolute; top: 8px; right: 8px; }
 .format input:checked + .format__card { border-color: var(--ink); }
-.format input:checked + .format__card .box { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.format input:checked + .format__card .box { background: var(--primary); border-color: var(--primary); color: var(--surface); }
 .format input:focus-visible + .format__card { box-shadow: var(--focus-ring); }
 .check { display: flex; align-items: center; gap: var(--space-2-5); cursor: pointer; width: fit-content; }
 .check input { position: absolute; opacity: 0; pointer-events: none; }
-.check input:checked + .box { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.check input:checked + .box { background: var(--primary); border-color: var(--primary); color: var(--surface); }
 .check input:focus-visible + .box { box-shadow: var(--focus-ring); }
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 .ro-field { display: flex; flex-direction: column; gap: var(--space-0-5); padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--surface-150); }
@@ -146,47 +149,55 @@
 
 .field { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .field[hidden] { display: none; }
-.field__label { display: flex; justify-content: space-between; font-size: var(--text-xs); line-height: 12px; color: var(--ink); }
+.field__label { display: flex; justify-content: space-between; font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 13px; color: var(--ink); }
 .field__aside { color: var(--ink-muted); font-weight: var(--weight-light); }
 .field input, .field select, .field textarea {
   width: 100%; min-width: 0; height: 36px; padding: var(--space-2); border: 1px solid var(--border-control); border-radius: var(--radius);
   background: var(--surface); color: var(--ink); font-size: var(--text-sm); font-weight: var(--weight-light); line-height: 18px; caret-color: var(--primary); font-variant-numeric: tabular-nums; transition: border-color var(--dur-fast);
 }
+.field input, .field select { padding-block: 7px 9px; } /* ds-allow: optical: lifts the text 1px to the visual centre (PolySans sits low), level with leading/trailing icons */
 .field select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23070717' stroke-width='1.5'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; background-size: 16px; padding-right: var(--space-8); }
 .field input::placeholder, .field textarea::placeholder { color: var(--ink-muted); }
 .field textarea { height: 120px; padding: var(--space-3); resize: none; } /* same as the clock-in panel (Figma 673:523098) */
 .field input:hover, .field select:hover, .field textarea:hover { border-color: var(--hover-support); }
 .field input:focus, .field select:focus, .field textarea:focus { outline: 0; border-color: var(--primary-100); box-shadow: none; } /* Figma Focused: Primary 100 border and orange caret only, as in the clock-in panel */
-.field input:disabled, .field select:disabled, .field textarea:disabled { background-color: var(--disabled); color: var(--ink-subtle); border-color: var(--disabled); cursor: default; }
+/* Disabled field (user decision 2026-12-16): looks like the rest state (--surface-100 fill, --border-control border, no hover); text as in enabled fields, icons --ink-subtle. */
+.field input:disabled, .field select:disabled, .field textarea:disabled { background-color: var(--surface-100); color: var(--ink); border-color: var(--border-control); cursor: default; }
+.field select:disabled { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23949495' stroke-width='1.5'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E"); }
 .field:has(:disabled) .field__label { color: var(--ink-subtle); }
 .field input[aria-invalid="true"], .field select[aria-invalid="true"] { border-color: var(--red); }
-.form-error { margin: 0; padding: var(--space-2-5) var(--space-3); border-radius: var(--radius); background: var(--red-tint); color: var(--red-text); font-size: var(--text-xs); line-height: 16px; }
+.form-error { margin: 0; padding: var(--space-2-5) var(--space-3); border-radius: var(--radius); background: var(--red-tint); color: var(--red-text); font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 16px; }
 .form-error[hidden] { display: none; }
 [data-for][hidden] { display: none; }
 
 
-.tooltip { position: fixed; z-index: var(--z-tooltip); pointer-events: none; max-width: 280px; padding: var(--space-1-5) var(--space-2-5); border-radius: var(--radius-md); background: var(--ink); color: var(--surface); font-size: var(--text-xs); line-height: 16px; box-shadow: var(--shadow-pop); }
+.tooltip { position: fixed; z-index: var(--z-tooltip); pointer-events: none; max-width: 280px; padding: var(--space-1-5) var(--space-2-5); border-radius: var(--radius-md); background: var(--ink); color: var(--surface); font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 16px; box-shadow: var(--shadow-pop); }
 .tooltip[hidden] { display: none; }
 
-.count-pill { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 var(--space-1-5); border-radius: var(--radius-md); background: var(--surface-200); font-size: var(--text-xs); color: var(--ink-750); }
+.count-pill { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 var(--space-1-5); border-radius: var(--radius-md); background: var(--surface-200); font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); color: var(--ink-750); }
 .count-pill--warn { background: var(--yellow-tint); color: var(--yellow-text); }
 .panel-note { margin: var(--space-3) 0 0; font-size: var(--text-xs); line-height: 16px; font-weight: var(--weight-light); color: var(--ink-muted); }
 
 /* Checkbox without a visible label (table rows); the input carries aria-label. */
 .check--bare { position: relative; display: inline-grid; place-items: center; width: 24px; height: 24px; }
-.check input:indeterminate + .box { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.check input:indeterminate + .box { background: var(--primary); border-color: var(--primary); color: var(--surface); }
 .check input:indeterminate + .box .i { display: none; }
 .check input:indeterminate + .box::after { content: ""; width: 8px; height: 2px; border-radius: var(--radius-xs); background: currentColor; }
 .check input:disabled + .box { border-color: var(--border-control); cursor: default; }
 
 /* Destructive text button (drawer footers). */
-.btn--danger-text { padding: 0 var(--space-2); background: none; color: var(--red-text); }
+.btn--danger-text { padding-inline: var(--space-2); background: none; color: var(--red-text); }
 .btn--danger-text:hover { background: var(--red-tint); }
 .btn--danger-text[hidden] { display: none; }
 
+/* Ghost text button (Figma Buttons › Ghost, text): no border or fill; like ghost icons, hover and press show through colour only. */
+.btn--ghost { padding-inline: var(--space-2); background: none; color: var(--ink); }
+.btn--ghost:is(:hover, :active) { color: var(--primary); } /* user decision 2026-12-17: ink at rest, brand orange on hover */
+
 /* Drawer fields share the clock-in panel's dropdown and date field (.dd, .time-field--static); the label comes from .field__label. */
 .drawer .dd, .drawer .dp-wrap { margin-top: 0; }
-.drawer .dd__btn:disabled, .drawer .time-field--static:disabled { background: var(--disabled); border-color: var(--disabled); color: var(--ink-subtle); cursor: default; }
+.dd__btn:disabled, .time-field.time-field--static:disabled, .dp-wrap > .time-field.time-field--static:disabled { background: var(--surface-100); border-color: var(--border-control); color: var(--ink); cursor: default; }
+.dd__btn:disabled .i, .time-field--static:disabled > .i { color: var(--ink-subtle); }
 .drawer .dd__btn.is-invalid, .drawer .time-field--static.is-invalid { border-color: var(--red); }
 .drawer .dd__menu { z-index: var(--z-dropdown-local); }
 .drawer .pair > .field:last-child .dp { left: auto; right: 0; } /* the second column's picker opens leftwards so it stays inside the panel */
@@ -207,7 +218,7 @@
 .btn--ink:disabled, .btn--green:disabled, .btn--positive:disabled,
 .round-btn--go:disabled, .round-btn--stop:disabled, .round-btn--break:disabled, .round-btn--member:disabled { background: var(--disabled); color: var(--ink-subtle); }
 .btn--outlined:disabled, .round-btn--ghost:disabled, .round-btn--outline:disabled, .filter__btn:disabled { background: var(--surface); border-color: var(--surface-200); color: var(--hover-key); }
-.btn--danger-text:disabled, .icon-btn:disabled, .filter__btn--add:disabled { background: none; border-color: transparent; color: var(--hover-key); }
+.btn--danger-text:disabled, .btn--ghost:disabled, .icon-btn:disabled, .filter__btn--add:disabled { background: none; border-color: transparent; color: var(--hover-key); }
 
 /* ---------- Time off request detail (drawer in Time off and Dashboard, shared/time-off-detail.js) ---------- */
 /* Policy dot, used in chips, legend, table and drawer */
@@ -233,7 +244,7 @@
 
 /* Date range picker (shared/range-picker.js), Airbnb-style: two month grids (one below 720px), then preset chips and a "Clear dates" link.
    Day cells are 44px; start / end = the date picker's selected circle (--primary fill, white text); days between sit on a --surface-150 band that runs
-   edge to edge behind the circles, pill-capped at week-row and month edges. Today keeps the .dp marker (--primary-text). Chevrons = .dp__nav. */
+   edge to edge behind the circles, pill-capped at week-row and month edges. Today keeps the .dp marker (--primary). Chevrons = .dp__nav. */
 .rp { position: absolute; z-index: var(--z-popover); top: calc(100% + 2px); left: 0; padding: 15px; display: flex; flex-direction: column; max-width: calc(100vw - var(--space-4)); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-pop); transform-origin: top left; animation: ds-fade-in var(--dur-base) var(--ease-out); } /* ds-allow: 15px = .dp padding (16px minus the 1px border) */
 .rp[hidden] { display: none; }
 .rp.is-closing[hidden] { display: flex !important; pointer-events: none; animation: ds-fade-out var(--dur-fast) var(--ease-in) forwards; } /* exit kept painted by shared/menu-motion.js */
@@ -249,14 +260,14 @@
 .rp__month { width: 280px; max-width: 100%; } /* ds-allow: 7 x 40px columns = .dp's 36px cells + 4px gap */
 .rp__head { display: grid; grid-template-columns: 32px 1fr 32px; align-items: center; margin-bottom: var(--space-3); }
 .rp__head > .dp__nav { width: 32px; height: 32px; }
-.rp__title { text-align: center; font-size: var(--text-sm); line-height: 20px; font-weight: var(--weight-regular); color: var(--ink); }
+.rp__title { text-align: center; font-size: var(--text-xs); line-height: 20px; font-weight: var(--weight-regular); color: var(--ink); }
 .rp .dp__week { grid-template-columns: repeat(7, 1fr); gap: 0; margin-bottom: var(--space-3); }
 .rp__grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: var(--space-1); }
-.rp__cell { position: relative; isolation: isolate; height: 36px; font-size: var(--text-sm); line-height: 18px; font-weight: var(--weight-light); color: var(--ink); }
+.rp__cell { position: relative; isolation: isolate; height: 36px; font-size: var(--text-xs); line-height: 18px; font-weight: var(--weight-light); color: var(--ink); }
 .rp__cell::before { content: ""; position: absolute; inset: 0 2px; z-index: -1; border-radius: var(--radius); } /* 36px square, same as .dp__cell */
 .rp__cell.is-blank { pointer-events: none; }
 .rp__cell:not(.is-blank):not(.is-selected):not(.is-in):hover::before { background: var(--surface-150); }
-.rp__cell.is-today { color: var(--primary-text); }
+.rp__cell.is-today { color: var(--primary); font-weight: var(--weight-medium); }
 .rp__cell.is-in { background: var(--primary-50); }
 .rp__cell.is-start { background: linear-gradient(to right, transparent 50%, var(--primary-50) 50%); }
 .rp__cell.is-end { background: linear-gradient(to left, transparent 50%, var(--primary-50) 50%); }
@@ -266,7 +277,7 @@
 .rp__cell.is-selected::before { background: var(--primary); }
 .rp__foot { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--border); }
 .rp__chips { display: flex; gap: var(--space-2); }
-.rp__chip { height: 32px; padding: 0 var(--space-3); border: 1px solid var(--border-control); border-radius: var(--radius-pill); background: var(--surface); font-size: var(--text-sm); line-height: 18px; color: var(--ink); white-space: nowrap; transition: border-color var(--dur-fast), background var(--dur-fast); }
+.rp__chip { height: 32px; padding: 0 var(--space-3); border: 1px solid var(--border-control); border-radius: var(--radius-pill); background: var(--surface); font-size: var(--text-xs); line-height: 18px; color: var(--ink); white-space: nowrap; transition: border-color var(--dur-fast), background var(--dur-fast); }
 .rp__chip:hover { background: var(--surface-150); }
 .rp__chip[aria-pressed="true"] { border-color: var(--ink); }
 @media (max-width: 719px) {
@@ -314,14 +325,14 @@
 /* ---------- Icon row actions (Timesheets › Approvals, Overtime bank › Payouts) ----------
    36px square, label in aria-label and title. Positive (Approve, Mark as paid) = .btn--positive.btn--icon with a check;
    undo-type (Reopen, Mark as due) = .btn--outlined.btn--icon with the history icon. */
-.btn--icon { width: 36px; height: 36px; padding: 0; justify-content: center; }
+.btn.btn--icon { flex: none; width: 36px; height: 36px; min-height: 0; aspect-ratio: 1; padding: 0; justify-content: center; } /* .btn.btn-- so no later .btn height (40px) can stretch it into an oval */
 
 /* ---------- Sortable table header (Timesheets grids, Overtime bank tables) ----------
    <button class="sort" data-sort data-dir>: the chevron shows on hover/focus; the active sort sits on a 16x12 --primary-50 chip (Figma sort chip).
    Screens add only placement rules (e.g. Timesheets' day headers hang the icon off the label). */
 .sort { display: inline-flex; align-items: center; gap: var(--space-1-5); padding: var(--space-1-5) var(--space-2); margin: 0 calc(-1 * var(--space-2)); border-radius: var(--radius-md); color: inherit; white-space: nowrap; }
 .sort:hover { color: var(--ink); background: var(--surface-150); }
-.sort .i { width: 16px; height: 16px; color: var(--hover-key); }
+.sort .i { width: 16px; height: 16px; translate: 0 1px; color: var(--hover-key); } /* optical: onto the label's cap-height centre, as .btn icons */
 .sort[data-dir] .i { color: var(--primary); background: var(--primary-50); clip-path: inset(2px 0 round var(--radius)); }
 .sort:not([data-dir]) .i { opacity: 0; transition: opacity var(--dur-fast); }
 .sort:hover .i, .sort:focus-visible .i { opacity: 1; }
@@ -334,6 +345,15 @@
   background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-pop);
 }
 .bulk-bar[hidden], .bulk-bar .btn[hidden] { display: none; }
+/* Rises in when the first row is selected and sinks out when the selection clears.
+   display transitions with allow-discrete, so [hidden] can still drive it; @starting-style gives the enter frame. */
+@media (prefers-reduced-motion: no-preference) {
+  .bulk-bar {
+    transition: opacity var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out), display var(--dur-slow) allow-discrete;
+  }
+  .bulk-bar[hidden] { opacity: 0; transform: translateY(12px) scale(.98); transition-duration: var(--dur-base); }
+  @starting-style { .bulk-bar:not([hidden]) { opacity: 0; transform: translateY(12px) scale(.98); } }
+}
 .bulk-bar__count {
   display: inline-flex; align-items: center; gap: var(--space-1-5); height: 36px; padding: 0 var(--space-2) 0 var(--space-3);
   border: 0; border-radius: var(--radius-pill); background: none; color: var(--ink); font: inherit;
@@ -344,23 +364,48 @@
 .bulk-bar__count:hover .i { color: var(--ink); }
 .bulk-bar__count:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
-/* ---------- Stat cards (Overtime bank totals) ----------
-   A row of bordered cards that wraps by width (min 200px each): 14px --ink-650 label (optional 14px info icon with data-tip), 24px figure, optional muted .sub after it. */
-.stat-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--space-4); } /* as many 200px+ cards per row as fit, sharing the width */
-.stat-card { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-.stat-card__label { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); line-height: 18px; color: var(--ink-650); }
-.stat-card__label .i { color: var(--ink-subtle); }
-.stat-card__value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-xl); line-height: var(--leading-xl); font-variant-numeric: tabular-nums; color: var(--ink); }
-.stat-card__value .sub { font-size: var(--text-md); font-weight: var(--weight-light); color: var(--ink-650); }
+/* ---------- Stat cards ----------
+   A row of bordered cards that wraps by width (min 200px each). */
+.stat-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--space-4); }
+/* Summary cards (Figma 6556:66154). The one style for every block of totals above a table or list
+   (Overtime bank balances and payouts, the timesheet day totals). Caption and chart are optional;
+   a card without them keeps the same label, figure and padding. Card 118px tall, padding 14/20/20, head and foot pushed apart.
+   Head: 14/20 label (muted), 4px gap, figure 28/28 with a 16/16 unit bottom-aligned 4px after it (both ink).
+   Foot: 12/16 muted caption, change in green; 138×15 line chart on the right, 4px in from the padding.
+   Corners: 20px card radius, as in Figma. */
+.stat-card { display: grid; grid-template-columns: auto minmax(56px, 138px); grid-template-rows: auto auto 1fr auto; justify-content: space-between; column-gap: var(--space-3); min-width: 0; min-height: 118px; padding: 14px var(--space-5) var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); letter-spacing: -0.01em; }
+.stat-card:not(:has(.stat-card__chart)) { grid-template-columns: minmax(0, 1fr); } /* no chart: the caption gets the full width */
+.stat-card:not(:has(.stat-card__caption)) { min-height: 0; } /* no caption: label and figure only, no empty foot */
+.stat-card__label { grid-column: 1 / -1; font-size: var(--text-sm); line-height: 20px; color: var(--ink-muted); white-space: nowrap; }
+.stat-card__value { grid-column: 1; grid-row: 2; margin-top: var(--space-1); display: flex; align-items: baseline; gap: var(--space-1); font-size: var(--text-2xl); line-height: 28px; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.stat-card__unit { font-size: var(--text-md); line-height: 16px; }
+/* Info mark sits on the baseline, then drops 2px so its centre meets the centre of the 16px digits */
+.stat-card__value .tip-mark { align-self: baseline; }
+.stat-card__value .tip-mark .i { translate: 0 2px; }
+.stat-card__caption { grid-column: 1; grid-row: 4; margin-top: var(--space-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 16px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.stat-card__caption .is-up { color: var(--green); }
+/* Caption link (Pending → Time off requests): Dashboard's title arrow, turning up-right on hover */
+.stat-card__go { display: inline-flex; align-items: center; gap: var(--space-0-5); color: var(--ink-muted); text-decoration: none; border-radius: var(--radius); }
+.stat-card__go .i { flex: none; width: 14px; height: 14px; translate: 0 1px; color: var(--ink-750); transition: transform var(--dur-fast) var(--ease-standard), color var(--dur-fast); }
+.stat-card__go:is(:hover, :focus-visible) { color: var(--ink); }
+.stat-card__go:is(:hover, :focus-visible) .i { color: var(--ink); transform: rotate(-45deg); }
+.stat-card__go:focus-visible { outline: 0; box-shadow: var(--focus-ring); }
+.stat-card__caption .is-down { color: var(--red); }
+.stat-card__chart { position: relative; grid-column: 2; grid-row: 2 / 5; margin: var(--space-1) var(--space-1) 0 0; }
+.stat-card__chart svg { position: absolute; inset: 0 2.4px 0 0; width: calc(100% - 2.4px); height: 100%; overflow: visible; }
+.stat-card__chart path { fill: none; stroke: var(--primary); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.stat-card__dot { position: absolute; right: 0; width: 4.8px; height: 4.8px; border-radius: var(--radius-round); background: var(--primary); translate: 0 -50%; }
 
 /* ---------- Number field (shared/num-field.js) ----------
-   Native spinner hidden; the table sort chevrons (two 16x12 buttons, i-step-up / i-step-down) sit inside the right edge.
+   Native spinner hidden; two square step buttons (− then +, i-minus / i-plus) sit inside the right edge, each split off by a 1px divider.
    Every number input uses it: JibbleNum.html() for new markup, JibbleNum.enhance(input) for existing inputs. */
 .num-field { position: relative; display: block; }
-.num-field input { width: 100%; padding-right: 28px; -moz-appearance: textfield; appearance: textfield; }
+.num-field input { width: 100%; padding-right: calc(var(--num-step) * 2 + var(--space-2)); -moz-appearance: textfield; appearance: textfield; }
 .num-field input::-webkit-inner-spin-button, .num-field input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-.num-step { position: absolute; right: 6px; top: 50%; translate: 0 -50%; display: flex; flex-direction: column; }
-.num-step button { display: grid; place-items: center; width: 16px; height: 12px; color: var(--ink-muted); }
-.num-step button:hover { color: var(--ink); }
-.num-step .i { width: 16px; height: 12px; }
+.num-field { --num-step: 36px; }
+.num-step { position: absolute; inset: 1px 1px 1px auto; display: flex; }
+.num-step button { display: grid; place-items: center; width: var(--num-step); border-left: 1px solid var(--border-control); color: var(--ink-muted); transition: background-color var(--dur-fast), color var(--dur-fast); }
+.num-step button:last-child { border-radius: 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0; }
+.num-step button:hover { color: var(--ink); background: var(--surface-100); }
+.num-step .i { width: 16px; height: 16px; }
 .num-field input:disabled ~ .num-step { display: none; }

@@ -74,6 +74,7 @@ const SPECS = {
       { cap: ".btn--outlined", cls: "btn--outlined", label: "Cancel" },
       { cap: ".btn--positive", cls: "btn--positive", label: "Approve" },
       { cap: ".btn--green", cls: "btn--green", label: "Clock in" },
+      { cap: ".btn--ghost", cls: "btn--ghost", label: "Clear filters" },
       { cap: ".btn--danger-text", cls: "btn--danger-text", label: "Delete" },
     ],
     rows: ["", "left", "right"],
@@ -312,7 +313,7 @@ function colorSections() {
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 function trackRow(name, raw, dur, ease) {
-  return `<div class="ds-track" data-dur="${dur}" data-ease="${ease}">${tokenLabel(name, raw)}<div class="ds-track__rail"><span class="ds-track__dot"></span></div><button class="icon-btn" type="button" data-play aria-label="Play ${name}">${icon("play")}</button></div>`;
+  return `<div class="ds-track" data-dur="${dur}" data-ease="${ease}">${tokenLabel(name, raw)}<div class="ds-track__rail"><span class="ds-track__dot"></span></div><button class="icon-btn" type="button" data-play aria-label="Play ${name}" title="Play">${icon("play")}</button></div>`;
 }
 
 const FOUNDATION = {
@@ -324,7 +325,7 @@ const FOUNDATION = {
   easing: { title: "Easing", bare: true, play: true, free: () => `<div class="ds-tracks">${(T.ease || []).map(({ name, raw }) => trackRow(name, raw, "--dur-slow", name)).join("")}</div>`, note: "Hover and color: <code>--ease-standard</code>. Menus: <code>--ease-out</code>. Panels and reveals: <code>--ease-emphasized</code>. Exits: <code>--ease-in</code>." },
   patterns: {
     title: "Patterns", bare: true,
-    free: () => `<div class="ds-demos">${[["m-fade", "Fade", ""], ["m-pop", "Menu, popover", "ds-chipcard--menu"], ["m-panel", "Drawer", "ds-chipcard--panel"], ["m-rise", "Card, page block", ""]].map(([cls, label, mod]) => `<div class="ds-demo" data-pattern="${cls}"><div class="ds-demo__stage${cls === "m-panel" ? " ds-demo__stage--end" : ""}"><div class="ds-chipcard ${mod}">${label}</div></div><div class="ds-demo__foot"><code>.${cls}</code><button class="icon-btn" type="button" data-replay aria-label="Replay ${label}">${icon("replay")}</button></div></div>`).join("")}</div>`,
+    free: () => `<div class="ds-demos">${[["m-fade", "Fade", ""], ["m-pop", "Menu, popover", "ds-chipcard--menu"], ["m-panel", "Drawer", "ds-chipcard--panel"], ["m-rise", "Card, page block", ""]].map(([cls, label, mod]) => `<div class="ds-demo" data-pattern="${cls}"><div class="ds-demo__stage${cls === "m-panel" ? " ds-demo__stage--end" : ""}"><div class="ds-chipcard ${mod}">${label}</div></div><div class="ds-demo__foot"><code>.${cls}</code><button class="icon-btn" type="button" data-replay aria-label="Replay ${label}" title="Replay">${icon("replay")}</button></div></div>`).join("")}</div>`,
     note: "Add the class when the element appears, <code>.is-closing</code> before it leaves. With reduced motion everything becomes a short fade.",
   },
   scale: {

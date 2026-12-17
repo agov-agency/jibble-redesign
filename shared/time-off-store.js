@@ -90,11 +90,13 @@ window.JibbleTimeOff = (() => {
     id: "r" + seq++, m, policy, from, to: to || from, half: null, note: "", status,
     created: addDays(from, -14), decidedBy: status === "pending" ? null : ME, ...extra,
   });
-  /* Pending Overtime Bank requests: Overtime bank holds these hours until they're decided. */
+  /* Pending Overtime Bank requests: Overtime bank holds these hours until they're decided.
+     Hourly: `mins` is the time taken on that one day (no half-day flag). */
+  const OT_MINS = { hk: 165, tw: 195, mt: 135 };
   const otSeed = () => [
-    R("hk", "overtime", "2026-11-30", null, "pending", { half: "pm", note: "Family appointment." }),
-    R("tw", "overtime", "2026-12-10", null, "pending", { half: "pm", note: "School play." }),
-    R("mt", "overtime", "2026-12-15", null, "pending", { half: "am", note: "Family appointment." }),
+    R("hk", "overtime", "2026-11-30", null, "pending", { mins: OT_MINS.hk, note: "Family appointment." }),
+    R("tw", "overtime", "2026-12-10", null, "pending", { mins: OT_MINS.tw, note: "School play." }),
+    R("mt", "overtime", "2026-12-15", null, "pending", { mins: OT_MINS.mt, note: "Family appointment." }),
   ].map(r => ({ ...r, created: "2026-11-16" }));
   /* Over-allowance sick leave so one balance goes negative (Angus: 12 of 10 days). */
   const negSeed = () => R("am", "sick", "2026-05-11", "2026-05-22", "approved", { note: "Recovery after surgery.", seedNeg: true });
@@ -145,6 +147,11 @@ window.JibbleTimeOff = (() => {
   if (!requests) requests = seed();
   /* Saved data from before the Overtime Bank policy: add its pending requests once. */
   else if (!requests.some(r => r.policy === "overtime")) { requests.push(...otSeed().map(r => ({ ...r, id: "r" + seq++ }))); try { localStorage.setItem(KEY, JSON.stringify({ requests, seq, amendments })); } catch { /* storage unavailable */ } }
+  /* Saved data from before hourly Overtime Bank requests: turn the seeded half days into hours once. */
+  if (requests.some(r => r.policy === "overtime" && r.half && OT_MINS[r.m] && r.created === "2026-11-16")) {
+    requests.forEach(r => { if (r.policy === "overtime" && r.half && OT_MINS[r.m] && r.created === "2026-11-16") { r.mins = OT_MINS[r.m]; r.half = null; } });
+    try { localStorage.setItem(KEY, JSON.stringify({ requests, seq, amendments })); } catch { /* storage unavailable */ }
+  }
   /* Saved data from before the over-allowance example: add it once. */
   if (!requests.some(r => r.seedNeg)) { const r = negSeed(); r.id = "r" + seq++; r.created = addDays(r.from, -12); r.decidedAt = addDays(r.from, -10); requests.push(r); try { localStorage.setItem(KEY, JSON.stringify({ requests, seq, amendments })); } catch { /* storage unavailable */ } }
   const subs = new Set();
@@ -157,7 +164,11 @@ window.JibbleTimeOff = (() => {
   const memberById = id => MEMBERS.find(m => m.id === id);
   const policyById = id => POLICIES.find(p => p.id === id);
   const active = r => r.status === "approved" || r.status === "pending";
-  const days = r => workdays(r.from, r.to, r.half);
+  /* Hourly requests (r.mins) count as that share of an 8h day */
+  const days = r => r.mins ? r.mins / 480 : workdays(r.from, r.to, r.half);
+  const hmShort = n => { const h = Math.floor(n / 60), m = n % 60; return h && m ? `${h}h ${m}m` : h ? `${h}h` : `${m}m`; };
+  /* A request's length as people read it: hours for hourly ones, days otherwise */
+  const fmtAmount = r => r.mins ? hmShort(r.mins) : fmtDays(days(r));
 
   function overlaps(m, from, to, ignoreId) {
     return requests.find(r => r.m === m && r.id !== ignoreId && active(r) && r.from <= to && r.to >= from);
@@ -172,7 +183,7 @@ window.JibbleTimeOff = (() => {
       if (r.m !== m || r.policy !== policyId || r.id === ignoreId || !active(r)) continue;
       for (const k of eachDay(r.from, r.to)) {
         if (!k.startsWith(year + "-") || isWeekend(k) || HOLIDAYS[k]) continue;
-        const v = r.half ? 0.5 : 1;
+        const v = r.mins ? r.mins / 480 : r.half ? 0.5 : 1;
         if (r.status === "pending") out.pending += v;
         else if (k <= TODAY) out.taken += v;
         else out.planned += v;
@@ -264,7 +275,7 @@ window.JibbleTimeOff = (() => {
     memberById, policyById, days, workdays, excluded, balance, validate, overlaps,
     amend, amendmentsFor,
     add, update, remove, restore, reset, subscribe: fn => (subs.add(fn), () => subs.delete(fn)),
-    key, parse, addDays, isWeekend, fmtDate, fmtRange, fmtDays,
+    key, parse, addDays, isWeekend, fmtDate, fmtRange, fmtDays, fmtAmount,
     /* For Timesheets: approved time off as day ranges, and policy names. */
     timesheetRanges: () => requests.filter(r => r.status === "approved").map(r => ({ m: r.m, type: r.policy, from: r.from, to: r.to, half: r.half })),
     policyNames: () => Object.fromEntries(POLICIES.map(p => [p.id, p.name])),

@@ -72,7 +72,6 @@
   const LOCATIONS = [
     { id: "main", name: "NY Main Office" }, { id: "east", name: "NY East Office" }, { id: "post", name: "NY Post" }, { id: "remote", name: "Remote" },
   ];
-  const GROUPS = [{ id: "design", name: "Design" }, { id: "eng", name: "Engineering" }, { id: "support", name: "Support" }, { id: "ops", name: "Operations" }, { id: "sales", name: "Sales" }];
   const SCHEDULES = [
     { id: "std", name: "Standard 9–5", rest: [0, 6] },
     { id: "early", name: "Early shift", rest: [0, 6] },
@@ -349,9 +348,9 @@
 
   // ---------- Filters ----------
   const FILTER_DEFS = {
-    groups: { label: "Groups", opts: () => GROUPS, match: (m, s) => s.has(m.group) },
+    groups: { label: JibbleOrgFilter.label("groups"), org: "groups", opts: () => JibbleOrgFilter.opts("groups"), match: (m, s) => s.has(m.group) }, /* org filters: shared/org-filter.js */
     members: { label: "Members", opts: () => MEMBERS.map(m => ({ id: m.id, name: m.name })), match: (m, s) => s.has(m.id), search: true },
-    schedules: { label: "Schedules", opts: () => SCHEDULES, match: (m, s) => s.has(m.sched) },
+    schedules: { label: JibbleOrgFilter.label("schedules"), org: "schedules", opts: () => JibbleOrgFilter.opts("schedules"), match: (m, s) => s.has(m.sched) },
     codes: { label: "Member codes", opts: () => MEMBERS.map(m => ({ id: m.code, name: m.code })), match: (m, s) => s.has(m.code), search: true, extra: true },
     positions: { label: "Positions", opts: () => [...new Set(MEMBERS.map(m => m.pos))].sort().map(p => ({ id: p, name: p })), match: (m, s) => s.has(m.pos), search: true, extra: true },
     emp: { label: "Employment types", opts: () => EMP, match: (m, s) => s.has(m.emp), extra: true },
@@ -410,7 +409,7 @@
       const def = FILTER_DEFS[id], s = state.filters[id];
       const label = def.label; /* the label stays; a count chip shows from the first selection */
       const count = s.size ? ` <span class="filter__count">${s.size}</span>` : "";
-      return `<div class="filter" data-f="${id}"><button class="filter__btn${s.size ? " is-active" : ""}" aria-haspopup="dialog" aria-expanded="false" aria-label="${esc(def.label)}${s.size ? `: ${s.size} selected` : ""}"><span>${esc(label)}</span>${count}${icon("chevron-down", "i i-16")}</button></div>`;
+      return `<div class="filter" data-f="${id}"><button class="filter__btn${s.size ? " is-active" : ""}" aria-haspopup="dialog" aria-expanded="false" aria-label="${esc(def.label)}${s.size ? `: ${s.size} selected` : ""}">${def.org ? JibbleOrgFilter.buttonHTML(def.org, s.size) : `<span>${esc(label)}</span>${count}${icon("chevron-down", "i i-16")}`}</button></div>`;
     }).join("");
     if (focusedId) wrap.querySelector(`[data-f="${focusedId}"] .filter__btn`)?.focus();
     // More filters: each extra filter toggles on and off in place; the menu stays open. Skip rebuilding while open so focus stays put.
@@ -444,7 +443,7 @@
   function buildListMenu(menu, id) {
     const def = FILTER_DEFS[id], s = state.filters[id];
     const opts = def.opts();
-    menu.innerHTML = `${def.search ? `<label class="field-search field-search--menu">${icon("search", "i i-16")}<span class="sr-only">Search ${esc(def.label)}</span><input type="search" placeholder="Search" data-msearch autocomplete="off"><button type="button" class="field-search__clear" data-sclear aria-label="Clear search" title="Clear search" hidden>${icon("x-circle", "i i-16")}</button></label>` : ""}
+    menu.innerHTML = def.org ? JibbleOrgFilter.menuHTML(def.org, s) : `${def.search ? `<label class="field-search field-search--menu">${icon("search", "i i-16")}<span class="sr-only">Search ${esc(def.label)}</span><input type="search" placeholder="Search" data-msearch autocomplete="off"><button type="button" class="field-search__clear" data-sclear aria-label="Clear search" title="Clear search" hidden>${icon("x-circle", "i i-16")}</button></label>` : ""}
       <div data-list>${opts.map(o => `<label class="menu__opt" data-name="${esc(o.name.toLowerCase())}"><input type="checkbox" value="${esc(o.id)}" ${s.has(o.id) ? "checked" : ""}><span class="box">${icon("check")}</span><span>${esc(o.name)}</span></label>`).join("")}</div>
       ${def.search ? `<p class="menu__empty" data-empty hidden>No ${esc(def.label.toLowerCase())} found</p>` : ""}
       <div class="menu__foot"><button type="button" data-clear>Clear selection</button></div>`;
@@ -462,7 +461,7 @@
     /* Two clearable duration fields. Empty states say what empty means: From "00:00", To the longest timesheet
        in the period (empty To = no upper limit). Each takes hours (10, 10.5, 10,5) or h:mm (10:30). Both empty: no filter. */
     const val = k => (f.op === "range" ? fieldDur(f[k]) : "");
-    const field = (attr, k, label, ph) => `<div class="field hrs__field"><input type="text" ${attr} placeholder="${ph}" value="${val(k)}" aria-label="${label}" autocomplete="off" spellcheck="false"><button type="button" class="field-search__clear hrs__clear" data-fclear aria-label="Clear ${label.toLowerCase()}" title="Clear" ${val(k) === "" ? "hidden" : ""}>${icon("x-circle", "i i-16")}</button></div>`;
+    const field = (attr, k, label, clear, ph) => `<div class="field hrs__field"><input type="text" ${attr} placeholder="${ph}" value="${val(k)}" aria-label="${label}" autocomplete="off" spellcheck="false"><button type="button" class="field-search__clear hrs__clear" data-fclear aria-label="${clear}" title="Clear" ${val(k) === "" ? "hidden" : ""}>${icon("x-circle", "i i-16")}</button></div>`;
     const has = f.op === "range";
     /* Range slider with a histogram of members' hours (members in scope, this period, no filters).
        Two native range inputs share one track (keyboard and screen readers get two sliders); 15-minute steps.
@@ -480,19 +479,17 @@
         <input type="range" class="hslider__in" data-hi min="0" max="${MAX}" step="${STEP}" aria-label="Maximum hours">
       </div>` : "";
     menu.innerHTML = `
-      <div class="hrs hrs--range">${field("data-a", "a", "From, hours", "00:00")}<span class="hrs__dash" aria-hidden="true">–</span>${field("data-b", "b", "To, hours", fieldDur(maxDur(kind)))}</div>
+      <div class="hrs hrs--range">${field("data-a", "a", "Minimum hours", "Clear minimum", "00:00")}<span class="hrs__dash" aria-hidden="true">–</span>${field("data-b", "b", "Maximum hours", "Clear maximum", fieldDur(maxDur(kind)))}</div>
       ${slider}
       <p class="form-error" data-err hidden></p>
       <hr class="menu__sep">
-      <label class="menu__opt"><input type="checkbox" data-exrest ${f.exRest ? "checked" : ""} ${has ? "" : "disabled"}><span class="box">${icon("check")}</span><span>Exclude rest days &amp; public holidays</span></label>
-      <label class="menu__opt"><input type="checkbox" data-exoff ${f.exOff ? "checked" : ""} ${has ? "" : "disabled"}><span class="box">${icon("check")}</span><span>Exclude time offs</span></label>
+      <label class="menu__opt"><input type="checkbox" data-exrest ${f.exRest ? "checked" : ""}><span class="box">${icon("check")}</span><span>Exclude rest days &amp; public holidays</span></label>
+      <label class="menu__opt"><input type="checkbox" data-exoff ${f.exOff ? "checked" : ""}><span class="box">${icon("check")}</span><span>Exclude time offs</span></label>
       <div class="menu__foot"><button type="button" data-clear ${has ? "" : "hidden"}>Clear selection</button></div>`;
     const inA = menu.querySelector("[data-a]"), inB = menu.querySelector("[data-b]"), err = menu.querySelector("[data-err]");
-    /* Field state: each clear (x) shows while its field has a value; Exclude options need at least one value; Clear selection shows while a filter is applied. */
+    /* Field state: each clear (x) shows while its field has a value; Clear selection shows while a filter is applied. */
     const sync = () => {
       menu.querySelectorAll(".hrs__field").forEach(w => { w.querySelector("[data-fclear]").hidden = w.querySelector("input").value === ""; });
-      const any = inA.value !== "" || inB.value !== "";
-      menu.querySelectorAll("[data-exrest], [data-exoff]").forEach(c => { c.disabled = !any; });
       menu.querySelector("[data-clear]").hidden = !state.hourFilters[kind]; /* only once the filter has applied and the table updated */
     };
     const sl = menu.querySelector("[data-slider]"), lo = sl?.querySelector("[data-lo]"), hi = sl?.querySelector("[data-hi]");
@@ -730,7 +727,7 @@
 
     const ariaSort = id => state.sort.key === id ? (state.sort.dir === "asc" ? "ascending" : "descending") : "none";
     $("#gridHead").innerHTML = `<tr>
-      <th scope="col" class="c-member" aria-sort="${ariaSort("name")}">${sortHead("name", "Member")}</th>
+      <th scope="col" class="c-member" aria-sort="${ariaSort("name")}">${sortHead("name", `Member (${sorted.length})`)}</th>
       ${cols.map(c => `<th scope="col" class="${c.today ? "is-today" : c.future ? "is-future" : ""}" ${c.nosort ? "" : `aria-sort="${ariaSort(c.id)}"`}>${c.nosort ? c.head : sortHead(c.id, c.head)}</th>`).join("")}
       <th scope="col" class="c-total" aria-sort="${ariaSort("total")}">${sortHead("total", state.period === "day" ? "Tracked" : "Total", "right")}</th></tr>`;
 
@@ -753,7 +750,7 @@
   const defaultDay = days => days.find(d => key(d) === TODAY_KEY) || (cmpDay(days[0]) > 0 ? days[0] : days.filter(d => cmpDay(d) <= 0).pop() || days[0]);
 
   function tagFor(info) {
-    if (info.timeoff) return `<span class="tag tag--${info.timeoff}"><span>${TIME_OFF_NAME[info.timeoff]}</span></span>`;
+    if (info.timeoff) return `<span class="tag tag--${info.timeoff}" title="${TIME_OFF_NAME[info.timeoff]}"><span>${TIME_OFF_NAME[info.timeoff]}</span></span>`;
     if (info.holiday) return `<span class="tag tag--holiday" title="${esc(info.holiday)}"><span>Public Holiday</span></span>`;
     if (info.rest) return `<span class="tag tag--rest"><span>Rest day</span></span>`;
     return "";
@@ -861,11 +858,13 @@
   // One table per day: Time · Type (with source flags) · Activity · Project · Note · Duration, edit/delete revealed on hover.
   function renderEntries(m, c, day) {
     const list = $("#entries");
-    // Day totals above the table: tracked = worked + breaks; auto deductions are not modelled (always 0).
-    const tot = (label, v, extra = "") => `<div class="day-total"><span class="day-total__label">${label}${extra}</span><span class="day-total__value">${hmm(v)}</span></div>`;
-    $("#dayTotals").innerHTML = tot("Tracked hours", trackedOf(c)) + tot("Worked hours", c.worked) + tot("Breaks", c.brk, `<span class="unpaid">(unpaid)</span>`) + tot("Auto deductions", 0);
     const rows = [...c.all].filter(e => e.type !== "hours").sort((a, b) => a.t - b.t || a.id - b.id);
     const hours = c.all.filter(e => e.type === "hours");
+    // Day totals above the table: the shared summary card (shared/components.css .stat-card), as on Overtime bank.
+    // Tracked = worked + breaks; auto deductions are not modelled (always 0).
+    const big = min => { const t = Math.round(min); return `${Math.floor(t / 60)}h<span class="stat-card__unit">${t % 60}m</span>`; };
+    const tot = (label, v) => `<div class="stat-card"><span class="stat-card__label">${label}</span><span class="stat-card__value">${big(v)}</span></div>`;
+    $("#dayTotals").innerHTML = tot("Tracked hours", trackedOf(c)) + tot("Worked hours", c.worked) + tot(`Breaks<span class="unpaid">(unpaid)</span>`, c.brk) + tot("Auto deductions", 0);
     if (!rows.length && !hours.length) {
       const why = c.info.future ? "This day hasn't happened yet." : c.info.timeoff ? `${TIME_OFF_NAME[c.info.timeoff]} on this day.` : c.info.rest ? "Rest day. There are no time entries on this day." : "There are no time entries on this day.";
       list.innerHTML = `<div class="day-empty">${icon("clock")}<strong>Tick tock goes the clock</strong>${why}</div>`;
@@ -908,7 +907,7 @@
         <td><span class="flags">${flags}</span></td>
         <td>${A || Pj || e.note ? `<div class="elist__meta">${A || Pj ? `<div class="elist__chips">${A ? act : ""}${Pj ? proj : ""}</div>` : ""}${e.note ? note : ""}</div>` : ""}</td>
         <td class="c-dur">${dur}</td>
-        <td class="c-ops">${e.deleted ? `<span class="tag tag--deleted">Deleted</span>` : `<span class="entry__acts"><button class="icon-btn" data-edit="${e.id}" aria-label="Edit ${esc(label)}" title="Edit">${icon("pencil")}</button><button class="icon-btn" data-del="${e.id}" aria-label="Delete ${esc(label)}" title="Delete">${icon("trash")}</button></span>`}</td>
+        <td class="c-ops">${e.deleted ? `<span class="tag tag--deleted">Deleted</span>` : `<span class="entry__acts"><button class="round-btn round-btn--36" data-edit="${e.id}" aria-label="Edit ${esc(label)}" title="Edit">${icon("pencil")}</button><button class="round-btn round-btn--36" data-del="${e.id}" aria-label="Delete ${esc(label)}" title="Delete">${icon("trash")}</button></span>`}</td>
       </tr>`;
     }).join("")}</tbody></table>`;
   }
@@ -1265,6 +1264,7 @@
     if (!text) return;
     if (target.hasAttribute("data-tip-overflow") && target.scrollWidth <= target.clientWidth) return;
     tip.textContent = text; tip.hidden = false;
+    tip.style.left = "0px"; tip.style.top = "0px"; // measure at origin so a stale position never squeezes the width
     const r = target.getBoundingClientRect(), t = tip.getBoundingClientRect();
     let x = r.left + r.width / 2 - t.width / 2; x = Math.min(Math.max(8, x), innerWidth - t.width - 8);
     let y = r.top - t.height - 8; if (y < 68) y = r.bottom + 8;
@@ -1298,8 +1298,27 @@
     if (p === "details" && byId(a) && /^\d{4}-\d{2}-\d{2}$/.test(b || "")) return { view: "detail", mid: a, day: b > TODAY_KEY ? TODAY_KEY : b, tab: c === "payroll" ? c : "entries" /* screenshots: not in this prototype */ };
     return { view: "list" };
   }
+  /* List ↔ Approvals is a tab switch: the tabs answer at once, the content changes with the page transition (shared/spa-router.js). */
+  const TAB_VIEWS = { list: "#viewList", approvals: "#viewApprovals" };
+  const DETAIL_PANELS = { entries: "#panelEntries", payroll: "#panelPayroll" };
   function applyRoute() {
     const r = parseRoute(), prev = state.view;
+    if (routed && prev !== r.view && TAB_VIEWS[prev] && TAB_VIEWS[r.view] && window.jbSwapView) {
+      const ap = r.view === "approvals";
+      $("#tabOverview").setAttribute("aria-selected", !ap); $("#tabApprovals").setAttribute("aria-selected", ap);
+      return jbSwapView($(TAB_VIEWS[prev]), () => { routeNow(parseRoute()); return $(TAB_VIEWS[state.view]) || null; });
+    }
+    /* Member detail: Time entries ↔ Payroll, the same way. */
+    if (routed && prev === "detail" && r.view === "detail" && r.mid === state.detail.mid && r.tab !== state.detail.tab && window.jbSwapView) {
+      $$("#detailTabs [data-tab]").forEach(t => t.setAttribute("aria-selected", t.dataset.tab === r.tab));
+      return jbSwapView($(DETAIL_PANELS[state.detail.tab]), () => { routeNow(parseRoute()); return $(DETAIL_PANELS[state.detail.tab]); });
+    }
+    routeNow(r);
+  }
+  let routed = false;
+  function routeNow(r) {
+    routed = true;
+    const prev = state.view;
     if (prev === "list" && r.view !== "list") listScroll = scrollY;
     state.view = r.view;
     if (r.view === "detail") Object.assign(state.detail, { mid: r.mid, day: r.day, tab: r.tab });
@@ -1376,29 +1395,34 @@
   }
   const apCan = st => st === "open" || st === "reopened";
   const apPick = st => apCan(st) || st === "approved"; /* selectable: can be approved, or reopened in bulk */
-  function renderApprovals() {
-    $("#apNone").hidden = !AP.none; $("#apMain").hidden = AP.none;
-    if (AP.none) return;
-    const days = apDays(), cur = key(AP.week) >= curWeek();
+  // Week controls answer at once; the rows follow through a fade (apGo).
+  function apNav() {
+    const cur = key(AP.week) >= curWeek();
     $("#apRange").textContent = apRange();
     if (apPicker) apPicker.value = AP.week;
     $("#apNext").disabled = cur; $("#apNext").style.visibility = cur ? "hidden" : "";
     reveal($("#apCurrentWrap"), !cur);
+  }
+  function renderApprovals() {
+    $("#apNone").hidden = !AP.none; $("#apMain").hidden = AP.none;
+    if (AP.none) return;
+    const days = apDays();
+    apNav();
     const list = visibleMembers(days).map(m => ({ m, st: apStatus(m, AP.week), t: apTotals(m, days) }))
       .filter(x => !AP.statuses.size || AP.statuses.has(x.st)).sort((a, b) => a.m.name.localeCompare(b.m.name));
     [...AP.sel].forEach(id => { if (!list.some(x => x.m.id === id && apPick(x.st))) AP.sel.delete(id); });
     const act = list.filter(x => apPick(x.st)), allOn = act.length > 0 && act.every(x => AP.sel.has(x.m.id));
     const box = (attrs, on, label) => `<label class="check check--bare"><input type="checkbox" ${attrs} ${on ? "checked" : ""} aria-label="${esc(label)}"><span class="box">${icon("check")}</span></label>`;
     $("#apHead").innerHTML = `<tr><th scope="col" class="c-check">${box(`id="apAll"${act.length ? "" : " disabled"}`, allOn, "Select every member that can be approved or reopened")}</th>
-      <th scope="col" class="c-member">Member</th><th scope="col">Tracked</th><th scope="col">Regular</th><th scope="col">Overtime</th><th scope="col">Time off</th><th scope="col">Status</th><th scope="col" class="c-act"><span class="sr-only">Actions</span></th></tr>`;
+      <th scope="col" class="c-member">Member (${list.length})</th><th scope="col">Tracked</th><th scope="col">Regular</th><th scope="col">Overtime</th><th scope="col">Time off</th><th scope="col">Status</th><th scope="col" class="c-act"><span class="sr-only">Actions</span></th></tr>`;
     const v = x => x ? `<span class="t">${hm(x)}</span>` : `<span class="t is-empty">–</span>`;
     const day1 = key(AP.week) > TODAY_KEY ? TODAY_KEY : key(AP.week);
-    $("#apBody").innerHTML = list.map(({ m, st, t }) => `<tr class="${AP.sel.has(m.id) ? "is-selected" : ""}">
+    $("#apBody").innerHTML = list.map(({ m, st, t }) => `<tr data-key="${m.id}" class="${AP.sel.has(m.id) ? "is-selected" : ""}">
       <td class="c-check">${box(`data-apsel="${m.id}"${apPick(st) ? "" : " disabled"}`, AP.sel.has(m.id), apPick(st) ? `Select ${m.name}` : `${m.name}: ${AP_STATUS[st]}, nothing to approve or reopen`)}</td>
       <th scope="row" class="c-member">${JibbleMember.cell(m, { me: m.id === ME_ID, href: `#/details/${m.id}/${day1}` })}</th>
       <td>${v(t.tracked)}</td><td>${v(t.regular)}</td><td>${v(t.ot)}</td><td>${v(t.off)}</td>
       <td><span class="tag tag--line tag--st-${st}">${AP_STATUS[st]}</span></td>
-      <td class="c-act">${apCan(st) ? `<button class="btn btn--positive btn--icon" data-approve="${m.id}" aria-label="Approve ${esc(m.name)}" title="Approve">${icon("check", "i i-16")}</button>` : st === "approved" ? `<button class="btn btn--outlined btn--icon" data-reopen="${m.id}" aria-label="Reopen ${esc(m.name)}" title="Reopen">${icon("history", "i i-16")}</button>` : ""}</td></tr>`).join("");
+      <td class="c-act">${apCan(st) ? `<button class="btn btn--positive btn--icon" data-approve="${m.id}" aria-label="Approve ${esc(m.name)}" title="Approve">${icon("check")}</button>` : st === "approved" ? `<button class="btn btn--outlined btn--icon" data-reopen="${m.id}" aria-label="Reopen ${esc(m.name)}" title="Reopen">${icon("history")}</button>` : ""}</td></tr>`).join("");
     $("#apGrid").classList.toggle("is-nocheck", !act.length);
     $("#apEmpty").hidden = list.length > 0; $("#apGridWrap").hidden = !list.length;
     if (!list.length) $("#apEmpty").innerHTML = `<strong>No members match</strong>Try another search, status or filter.`;
@@ -1406,14 +1430,16 @@
     if ($("#apAll")) $("#apAll").indeterminate = some && !allOn;
     $("#clearAll").hidden = activeFilterCount() === 0 && !state.search;
     $("#apBulk").hidden = !AP.sel.size;
-    $("#apBulkCountText").textContent = `${AP.sel.size} selected`;
-    $("#apBulkCount").setAttribute("aria-label", `${AP.sel.size} selected. Clear selection`);
-    // Mixed selection: each action names how many rows it applies to.
-    const { approve, reopen } = apSplit(), mixed = approve.length && reopen.length;
-    $("#apBulkApprove").hidden = !approve.length;
-    $("#apBulkReopen").hidden = !reopen.length;
-    $("#apBulkApproveLbl").textContent = mixed ? `Approve ${approve.length}` : "Approve";
-    $("#apBulkReopenLbl").textContent = mixed ? `Reopen ${reopen.length}` : "Reopen";
+    if (AP.sel.size) { /* empty selection: keep the last labels while the bar fades out */
+      $("#apBulkCountText").textContent = `${AP.sel.size} selected`;
+      $("#apBulkCount").setAttribute("aria-label", `${AP.sel.size} selected. Clear selection`);
+      // Mixed selection: each action names how many rows it applies to.
+      const { approve, reopen } = apSplit(), mixed = approve.length && reopen.length;
+      $("#apBulkApprove").hidden = !approve.length;
+      $("#apBulkReopen").hidden = !reopen.length;
+      $("#apBulkApproveLbl").textContent = mixed ? `Approve (${approve.length})` : "Approve";
+      $("#apBulkReopenLbl").textContent = mixed ? `Reopen (${reopen.length})` : "Reopen";
+    }
     $("#statusBtn").classList.toggle("is-active", AP.statuses.size > 0);
     $("#statusLabel").textContent = "Statuses";
     $("#statusCount").textContent = AP.statuses.size || "";
@@ -1445,12 +1471,56 @@
     else { $("#viewList > .bar > .bar__group").prepend($("#scopeSeg")); $("#gridWrap").before($("#filterBar")); }
     $("#statusWrap").hidden = !ap;
   }
-  const apStep = dir => { const n = addDays(AP.week, 7 * dir); if (key(n) > curWeek()) return; AP.week = n; AP.sel.clear(); renderApprovals(); };
+  // Changing week: the column layout stays put (the checkbox column keeps its width).
+  /* Rows flow like a scope switch (shared/seg-pill.js jbFlow): members who stay slide, new ones open, the others wipe away.
+     The checkboxes and row buttons that come or go for a member who stays slide in from / out to their edge. */
+  function apSlide(render) {
+    const rows = () => new Set($$("#apBody tr").map(tr => tr.dataset.key));
+    const pick = () => {
+      const m = new Map();
+      $$("#apGrid tr").forEach(tr => {
+        const k = tr.dataset.key || "head";
+        [["check", ".c-check", ".check"], ["act", ".c-act", ".btn"]].forEach(([kind, cell, sel]) => {
+          const el = tr.querySelector(`:scope > ${cell} ${sel}`);
+          if (el && getComputedStyle(el).visibility !== "hidden") m.set(`${k}|${kind}`, { el, kind, rect: el.getBoundingClientRect(), clone: el.cloneNode(true) });
+        });
+      });
+      return m;
+    };
+    const was = pick(), wasRows = rows();
+    render();
+    const now = pick(), nowRows = rows(), t = jbFlow.timing(), wrap = $("#apGridWrap");
+    const from = kind => kind === "check" ? "-12px 0" : "12px 0";
+    const keep = k => k === "head" || (wasRows.has(k) && nowRows.has(k));
+    now.forEach((n, id) => {
+      if (was.has(id) || !keep(id.split("|")[0])) return;
+      n.el.animate([{ opacity: 0, translate: from(n.kind) }, { opacity: 1, translate: "0 0" }], { duration: t.dur, easing: t.ease, fill: "backwards" });
+    });
+    was.forEach((o, id) => {
+      if (now.has(id) || !keep(id.split("|")[0])) return;
+      const layer = document.createElement("div");
+      layer.setAttribute("aria-hidden", "true");
+      layer.style.cssText = "position:absolute;left:0;top:0;pointer-events:none;z-index:var(--z-raised)";
+      layer.appendChild(o.clone); o.clone.style.cssText = "margin:0";
+      wrap.appendChild(layer);
+      const origin = layer.getBoundingClientRect();
+      layer.style.left = `${o.rect.left - origin.left}px`; layer.style.top = `${o.rect.top - origin.top}px`;
+      const a = layer.animate([{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: from(o.kind) }], { duration: t.dur, easing: t.ease, fill: "forwards" });
+      a.onfinish = () => layer.remove(); setTimeout(() => layer.remove(), t.dur + 150);
+    });
+  }
+  const apGo = w => {
+    if (key(w) === key(AP.week)) return;
+    AP.week = w; AP.sel.clear(); apNav();
+    if (window.jbFlow) jbFlow(() => apSlide(renderApprovals));
+    else renderApprovals();
+  };
+  const apStep = dir => { const n = addDays(AP.week, 7 * dir); if (key(n) > curWeek()) return; apGo(n); };
   $("#apRangeBtn").addEventListener("click", () => closeMenus(false));
-  apPicker = createDatePicker($("#apRangeBtn"), { value: AP.week, max: TODAY, label: apRange, onChange: d => { AP.week = weekStart(d); AP.sel.clear(); renderApprovals(); } });
+  apPicker = createDatePicker($("#apRangeBtn"), { value: AP.week, max: TODAY, label: apRange, onChange: d => apGo(weekStart(d)) });
   $("#apPrev").addEventListener("click", () => apStep(-1));
   $("#apNext").addEventListener("click", () => apStep(1));
-  $("#apCurrent").addEventListener("click", () => { AP.week = weekStart(TODAY); AP.sel.clear(); renderApprovals(); $("#apPrev").focus(); });
+  $("#apCurrent").addEventListener("click", () => { apGo(weekStart(TODAY)); $("#apPrev").focus(); });
   $("#apGrid").addEventListener("change", e => {
     const i = e.target;
     if (i.id === "apAll") $$("#apBody [data-apsel]:not(:disabled)").forEach(x => { if (i.checked) AP.sel.add(x.dataset.apsel); else AP.sel.delete(x.dataset.apsel); });
@@ -1591,7 +1661,10 @@
   $("#entries").setAttribute("tabindex", "-1");
   $("#entries").addEventListener("click", e => {
     const ed = e.target.closest("[data-edit]"); if (ed) { openEntry(state.detail.mid, state.detail.day, +ed.dataset.edit, ed); return; }
-    const del = e.target.closest("[data-del]"); if (del) deleteEntry(+del.dataset.del);
+    const del = e.target.closest("[data-del]"); if (del) { deleteEntry(+del.dataset.del); return; }
+    const tr = e.target.closest("tr[data-id]");
+    if (!tr || e.target.closest("button, a, [data-tip]") || tr.classList.contains("is-deleted")) return;
+    openEntry(state.detail.mid, state.detail.day, +tr.dataset.id, tr.querySelector("[data-edit]"));
   });
   $("#whoBtn").addEventListener("click", () => { $("#whoSearch").value = ""; renderWhoList(); toggleMenu($("#whoBtn"), $("#whoMenu")); $("#whoSearch").focus(); });
   $("#whoSearch").addEventListener("input", renderWhoList);

@@ -217,8 +217,8 @@
     if (!motionOK()) return;
     fadeTargets(app).forEach(function (el) { el.style.opacity = "0"; });
   }
-  function fadeIn(app) {
-    var els = fadeTargets(app);
+  function fadeIn(app) { fadeInEls(fadeTargets(app)); }
+  function fadeInEls(els) {
     var clear = function () { els.forEach(function (el) { el.style.removeProperty("opacity"); }); };
     if (!motionOK()) { clear(); return; }
     var dur = ms(token("--dur-slow", "240")), ease = token("--ease-standard", "ease");
@@ -236,6 +236,25 @@
     // Where the animation clock doesn't run (a background tab), settle anyway so the content isn't left hidden.
     O.setTimeout.call(window, settle, dur + 250);
   }
+
+  // Tab switches inside a page (Timesheets › Approvals, Time off › Requests, …) use the same content
+  // transition as a page change: the visible view fades out, `apply` swaps the views and returns the one
+  // now shown, which fades in. A newer call drops an older one's pending swap.
+  var viewTok = 0;
+  window.jbSwapView = function (from, apply) {
+    var t = ++viewTok;
+    if (!from || from.hidden || !motionOK()) { apply(); return; }
+    fadeEls([from]).then(function () {
+      if (t !== viewTok) return; // a newer switch is fading the same view
+      from.style.removeProperty("opacity");
+      var to = apply();
+      if (!to) return;
+      // The view's CSS page-enter would run on top (shell.css); this transition replaces it.
+      to.getAnimations().forEach(function (a) { if (a.animationName === "page-enter") a.cancel(); });
+      to.style.opacity = "0";
+      fadeInEls([to]);
+    });
+  };
 
   function pin(btn) {
     btn.style.setProperty("opacity", "1");

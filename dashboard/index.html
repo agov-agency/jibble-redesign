@@ -80,7 +80,7 @@
 
       <div class="toolbar" role="toolbar" aria-label="Dashboard filters">
         <div class="toolbar__filters">
-          <button class="link-btn" id="clearFilters" hidden>Clear filters</button>
+          <button class="btn btn--ghost btn--36" id="clearFilters" hidden>Clear filters</button>
           <div class="filter" data-filter="locations"></div>
           <div class="filter" data-filter="groups"></div>
           <div class="filter" data-filter="schedules"></div>
@@ -104,7 +104,7 @@
           </section>
         <div class="clockwrap__row">
         <!-- Upcoming time off & holidays -->
-        <section class="card widget upcoming" data-widget="upcoming" aria-labelledby="upTitle">
+        <section class="card widget upcoming" data-widget="upcoming" data-scope-content="rows" aria-labelledby="upTitle">
           <div class="widget__head">
             <h2 class="title-1" id="upTitle">Upcoming <a class="title-go" data-hint="Go to time off" href="../timeoff/index.html#/calendar">time off</a> &amp; <button type="button" class="title-go" data-hint="Go to holidays" id="holidaysLink">holidays</button></h2>
           </div>
@@ -113,7 +113,7 @@
           <!-- Locations -->
           <section class="card widget locations" data-widget="locations" aria-labelledby="locTitle">
             <div class="widget__head">
-              <h2 class="title-1" id="locTitle"><a class="title-go" data-hint="Go to locations" href="../live/index.html">Locations<svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></h2>
+              <h2 class="title-1" id="locTitle"><a class="title-go" href="../live/index.html" title="Go to locations">Locations</a></h2>
             </div>
             <div class="map card" id="map"></div>
           </section>
@@ -136,12 +136,12 @@
             <button role="radio" class="seg__opt" data-status="break" aria-checked="false" tabindex="-1">Break<span class="seg__count" data-tone="yellow" id="nBreak">0</span></button>
             <button role="radio" class="seg__opt" data-status="out" aria-checked="false" tabindex="-1">Out<span class="seg__count" id="nOut">0</span></button>
           </div>
-          <ul class="members" id="memberList" tabindex="0" aria-label="Members"></ul>
+          <ul class="members" id="memberList" data-scope-content="rows" tabindex="0" aria-label="Members"></ul>
         </aside>
 
         <!-- Tracked hours: title and period controls sit with the chart card below -->
         <div class="clock__period">
-        <h2 class="title-1 clock__period-title" id="hoursTitle"><a class="title-go" data-hint="Go to timesheets" href="../timesheets/index.html">Tracked hours<svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></h2>
+        <h2 class="title-1 clock__period-title" id="hoursTitle">Tracked hours</h2>
         <span class="toolbar__range" id="rangeLabel">16 – 22 Nov</span>
         <div class="seg" role="radiogroup" aria-label="Period" id="periodSeg">
           <button role="radio" class="seg__opt" aria-checked="false" data-period="day">Day</button>
@@ -151,22 +151,25 @@
         </div>
 
         <!-- Tracked hours -->
-        <section class="card widget hours" data-widget="hours" aria-labelledby="hoursTitle">
+        <section class="card widget hours" data-widget="hours" data-scope-content aria-labelledby="hoursTitle">
+          <a class="round-btn round-btn--36 widget__go hours__go" href="../timesheets/index.html" aria-label="Go to timesheets" title="Go to timesheets"><svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
           <div id="hoursMount"></div>
         </section>
 
         <!-- Top 10 projects -->
-        <section class="card widget projects" data-widget="projects" aria-labelledby="projTitle">
+        <section class="card widget projects" data-widget="projects" data-scope-content aria-labelledby="projTitle">
           <div class="widget__head">
-            <h2 class="title-1 widget__title" id="projTitle"><a class="title-go" data-hint="Go to projects" href="#">Top 10 projects<svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></h2>
+            <h2 class="title-1 widget__title" id="projTitle">Top 10 projects</h2>
+            <a class="round-btn round-btn--36 widget__go" href="#" aria-label="Go to projects" title="Go to projects"><svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
           </div>
           <div id="projMount"></div>
         </section>
 
         <!-- Top 10 activities -->
-        <section class="card widget activities" data-widget="activities" aria-labelledby="actTitle">
+        <section class="card widget activities" data-widget="activities" data-scope-content aria-labelledby="actTitle">
           <div class="widget__head">
-            <h2 class="title-1 widget__title" id="actTitle"><a class="title-go" data-hint="Go to activities" href="#">Top 10 activities<svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></h2>
+            <h2 class="title-1 widget__title" id="actTitle">Top 10 activities</h2>
+            <a class="round-btn round-btn--36 widget__go" href="#" aria-label="Go to activities" title="Go to activities"><svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
           </div>
           <div id="actMount"></div>
         </section>
@@ -203,8 +206,10 @@
 <script src="../shared/avatars.js"></script>
 <script src="../shared/topbar.js"></script>
 <script src="../shared/menu-motion.js"></script>
+<script src="../shared/filter-count-clear.js"></script>
 <script src="../shared/avatar-colors.js"></script>
 <script src="../shared/menu-search.js"></script>
+<script src="../shared/org-filter.js"></script>
 <script src="../shared/date-picker.js"></script>
 <script src="../shared/dropdown.js"></script>
 <script src="../shared/clock-panel.js"></script>

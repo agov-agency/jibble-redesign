@@ -96,7 +96,19 @@
   // Balances is not part of this prototype: its tab shows a toast, and #/balances falls back to Calendar. Its code below stays dormant.
   const VIEWS = ["calendar", "requests"];
   $("#tabBalances").addEventListener("click", () => toast("Balances aren't part of this prototype."));
+  const viewEl = x => $("#view" + x[0].toUpperCase() + x.slice(1));
+  let routed = false;
+  /* A tab switch: the tabs answer at once, the content changes with the page transition (shared/spa-router.js). */
   function route() {
+    const v = (location.hash.match(/^#\/(\w+)/) || [])[1], next = VIEWS.includes(v) ? v : "calendar";
+    if (routed && next !== state.view && window.jbSwapView) {
+      VIEWS.forEach(x => $(`#viewTabs [data-view="${x}"]`).setAttribute("aria-selected", x === next));
+      return jbSwapView(viewEl(state.view), () => { routeNow(); return viewEl(state.view); });
+    }
+    routeNow();
+  }
+  function routeNow() {
+    routed = true;
     const v = (location.hash.match(/^#\/(\w+)/) || [])[1];
     state.view = VIEWS.includes(v) ? v : "calendar";
     VIEWS.forEach(x => {
@@ -149,18 +161,22 @@
     for (let k = start; k <= end; k = S.addDays(k, 1)) out.push(k);
     return out;
   }
-  function eventsOn(k, ids) {
-    if (S.isWeekend(k) || S.HOLIDAYS[k]) return [];
+  /* span: the month grid draws a request across weekends and holidays inside its range, so a long leave reads as one unbroken bar;
+     the day panel keeps listing only working days. */
+  function eventsOn(k, ids, span = false) {
+    if (!span && (S.isWeekend(k) || S.HOLIDAYS[k])) return [];
     return S.requests
       .filter(r => (r.status === "approved" || r.status === "pending") && ids.has(r.m) && (!state.shown.size || state.shown.has(r.policy)) && r.from <= k && r.to >= k)
       .sort((a, b) => (a.status === b.status ? 0 : a.status === "approved" ? -1 : 1) || S.memberById(a.m).name.localeCompare(S.memberById(b.m).name));
   }
-  /* seg: in the month grid, whether the bar continues from the day before (cl) or into the next day (cr), so consecutive days read as one bar. */
+  /* seg: in the month grid, whether the bar continues from the day before (cl) or into the next day (cr), so consecutive days read as one bar;
+     past: the day is before today, so that segment fades even while the request is still running;
+     seamL / seamR: the bar crosses from yesterday into today, so the two shades meet exactly on the day line. */
   function evBtn(r, long, seg = {}) {
     const m = S.memberById(r.m), p = S.policyById(r.policy);
-    const label = `${m.name}, ${p.name}${r.half ? `, ${HALF_LABEL[r.half].toLowerCase()} only` : ""}, ${STATUS_LABEL[r.status].toLowerCase()}`;
-    const meta = long ? `<span class="ev__meta">${esc(p.name)}${r.half ? ` · ${HALF_LABEL[r.half]}` : ""}${r.status === "pending" ? " · Pending" : ""}</span>` : "";
-    const cls = ["ev", `ev--${r.status}`, seg.cl && "is-cl", seg.cr && "is-cr", !long && r.to < TODAY && "is-past", !long && r.half && !seg.cl && !seg.cr && `ev--half ev--${r.half}`].filter(Boolean).join(" ");
+    const label = `${m.name}, ${p.name}${r.half ? `, ${HALF_LABEL[r.half].toLowerCase()} only` : ""}${r.mins ? `, ${S.fmtAmount(r)}` : ""}, ${STATUS_LABEL[r.status].toLowerCase()}`;
+    const meta = long ? `<span class="ev__meta">${esc(p.name)}${r.half ? ` · ${HALF_LABEL[r.half]}` : ""}${r.mins ? ` · ${S.fmtAmount(r)}` : ""}${r.status === "pending" ? " · Pending" : ""}</span>` : "";
+    const cls = ["ev", `ev--${r.status}`, seg.cl && "is-cl", seg.cr && "is-cr", seg.seamL && "is-seam-l", seg.seamR && "is-seam-r", !long && (seg.past ?? r.to < TODAY) && "is-past", !long && r.half && !seg.cl && !seg.cr && `ev--half ev--${r.half}`].filter(Boolean).join(" ");
     return `<button type="button" class="${cls}" style="--c:${p.color}" data-rid="${r.id}" aria-label="${esc(label)}" title="${esc(label)}">${long ? `<span class="dot"></span>` : ""}<span class="ev__name">${esc(long ? m.name : shortName(m))}</span>${meta}</button>`;
   }
   // Today slides in and out (same as Timesheets' Today / current-period shortcuts).
@@ -190,11 +206,11 @@
     const days = monthDays(), MAX = 4;
     let html = `<div role="row" style="display:contents">${DOW.map((d, i) => `<div class="cal__dow${days.includes(TODAY) && (S.parse(TODAY).getDay() + 6) % 7 === i ? " is-today" : ""}" role="columnheader">${d}</div>`).join("")}</div>`;
     for (let w = 0; w < days.length; w += 7) {
-      const week = days.slice(w, w + 7), evs = week.map(k => eventsOn(k, ids)), { info, n } = weekLanes(evs), cap = n > MAX + 1 ? MAX : n;
+      const week = days.slice(w, w + 7), evs = week.map(k => eventsOn(k, ids, true)), { info, n } = weekLanes(evs), cap = n > MAX + 1 ? MAX : n;
       html += `<div role="row" style="display:contents">` + week.map((k, i) => {
         const d = S.parse(k), out = d.getMonth() !== m, hol = S.HOLIDAYS[k];
         const ev = evs[i], slots = [];
-        ev.forEach(r => { const o = info.get(r.id); if (o.lane < cap) slots[o.lane] = evBtn(r, false, { cl: o.days.has(i - 1), cr: o.days.has(i + 1) }); });
+        ev.forEach(r => { const o = info.get(r.id); if (o.lane < cap) slots[o.lane] = evBtn(r, false, { cl: o.days.has(i - 1), cr: o.days.has(i + 1), past: k < TODAY, seamL: k === TODAY && o.days.has(i - 1), seamR: week[i + 1] === TODAY && o.days.has(i + 1) }); });
         const placed = slots.filter(Boolean).length;
         const cls = ["cal__day", S.isWeekend(k) && "is-weekend", out && "is-out", k === TODAY && "is-today", hol && "is-hol"].filter(Boolean).join(" ");
         return `<div class="${cls}" role="gridcell" data-day="${k}" aria-label="${esc(S.fmtDate(k))}${hol ? ", " + esc(hol) : ""}${ev.length ? `, ${ev.length} off` : ""}">
@@ -212,7 +228,7 @@
      so typing in the search survives checking a box. */
   function buildLegendMenu() {
     $("#legendMenu").innerHTML = `<label class="field-search field-search--menu">${icon("search", "i i-16")}<span class="sr-only">Search policies</span><input type="search" placeholder="Search" data-msearch autocomplete="off"><button type="button" class="field-search__clear" data-sclear aria-label="Clear search" title="Clear search" hidden>${icon("x-circle", "i i-16")}</button></label>`
-      + `<div data-list>${S.POLICIES.map(p => `<label class="menu__opt" data-name="${esc(p.name.toLowerCase())}"><input type="checkbox" data-pol="${p.id}"><span class="box">${icon("check")}</span><span>${esc(p.name)}</span></label>`).join("")}</div>`
+      + `<div data-list>${S.POLICIES.map(p => `<label class="menu__opt" style="--c:${p.color}" data-name="${esc(p.name.toLowerCase())}"><input type="checkbox" data-pol="${p.id}"><span class="box">${icon("check")}</span><span>${esc(p.name)}</span></label>`).join("")}</div>`
       + `<p class="menu__empty" data-empty hidden>No policies found</p>`
       + `<div class="menu__foot"><button type="button" data-clear>Clear selection</button></div>`;
     renderLegendMenu();
@@ -290,8 +306,9 @@
   // ---------- Requests ----------
   const STATUS_OPTS = [["pending", "Pending"], ["approved", "Approved"], ["declined", "Rejected & cancelled"]];
   /* Member filters on Requests (multi-select, same pattern as Policy) */
+  const paintGrp = JibbleOrgFilter.mount($("#grpFilter"), { kind: "groups", set: state.mf.grp, onChange: () => renderRequests(), toggle: toggleMenu });
   const MEMBER_FILTERS = {
-    grp: { opts: () => S.GROUPS, of: m => m.group },
+    grp: { org: "groups", of: m => m.group }, /* UI: shared/org-filter.js */
     posn: { opts: () => [...new Set(S.MEMBERS.map(m => m.pos))].sort().map(p => ({ id: p, name: p })), of: m => m.pos },
     emp: { opts: () => S.EMP, of: m => m.emp },
   };
@@ -327,19 +344,21 @@
   const duration = d => `${String(d)} ${d === 1 ? "day" : "days"}`;
   function renderRequests() {
     const list = filteredRequests();
+    const nm = new Set(list.map(r => r.m)).size;
+    $("#reqMemHead").innerHTML = `Member (${nm})`;
     $("#reqBody").innerHTML = list.map(r => {
       const m = S.memberById(r.m), p = S.policyById(r.policy), d = S.days(r);
       return `<tr data-rid="${r.id}">
         <td class="c-member">${JibbleMember.cell(m, { me: m.id === S.ME })}</td>
         <td>${esc(p.name)}</td>
         <td>${esc(S.fmtRange(r.from, r.to))}</td>
-        <td class="c-num">${duration(d)}</td>
+        <td class="c-num">${r.mins ? S.fmtAmount(r) : duration(d)}</td>
         <td><span class="tag tag--line tag--${r.status}">${STATUS_LABEL[r.status]}</span></td>
         <td>${esc(S.fmtDate(r.created))}${r.decidedAt && r.status !== "pending" ? `<span class="sub">${STATUS_LABEL[r.status]} ${esc(S.fmtDate(r.decidedAt, false))}</span>` : ""}</td>
         <td class="c-acts">${r.status === "pending" ? `<span class="acts-row">
           <button type="button" class="round-btn round-btn--outline round-btn--36" data-act="reject" aria-label="Reject ${esc(m.name)}’s ${esc(p.name)}" title="Reject">${icon("x")}</button>
           <button type="button" class="round-btn round-btn--go round-btn--36" data-act="approve" aria-label="Approve ${esc(m.name)}’s ${esc(p.name)}" title="Approve">${icon("check")}</button></span>`
-          : `<button type="button" class="round-btn round-btn--36 row-open" data-act="open" aria-label="Open ${esc(m.name)}’s ${esc(p.name)}">${icon("chevron-right")}</button>`}</td>
+          : `<button type="button" class="round-btn round-btn--36 row-open" data-act="open" aria-label="Open ${esc(m.name)}’s ${esc(p.name)}" title="Open request">${icon("chevron-right")}</button>`}</td>
       </tr>`;
     }).join("");
     const empty = $("#reqEmpty"), filtered = state.q || state.pol.size || state.member || state.range || state.stat.size || Object.values(state.mf).some(s => s.size);
@@ -351,7 +370,9 @@
     const polN = state.pol.size;
     $("#polCount").hidden = !polN; $("#polCount").textContent = polN;
     $("#polMenu").innerHTML = S.POLICIES.map(p => `<label class="menu__opt"><input type="checkbox" data-pol="${p.id}" ${state.pol.has(p.id) ? "checked" : ""}><span class="box">${icon("check")}</span>${esc(p.name)}</label>`).join("");
+    paintGrp();
     for (const [k, def] of Object.entries(MEMBER_FILTERS)) {
+      if (def.org) continue;
       const s = state.mf[k];
       $(`#${k}Count`).hidden = !s.size; $(`#${k}Count`).textContent = s.size;
       $(`#${k}Menu`).innerHTML = def.opts().map(o => `<label class="menu__opt"><input type="checkbox" data-mf="${esc(o.id)}" ${s.has(o.id) ? "checked" : ""}><span class="box">${icon("check")}</span>${esc(o.name)}</label>`).join("");
@@ -377,6 +398,7 @@
     renderRequests(); $(`#polMenu [data-pol="${id}"]`).focus();
   });
   for (const k of Object.keys(MEMBER_FILTERS)) {
+    if (MEMBER_FILTERS[k].org) continue;
     $(`#${k}Btn`).addEventListener("click", () => toggleMenu($(`#${k}Btn`), $(`#${k}Menu`)));
     $(`#${k}Menu`).addEventListener("change", e => {
       const id = e.target.dataset.mf; if (id == null) return;
@@ -441,8 +463,8 @@
         <td class="c-num">${taken}</td>
         <td class="c-num">${balCell}</td>
         <td class="c-acts"><span class="acts-row">
-          ${capped ? `<button class="round-btn round-btn--36" data-amend aria-label="Adjust ${esc(p.name)} balance for ${esc(m.name)}" title="Adjust balance"><svg class="i i-16" aria-hidden="true"><use href="#i-pencil"/></svg></button>` : ""}
-          <button class="round-btn round-btn--36" data-reqs aria-label="Show ${esc(p.name)} requests for ${esc(m.name)}" title="Show requests"><svg class="i i-16" aria-hidden="true"><use href="#i-history"/></svg></button>
+          ${capped ? `<button class="round-btn round-btn--36" data-amend aria-label="Adjust ${esc(p.name)} balance for ${esc(m.name)}" title="Adjust balance"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg></button>` : ""}
+          <button class="round-btn round-btn--36" data-reqs aria-label="Show ${esc(p.name)} requests for ${esc(m.name)}" title="Show requests"><svg class="i" aria-hidden="true"><use href="#i-history"/></svg></button>
         </span></td></tr>`;
     }).join("");
   }
@@ -622,7 +644,8 @@
   const qs = new URLSearchParams(location.search), statusParam = qs.get("status"), policyParam = qs.get("policy");
   if (statusParam && STATUS_OPTS.some(([id]) => id === statusParam)) state.stat = new Set([statusParam]);
   if (policyParam && S.policyById(policyParam)) state.pol = new Set([policyParam]);
-  if (statusParam || policyParam) history.replaceState(null, "", location.pathname + location.hash);
+  /* Links from Overtime bank mean "all of these", so drop the default "This week" range */
+  if (statusParam || policyParam) { state.range = null; rangePicker.value = null; history.replaceState(null, "", location.pathname + location.hash); }
   route();
   // Dashboard "Edit" arrives as ?edit=<request id>: open that request's edit drawer, then tidy the URL.
   const editParam = new URLSearchParams(location.search).get("edit");

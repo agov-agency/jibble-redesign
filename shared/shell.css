@@ -1,5 +1,10 @@
 /* Shared app shell and controls: sidebar, top bar, tabs, clock control, buttons, segmented control, filter menus. Figma concept language. Used by Dashboard and Timesheets. */
 
+/* ---------- Cursor ---------- */
+/* The default arrow with an orange (--primary #FC6300) fill and a white outline. Hotspot is the tip. Pointer, text and other cursors stay native. */
+:root { --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='24' viewBox='0 0 20 24'%3E%3Cpath d='M2 1.6V18.4l4.2-4 2.8 6.6 3-1.3-2.8-6.5h5.9z' fill='%23FC6300' stroke='%23fff' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") 2 2, default; }
+html, body { cursor: var(--cursor-arrow); }
+
 /* ---------- Shell ---------- */
 .app { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); min-height: 100vh; background: var(--surface); }
 .app.is-collapsed { --sidebar-w: 64px; }
@@ -57,23 +62,23 @@
 .nav.is-gliding .nav__item { position: relative; z-index: var(--z-raised); }
 .nav__label {
   margin: var(--space-5) 0 var(--space-1); padding: var(--space-1) var(--space-4);
-  font-size: var(--text-xs); line-height: var(--leading-xs); color: var(--ink-muted); white-space: nowrap;
+  font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: var(--leading-xs); color: var(--ink-muted); white-space: nowrap;
 }
 .nav__label:first-child { margin-top: 0; }
 .nav__label:not(:first-child) { position: relative; }
 .nav__label span { display: block; overflow: hidden; max-width: 12em; }
 .nav__sub { --gap: var(--space-0-5); } /* .l-stack */
 /* Collapsible group title (Settings): the label is a button with a chevron; shared/nav-group.js toggles .is-closed on the list. */
-.nav__toggle { display: flex; align-items: center; gap: var(--space-0-5); width: 100%; border: 0; background: none; font: inherit; font-size: var(--text-xs); text-align: left; cursor: pointer; border-radius: var(--radius); transition: color var(--dur-fast); }
+.nav__toggle { display: flex; align-items: center; gap: var(--space-0-5); width: 100%; border: 0; background: none; font: inherit; font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); text-align: left; cursor: pointer; border-radius: var(--radius); transition: color var(--dur-fast); }
 .nav__toggle:hover { color: var(--ink); }
 /* 16px chevron for the 12px label, 2px from the text.
    1px down to the optical middle of the label, like the sidebar icons. */
 .nav__toggle .nav__chev { width: 16px; height: 16px; translate: 0 1px; flex: none; transition: transform var(--dur-base) var(--ease-out), opacity var(--dur-fast); }
 .nav__toggle[aria-expanded="false"] .nav__chev { transform: rotate(-90deg); }
-.app:not(.is-collapsed) .nav__sub.is-closed { display: none; }
-/* Collapsed rail: every item stays reachable, so the toggle rests as the divider. */
-.app.is-collapsed .nav__toggle { pointer-events: none; }
-.app.is-collapsed .nav__chev { opacity: 0; }
+.nav__sub.is-closed { display: none; }
+/* Collapsed rail: the group keeps its open/closed state; the toggle loses its text and the centred chevron takes the divider's place. */
+.app.is-collapsed .nav__toggle { gap: 0; } /* the label's 16px side padding already centres the 16px chevron in the 64px rail, so it glides there as the text narrows */
+.app.is-collapsed .nav__toggle::before { display: none; }
 .sidebar__foot { position: sticky; bottom: calc(-1 * var(--space-3)); flex: none; z-index: var(--z-dropdown-local); margin: auto calc(-1 * var(--space-2)) calc(-1 * var(--space-3)); padding: var(--space-4) var(--space-2) var(--space-3); background: var(--surface-200); --gap: var(--space-0-5); } /* .l-stack */
 .pick--profile { position: relative; margin-top: var(--space-1-5); padding-top: var(--space-2); }
 .pick--profile::before { content: ""; position: absolute; top: 0; left: var(--space-3); right: var(--space-3); height: 1px; background: var(--ink-a8); }
@@ -92,7 +97,7 @@
 .app.is-collapsed .nav__label span { max-width: 0; }
 .app.is-collapsed .sidebar__head { padding: 0 0 0 22px; } /* ds-allow: centres the 20px logo mark in the collapsed rail */
 .app.is-collapsed .nav__item { padding: var(--space-2) 15px; } /* ds-allow: centres the 18px icon in the 64px rail; no 15px space token */
-.app.is-collapsed .nav__label:not(:first-child) { margin-top: var(--space-3); }
+.app.is-collapsed .nav__label:not(:first-child):not(.nav__toggle) { margin-top: var(--space-3); } /* the toggle keeps its margin so the list below it stays put */
 /* Collapsed rail: a divider takes the hidden label's place, centred between the two lists
    (label centre shifted by half the margin difference: (margin-bottom - margin-top) / 2). */
 .nav__label:not(:first-child)::before { content: ""; position: absolute; top: calc(50% + (var(--space-1) - var(--space-3)) / 2); left: var(--space-3); right: var(--space-3); height: 1px; background: var(--ink-a8); opacity: 0; pointer-events: none; }
@@ -115,6 +120,7 @@
 /* Expanding: labels fade in once there's room. Collapsing: they fade out first. */
 .app.is-ready .nav__item span { transition: opacity var(--dur-base) .08s; }
 .app.is-ready .nav__label span { transition: opacity var(--dur-base) .08s, max-width var(--dur-slow) var(--ease-out); }
+.app.is-ready .nav__toggle { transition: padding var(--dur-slow) var(--ease-out), margin var(--dur-slow) var(--ease-out), gap var(--dur-slow) var(--ease-out), color var(--dur-fast); }
 .app.is-ready.is-collapsed .logo__word { transition: width var(--dur-slow) var(--ease-out), opacity var(--dur-instant); }
 .app.is-ready.is-collapsed .nav__item span { transition: opacity var(--dur-instant); }
 .app.is-ready.is-collapsed .nav__label span { transition: opacity var(--dur-instant), max-width var(--dur-slow) var(--ease-out); }
@@ -137,7 +143,7 @@
 .topbar__right { margin-left: auto; display: flex; align-items: center; gap: var(--space-4); min-width: 0; }
 /* A page whose content carries its own time clock (Dashboard) drops the top bar clock: last out, Resume, Clock in and the running timer with its actions. */
 .topbar__right[data-no-clock] :is(.topbar__last, .clockctl, .clockrun, #topResumeBtn, #topClockBtn) { display: none !important; }
-.topbar__last { font-size: var(--text-xs); line-height: 16px; color: var(--ink-muted); white-space: nowrap; }
+.topbar__last { font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 16px; color: var(--ink-muted); white-space: nowrap; }
 
 /* Tabs (concept top-bar tabs: grey track, white selected) */
 .tabs { display: inline-flex; padding: var(--space-0-5); gap: 0; background: var(--surface-150); border-radius: var(--radius-md); flex: none; }
@@ -162,12 +168,12 @@
 .chip {
   display: inline-flex; align-items: center; gap: var(--space-1-5);
   height: 24px; padding: 0 var(--space-2-5); border-radius: var(--radius-pill);
-  font-size: var(--text-xs); line-height: 16px; white-space: nowrap;
+  font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 16px; white-space: nowrap;
   max-width: 140px;
 }
 .chip span:last-child { overflow: hidden; text-overflow: ellipsis; }
 /* Tags: status labels. Shared by every page (moved from components.css so Dashboard gets them too). */
-.tag { display: inline-flex; align-items: center; gap: var(--space-1); height: 20px; padding: 0 var(--space-2); border-radius: var(--radius-pill); font-size: var(--text-xs); line-height: 16px; white-space: nowrap; }
+.tag { display: inline-flex; align-items: center; gap: var(--space-1); height: 20px; padding: 0 var(--space-2); border-radius: var(--radius-pill); font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 16px; white-space: nowrap; }
 .tag--rest { background: var(--surface-200); color: var(--ink-650); }
 .tag--vacation { background: var(--surface-200); color: var(--ink-750); }
 .tag--sick { background: var(--surface-200); color: var(--ink-750); }
@@ -197,7 +203,7 @@
 .tag--st-approved { background: var(--green-tint); color: var(--green-text); }
 .tag--st-reopened { background: var(--red-tint); color: var(--red-text); }
 /* Outlined status (Dashboard time-off cards, Timesheets approvals): any status tag + .tag--line drops the fill for a 1px tint ring in the label colour. */
-.tag--line { background: none; font-weight: var(--weight-regular); line-height: 12px; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 16%, #fff); }
+.tag--line { background: none; font-weight: var(--weight-regular); line-height: 13px; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 16%, #fff); }
 .tag--line.tag--pending, .tag--line.tag--st-progress { color: var(--ap-orange); }
 /* Payout statuses (Overtime bank › Payouts): outlined only, use as `tag tag--line tag--due|paid` */
 .tag--line.tag--due { color: var(--ap-orange); }
@@ -254,7 +260,7 @@
   background: var(--surface-200); color: var(--ink-650); /* fallback; per-person colour via data-c, --me stays red */
 }
 .avatar > img { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; } /* member photo: shared/avatars.js */
-.avatar--32 { width: 32px; height: 32px; font-size: var(--text-xs); }
+.avatar--32 { width: 32px; height: 32px; font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); }
 .avatar--40 { width: 40px; height: 40px; font-size: var(--text-sm); }
 .avatar--72 { width: 72px; height: 72px; font-size: var(--text-xl); }
 .avatar[data-c="0"] { background: color-mix(in srgb, var(--ap-violet) 16%, #fff); color: color-mix(in srgb, var(--ap-violet) 70%, #000); }
@@ -285,7 +291,7 @@
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1);
-  height: 40px; padding: 0 var(--space-4); border-radius: var(--radius-pill);
+  height: 40px; padding: 0 var(--space-4) 1.5px; border-radius: var(--radius-pill); /* ds-allow: optical: PolySans caps sit ~0.7px low in the line box; 1.5px bottom inset lifts the label onto the button's centre. Size variants set padding-inline only, so the lift holds */
   font-size: var(--text-sm); line-height: 18px; white-space: nowrap;
   transition: background-color var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast), transform var(--dur-instant);
 }
@@ -298,11 +304,13 @@
 .btn--ink:hover { background: var(--ink-hover); }
 /* Optical padding, set by Clock in: the visible content sits about as far from the sides as the label's caps sit from the top
    and bottom (40px: ~15-16px, 36px: ~13px, 48px: ~18px), and an icon reads ~7px from its label (4px gap + the glyph's own air).
-   A leading icon carries 3-4px of air, so its side gets 4px less padding. :where keeps these at class weight, so variants
+   A leading icon carries ~3px of air and the label's last glyph ~1px, so with an icon the sides are 12/15 (40px) and 10/13 (36px). :where keeps these at class weight, so variants
    (.btn--36, .btn--lg, .btn--icon, .btn--danger-text, the clock card) still override them. */
-.btn:where(:has(> .i:first-child)) { padding-left: var(--space-3); }
+.btn:where(:has(> .i:first-child)) { padding-inline: var(--space-3) 15px; } /* ds-allow: optical: the label's ink then sits ~15px from the right, as the glyph's from the left */
 .btn--lg { height: 48px; padding: 0 18px; font-size: var(--text-md); } /* ds-allow: optical, matches Clock in (see above) */
 .btn--lg:where(:has(> .i:first-child)) { padding-left: var(--space-3); }
+/* Optical: the 1.5px bottom inset lifts the content box 0.75px, which centres the label's caps; the icon's ink centres on the line box, so 0.75px down puts it on the same cap-height centre. Icon-only buttons have no label to match. */
+.btn:not(.btn--icon, .btn--lg) > .i { translate: 0 0.75px; } /* .btn--lg (Clock in) sets 16px text on a filled play glyph and already centres */
 
 /* Top bar ladder (DESIGN.md, Layout): tighter padding, then tab padding, then "Last out" moves into the clock control's tooltip and accessible name. */
 .content { flex: 1; padding: var(--space-6) var(--pad) 0; }
@@ -334,7 +342,10 @@
   border-radius: var(--radius-pill); background: var(--surface); color: var(--ink-650);
   font-variant-numeric: tabular-nums; transition: background-color var(--dur-fast), color var(--dur-fast);
 }
-.seg__opt[aria-checked="true"] .seg__count { background: var(--surface-150); color: var(--ink); } /* white pill behind: chip goes gray to stay visible */
+.seg__opt[aria-checked="true"] .seg__count { background: var(--surface-200); color: var(--ink); } /* white pill behind: chip goes gray to stay visible */
+/* Same chip in top bar tabs (.tabs): white on the gray track, gray on the active tab. */
+.tabs__tab .count-pill { height: 18px; min-width: 18px; margin-left: var(--space-1); padding: 0 5px; border-radius: var(--radius-pill); font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 18px; background: var(--surface); color: var(--ink); transition: background-color var(--dur-fast); } /* ds-allow: 5px sides make an 18px pill round with one digit */
+.tabs__tab[aria-selected="true"] .count-pill { background: var(--surface-200); }
 .seg__opt[aria-checked="true"] .seg__count[data-tone="green"] { background: var(--green-tint); color: var(--green-text); }
 .seg__opt[aria-checked="true"] .seg__count[data-tone="yellow"] { background: var(--yellow-tint); color: var(--yellow-text); }
 /* Animated selection (shared/seg-pill.js): the white tab is one pill that slides between options,
@@ -357,14 +368,25 @@
 /* A trailing 20px chevron carries ~4px of built-in air on its right: trim the padding there so it reads like the 12px before the label. */
 .filter__btn:not(.filter__btn--field):has(> .i:last-child use[href="#i-chevron-down"]) { padding-right: var(--space-2); }
 .filter__btn .i { color: currentColor; transition: transform var(--dur-fast); }
-/* Optical: the trailing chevron centres on the 18px line box, but the label's cap/x-height centre sits ~1px lower. */
-.filter__btn > .i:last-child:has(use[href="#i-chevron-down"]) { translate: 0 1px; }
 .filter__btn:hover { border-color: var(--hover-support); }
 .filter__btn:active { border-color: var(--pressed-support); }
 /* Open: hover-style border. Selected (has a value) looks like the rest state: same border and Ink label; the value or count says it's set. */
 .filter__btn[aria-expanded="true"] { border-color: var(--hover-support); }
 .filter__btn[aria-expanded="true"] > .i:last-child:has(use[href="#i-chevron-down"]) { transform: rotate(180deg); } /* only the chevron flips; calendar/plus icons stay put */
-.filter__count { display: inline-grid; place-items: center; min-width: 20px; height: 16px; padding: 1px var(--space-1); border-radius: var(--radius-card); background: var(--primary-100); color: var(--primary-text); font-size: var(--text-xs); line-height: 14px; font-weight: var(--weight-regular); } /* ds-allow: optical 1px inset in a 16px count badge */ /* tinted orange chip, orange text */
+.filter__count { display: inline-grid; place-items: center; min-width: 20px; height: 16px; padding: 0 var(--space-1) 2px; border-radius: var(--radius-card); background: var(--primary-100); color: var(--primary); font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 14px; font-weight: var(--weight-regular); translate: 0 1px; } /* ds-allow: optical 2px bottom inset lifts the digit to the pill centre; 1px drop centres the pill on the label's cap height */ /* tinted orange chip, Jibble Orange text (user, 2026-12-16) */
+/* Hover-to-clear (filter-count-clear.js): on a fine pointer the number gives way to an × in the same chip. */
+@media (hover: hover) and (pointer: fine) {
+  .filter__count { position: relative; cursor: pointer; transition: color var(--dur-fast); }
+  .filter__count::after {
+    content: ""; position: absolute; inset: 0; /* the full 16px box: the × centres on the chip, not on the lifted digit */
+    background: currentColor; opacity: 0; transition: opacity var(--dur-fast);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round'%3E%3Cpath d='M5.5 5.5l9 9M14.5 5.5l-9 9'/%3E%3C/svg%3E") center / 14px no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round'%3E%3Cpath d='M5.5 5.5l9 9M14.5 5.5l-9 9'/%3E%3C/svg%3E") center / 14px no-repeat;
+    color: var(--primary);
+  }
+  .filter__count:hover { color: transparent; }
+  .filter__count:hover::after { opacity: 1; }
+}
 
 .menu {
   position: absolute; top: calc(100% + 6px); left: 0; z-index: var(--z-popover);
@@ -391,7 +413,7 @@
 @keyframes menu-in-up { from { opacity: 0; transform: translateY(4px) scale(.98); } }
 @keyframes menu-out { to { opacity: 0; transform: translateY(-4px) scale(.98); } }
 @keyframes menu-out-up { to { opacity: 0; transform: translateY(4px) scale(.98); } }
-.menu__title { margin: var(--space-2) var(--space-3) var(--space-1); font-size: var(--text-xs); line-height: 16px; color: var(--ink-muted); }
+.menu__title { margin: var(--space-2) var(--space-3) var(--space-1); font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 16px; color: var(--ink-muted); }
 .menu__opt {
   display: flex; align-items: center; gap: var(--space-2); width: 100%;
   min-height: 36px; padding: var(--space-2) var(--space-3) var(--space-2-5); border-radius: var(--radius); text-align: left;
@@ -404,8 +426,8 @@
   border: 1px solid var(--border-450); display: grid; place-items: center;
   color: transparent; transition: background-color var(--dur-fast), border-color var(--dur-fast);
 }
-.box .i { width: 12px; height: 12px; stroke-width: 2.2; }
-.menu__opt input:checked + .box { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.box .i { width: 10px; height: 10px; --i-check-w: 1.6; } /* Figma 6574:73729: 1px tick on a 16px box */
+.menu__opt input:checked + .box { background: var(--primary); border-color: var(--primary); color: var(--surface); }
 .menu__opt input:focus-visible + .box { box-shadow: var(--focus-ring); }
 /* Disabled option: no fill, lighter text and border (same as .check disabled in components.css), no hover */
 .menu__opt:has(input:disabled) { color: var(--ink-subtle); cursor: default; }
@@ -414,9 +436,9 @@
 /* Single-select: selected row gets Support 100, hover still wins */
 .menu__opt[aria-selected="true"] { background: var(--surface-100); }
 .menu__opt[aria-selected="true"]:hover, .menu__opt[aria-selected="true"]:focus-visible { background: var(--surface-150); }
-.menu__opt .tick { margin-left: auto; color: var(--ink); visibility: hidden; }
+.menu__opt .tick { margin-left: auto; color: var(--primary); visibility: hidden; }
 .menu__opt[aria-selected="true"] .tick { visibility: visible; }
-.menu__meta { margin-left: auto; color: var(--ink-subtle); font-size: var(--text-xs); }
+.menu__meta { margin-left: auto; color: var(--ink-subtle); font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); }
 /* List Item count chip (Multi-Select): Support 200 pill */
 .menu__opt .menu__meta { display: inline-grid; place-items: center; min-width: 20px; height: 16px; padding: 1px var(--space-1); border-radius: var(--radius-card); background: var(--surface-200); color: var(--ink); line-height: 14px; font-weight: var(--weight-regular); font-variant-numeric: tabular-nums; } /* ds-allow: optical 1px inset in a 16px count badge */
 /* Dropdown / Search (615:499195): full-width row at the top of a Multi-Select menu, bottom border only.
@@ -431,7 +453,7 @@
 .menu .field-search--menu:focus-within { border-color: var(--border); box-shadow: none; }
 .menu .field-search--menu > .i:first-child,
 .menu .field-search--menu:focus-within > .i:first-child { color: var(--ink); }
-.menu .field-search--menu input { flex: 1; min-width: 0; height: 20px; padding: 0; border: 0; outline: 0; background: none; color: var(--ink); caret-color: var(--primary); font-weight: var(--weight-light); line-height: 18px; }
+.menu .field-search--menu input { flex: 1; min-width: 0; height: 20px; padding: 0 0 2px; /* ds-allow: optical: lifts the text 1px, level with the icon */ border: 0; outline: 0; background: none; color: var(--ink); caret-color: var(--primary); font-weight: var(--weight-light); line-height: 18px; }
 .menu .field-search--menu input:focus-visible { box-shadow: none; }
 .menu .field-search--menu input::placeholder { color: var(--ink-muted); }
 .menu .field-search--menu input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
@@ -534,12 +556,12 @@
   color: var(--ink); background: var(--surface); box-shadow: var(--shadow-panel);
 }
 .clock-dialog form { display: flex; flex-direction: column; height: 100%; }
-/* Overlay / Header (490:506141): no divider, 24px top, 8px bottom */
-.clock-dialog__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); min-height: 80px; padding: var(--space-6) var(--space-6) var(--space-2); }
-.clock-dialog__close { width: 32px; height: 32px; border: 1px solid var(--border-control); background: var(--surface); color: var(--ink); }
+/* Overlay / Header (490:506141): 1px --border divider below, 16px top and bottom */
+.clock-dialog__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); padding: var(--space-4) var(--space-6); border-bottom: 1px solid var(--border); }
+.clock-dialog__close { flex: none; width: 28px; height: 28px; margin-block: 2px; border: 1px solid var(--border-control); background: var(--surface); color: var(--ink); }
 .clock-dialog__close:hover { border-color: var(--hover-support); background: var(--surface-100); }
 .clock-dialog__close:active { border-color: var(--pressed-support); background: var(--surface-150); }
-.clock-dialog__close .i { width: 16px; height: 16px; }
+.clock-dialog__close .i { width: 14px; height: 14px; }
 .clock-dialog__body { flex: 1; overflow-y: auto; padding: var(--space-2) var(--space-5) var(--space-5); display: flex; flex-direction: column; gap: var(--space-3); }
 .clock-dialog__body .dd, .clock-dialog__body .tf { margin-top: 0; }
 #clockWorkFields { display: flex; flex-direction: column; gap: var(--space-3); }
@@ -554,7 +576,7 @@
 .clock-member__name { font-size: var(--text-md); line-height: 20px; font-weight: var(--weight-regular); color: var(--ink); }
 .clock-member__meta { font-size: var(--text-xs); line-height: 16px; font-weight: var(--weight-light); color: var(--ink-muted); }
 .clock-member__chips { display: flex; gap: var(--space-1); margin-top: var(--space-2); } /* 8px under the status line (was 16px) */
-.clock-member__chip { padding: 3px var(--space-2) 5px; border-radius: var(--radius-pill); background: var(--surface-200); font-size: var(--text-xs); line-height: 12px; color: var(--ink-650); } /* ds-allow: optical: lifts 12/12 text to the visual centre */
+.clock-member__chip { padding: 3px var(--space-2) 5px; border-radius: var(--radius-pill); background: var(--surface-200); font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 13px; color: var(--ink-650); } /* ds-allow: optical: lifts 12/12 text to the visual centre */
 .clock-dialog__row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); align-items: start; }
 .time-field--static { cursor: default; font-size: var(--text-sm); line-height: 18px; font-weight: var(--weight-light); }
 .time-field.time-field--static, .time-field.time-field--static:hover { border-color: var(--border); } /* read-only: non-functional */
@@ -573,7 +595,7 @@
 .dp__nav:hover:not(:disabled) { background: var(--surface-150); }
 .dp__nav:disabled { color: var(--border-450); cursor: not-allowed; }
 .dp__nav .i { width: 16px; height: 16px; }
-.dp__title { display: inline-flex; align-items: center; gap: var(--space-0-5); height: 32px; padding: 0 var(--space-2) 0 var(--space-3); border-radius: var(--radius); font-size: var(--text-sm); line-height: 20px; color: var(--ink); }
+.dp__title { display: inline-flex; align-items: center; gap: var(--space-0-5); height: 32px; padding: 0 var(--space-2) 0 var(--space-3); border-radius: var(--radius); font-size: var(--text-xs); line-height: 20px; color: var(--ink); }
 .dp__title:disabled { padding: 0 var(--space-3); }
 .dp__title-chev { display: grid; width: 16px; height: 16px; opacity: 0; color: var(--ink-muted); } /* space reserved so the title doesn't move when it appears */
 .dp__title-chev .i { width: 16px; height: 16px; }
@@ -581,15 +603,15 @@
 .dp__title:hover:not(:disabled) { background: var(--surface-150); }
 .dp__title:disabled { cursor: default; }
 .dp__week { display: grid; grid-template-columns: repeat(7, 36px); gap: var(--space-1); margin-bottom: var(--space-3); }
-.dp__week span { text-align: center; font-size: var(--text-xs); line-height: 20px; color: var(--ink); }
+.dp__week span { text-align: center; font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 20px; color: var(--ink); }
 .dp__grid { display: grid; gap: var(--space-1); }
 .dp__grid--days { grid-template-columns: repeat(7, 36px); }
 .dp__grid--wide { grid-template-columns: repeat(3, 1fr); gap: var(--space-3) var(--space-1); min-height: 180px; align-content: start; }
-.dp__cell { justify-self: center; width: 36px; height: 36px; border-radius: var(--radius); font-size: var(--text-sm); line-height: 18px; font-weight: var(--weight-light); color: var(--ink); }
+.dp__cell { justify-self: center; width: 36px; height: 36px; border-radius: var(--radius); font-size: var(--text-xs); line-height: 18px; font-weight: var(--weight-light); color: var(--ink); }
 .dp__cell--wide { width: 100%; max-width: 92px; }
 .dp__cell:hover:not(:disabled):not(.is-selected) { background: var(--surface-150); }
 .dp__cell.is-out { color: var(--ink-muted); }
-.dp__cell.is-today { color: var(--primary-text); }
+.dp__cell.is-today { color: var(--primary); font-weight: var(--weight-medium); }
 .dp__cell.is-selected { background: var(--primary); color: var(--surface); }
 .dp__cell:disabled { color: var(--border-450); cursor: not-allowed; }
 /* Week mode: a whole row is the target. Hover tints the row, the picked week is a --primary band. */
@@ -600,7 +622,6 @@
 .dp__wk:hover:not(.is-selected):not(.is-disabled) { background: var(--surface-150); }
 .dp__wk:has(.dp__cell:focus-visible) { box-shadow: var(--focus-ring); }
 .dp__wk.is-selected { background: var(--primary-50); }
-.dp__wk.is-selected .dp__cell:first-child, .dp__wk.is-selected .dp__cell:last-child { background: var(--primary) !important; color: var(--surface); }
 .dp__wk.is-disabled { cursor: not-allowed; }
 .dp__wk.is-disabled .dp__cell { color: var(--border-450); }
 .dp__foot { display: grid; grid-template-rows: 1fr; margin-top: var(--space-4); }
@@ -610,7 +631,7 @@
   .dp__foot { transition: grid-template-rows var(--dur-slow) var(--ease-emphasized), margin-top var(--dur-slow) var(--ease-emphasized), opacity var(--dur-fast) var(--ease-standard); }
   .dp__today { transition: background-color var(--dur-fast), border-color var(--dur-fast); }
 }
-.dp__today { padding: var(--space-1) var(--space-3) var(--space-1-5); border: 1px solid var(--border-control); border-radius: var(--radius-pill); background: var(--surface); font-size: var(--text-sm); line-height: 18px; color: var(--ink); white-space: nowrap; }
+.dp__today { padding: var(--space-1) var(--space-3) var(--space-1-5); border: 1px solid var(--border-control); border-radius: var(--radius-pill); background: var(--surface); font-size: var(--text-xs); line-height: 18px; color: var(--ink); white-space: nowrap; }
 .dp__today:hover { border-color: var(--hover-support); }
 .time-field--static > .i { width: 16px; height: 16px; color: var(--ink-650); }
 @media (prefers-reduced-motion: no-preference) {
@@ -627,13 +648,14 @@
 .clock-dialog::backdrop { background: var(--scrim); }
 .clock-dialog h2 { margin: 0; font-size: var(--text-lg); line-height: 32px; font-weight: var(--weight-regular); }
 .clock-dialog p { margin: var(--space-1) 0 var(--space-5); color: var(--ink-muted); }
-.clock-dialog label { display: grid; gap: var(--space-2); margin-top: var(--space-4); font-size: var(--text-xs); line-height: 12px; color: var(--ink); }
+.clock-dialog label { display: grid; gap: var(--space-2); margin-top: var(--space-4); font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 13px; color: var(--ink); }
 /* Fields follow Figma input base (503:493949) and Dropdown field (588:497085) */
 .clock-dialog input, .clock-dialog select, .clock-dialog textarea {
   width: 100%; min-height: 36px; padding: var(--space-2); font: inherit; font-size: var(--text-sm); line-height: 18px; font-weight: var(--weight-light); color: var(--ink);
   background: var(--surface); border: 1px solid var(--border-control); border-radius: var(--radius);
   caret-color: var(--primary); transition: border-color var(--dur-fast);
 }
+.clock-dialog input, .clock-dialog select { padding-block: 7px 9px; } /* ds-allow: optical: lifts the text 1px to the visual centre (PolySans sits low) */
 .clock-dialog select { appearance: none; padding-right: var(--space-8); background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23070717' stroke-width='1.5'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 8px center / 16px; }
 .clock-dialog input::placeholder, .clock-dialog textarea::placeholder { color: var(--ink-muted); }
 .clock-dialog input:hover, .clock-dialog select:hover, .clock-dialog textarea:hover { border-color: var(--hover-support); }
@@ -656,19 +678,19 @@
 .tf.is-open .time-field { border-color: var(--primary-100); }
 .tf.is-invalid .time-field, .tf.is-invalid .time-field:hover { border-color: var(--red); }
 .clock-dialog .tf.is-invalid input#clockDur { border-color: var(--red); }
-.tf__msg { font-size: var(--text-xs); line-height: 16px; color: var(--red-text); }
+.tf__msg { font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 16px; color: var(--red-text); }
 .tf__msg:empty { display: none; }
 .tf__menu { top: 56px; }
 .tf__menu.is-up { top: auto; bottom: calc(100% - 20px); }
 .tf__menu .menu__opt { font-variant-numeric: tabular-nums; }
-.tf__ago { margin-left: auto; font-size: var(--text-xs); color: var(--ink-subtle); }
+.tf__ago { margin-left: auto; font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); color: var(--ink-subtle); }
 /* Text area (673:523098): 120px tall, padding 12, no resize */
 .clock-dialog textarea { height: 120px; padding: var(--space-3); resize: none; }
 /* Inputs in the side panel are 40px tall (textarea excluded) */
 .clock-dialog .time-field, .clock-dialog .dd__btn, .clock-dialog input:not(.time-field input), .clock-dialog select { min-height: 40px; }
 /* Dropdown field (Figma 588:497085): 36px, padding 8, gap 8; opens a single-select Dropdown (673:511845) */
 .dd { position: relative; display: grid; gap: var(--space-2); margin-top: var(--space-4); font-size: var(--text-sm); line-height: 18px; color: var(--ink); }
-.dd__label { font-size: var(--text-xs); line-height: 12px; } /* Atom / Input title: Label/L2 Neutral */
+.dd__label { font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 13px; } /* Atom / Input title: Label/L2 Neutral */
 .dd__btn {
   display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 36px; padding: var(--space-2);
   font: inherit; font-size: var(--text-sm); line-height: 18px; font-weight: var(--weight-light); text-align: left; color: var(--ink);
@@ -678,12 +700,14 @@
 .dd__btn:active { border-color: var(--pressed-support); }
 .dd__btn:focus-visible { outline: 0; border-color: var(--primary-100); box-shadow: var(--focus-ring); }
 .dd.is-open .dd__btn { border-color: var(--primary-100); box-shadow: none; } /* Figma Focused: Primary 100 border, orange chevron, no ring */
-.dd.is-open .dd__btn .i { color: var(--primary-text); }
+.dd.is-open .dd__btn .i { color: var(--primary); }
+/* Field text next to an icon (dropdown value, date, time, AM/PM): PolySans sits ~1px low, so lift it level with the icon. */
+.dd__value, .time-field--static > span, .time-field input, .time-field__period { translate: 0 -1px; }
 .dd__value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-subtle); }
 .dd.is-filled .dd__value { color: var(--ink); }
 .dd__btn .i { flex: none; width: 16px; height: 16px; color: var(--ink); transition: transform var(--dur-fast); }
 .dd.is-open .dd__btn .i { transform: rotate(180deg); }
-.dd-chip { display: inline-flex; align-items: center; height: 24px; padding: 0 var(--space-2-5); border-radius: var(--radius-pill); font-size: var(--text-xs); line-height: 16px; font-weight: var(--weight-regular); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.dd-chip { display: inline-flex; align-items: center; height: 24px; padding: 0 var(--space-2-5); border-radius: var(--radius-pill); font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 16px; font-weight: var(--weight-regular); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .dd-chip--color { color: color-mix(in srgb, var(--chip) 62%, #000); background: color-mix(in srgb, var(--chip) 8%, white); border: 1px solid color-mix(in srgb, var(--chip) 14%, white); }
 .dd-chip--grey { color: var(--ink); background: var(--surface-200); border: 1px solid transparent; }
 .dd__menu { top: 100%; left: 0; right: 0; min-width: 0; max-width: none; max-height: 280px; margin-top: var(--space-0-5); }

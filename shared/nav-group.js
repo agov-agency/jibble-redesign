@@ -1,6 +1,6 @@
 /* Collapsible sidebar group (Settings). A .nav__toggle button opens and closes the list it controls (aria-controls);
    the state is shared across pages (localStorage "jb-nav-<id>-closed"). A group holding the current page stays open.
-   In the collapsed 64px rail every item stays visible (CSS), so the toggle only works in the wide sidebar.
+   In the collapsed 64px rail the state holds too: the toggle shows only its chevron (CSS) and still works.
    Load before nav-pill.js so the pill measures the final layout. */
 (function () {
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;

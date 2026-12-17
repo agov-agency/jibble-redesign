@@ -30,13 +30,6 @@
     { id: "post", name: "NY Post", addr: "148 SW Bohemia St, Staten Island, NY 10301", lat: 40.6435, lng: -74.0776 },
     { id: "remote", name: "Remote", addr: "No fixed address" },
   ];
-  const GROUPS = [
-    { id: "design", name: "Design" }, { id: "eng", name: "Engineering" },
-    { id: "support", name: "Support" }, { id: "ops", name: "Operations" },
-  ];
-  const SCHEDULES = [
-    { id: "std", name: "Standard 9–5" }, { id: "early", name: "Early shift" }, { id: "flex", name: "Flexible" },
-  ];
   const PROJECTS = [
     { id: "web", name: "Website refresh", color: "var(--ap-violet)" },
     { id: "app", name: "Mobile app", color: "var(--ap-green)" },
@@ -501,7 +494,7 @@
     const items = [
       ...T.requests.filter(r => ids.has(r.m) && (r.status === "pending" || r.status === "approved") && r.from >= T.TODAY).map(r => {
         const m = T.memberById(r.m);
-        return { id: r.id, sort: r.from, from: r.from, to: r.to, days: T.days(r), title: m.id === T.ME ? "Your leave" : m.name, member: m, type: T.policyById(r.policy).name, status: r.status };
+        return { id: r.id, sort: r.from, from: r.from, to: r.to, days: T.days(r), amount: r.mins ? T.fmtAmount(r) : null, title: m.id === T.ME ? "Your leave" : m.name, member: m, type: T.policyById(r.policy).name, status: r.status };
       }),
       ...(scope === "personal" ? [] : HOLIDAYS.map(hd => ({ sort: iso(...hd.from, hd.year), from: iso(...hd.from, hd.year), to: iso(...hd.to, hd.year), days: hd.days, title: hd.name }))),
     ].filter(x => x.from >= T.TODAY).sort((a, b) => a.sort.localeCompare(b.sort)).slice(0, 6);
@@ -515,7 +508,7 @@
       const desc = m ? `<span class="event__meta"><span class="event__type" title="${esc(x.type)}">${esc(x.type)}</span><span class="tag tag--line tag--${x.status}">${x.status === "approved" ? "Approved" : "Pending"}</span></span>` : "";
       const hit = m ? `<button type="button" class="event__hit" data-req="${x.id}" aria-label="${esc(`${x.type}, ${m.name}, ${T.fmtRange(x.from, x.to)}, ${x.status}. Open details`)}"></button>` : "";
       return `<li class="event${m ? " event--link" : ""}"><span class="event__head"><span class="event__title" title="${esc(x.title)}">${esc(x.title)}</span>${av}</span>${desc}
-        <span class="event__foot"><span class="event__when">${when}</span><span class="tag tag--days">${x.days} ${x.days === 1 ? "Day" : "Days"}</span></span>${hit}</li>`;
+        <span class="event__foot"><span class="event__when">${when}</span><span class="tag tag--days">${x.amount || `${x.days} ${x.days === 1 ? "Day" : "Days"}`}</span></span>${hit}</li>`;
     }).join("");
   }
 
@@ -553,57 +546,17 @@
   }
 
   // ---------- Filters ----------
-  const FILTERS = {
-    locations: { all: "All locations", one: "location", many: "Locations", opts: LOCATIONS },
-    groups: { all: "All groups", one: "group", many: "Groups", opts: GROUPS },
-    schedules: { all: "All schedules", one: "schedule", many: "Schedules", opts: SCHEDULES },
-  };
+  /* Locations, Groups, Schedules: the shared org filter (shared/org-filter.js), same as every other page. */
+  const filterPaints = [];
   function buildFilters() {
-    document.querySelectorAll(".filter").forEach(wrap => {
-      const key = wrap.dataset.filter, cfg = FILTERS[key];
-      wrap.innerHTML = `<button class="filter__btn" aria-haspopup="true" aria-expanded="false" aria-controls="menu-${key}"></button>
-        <div class="menu is-right" id="menu-${key}" hidden role="group" aria-label="${cfg.many}">
-          <label class="field-search field-search--menu">${icon("search", "i")}<span class="sr-only">Search ${cfg.many.toLowerCase()}</span><input type="search" placeholder="Search" data-msearch autocomplete="off"><button type="button" class="field-search__clear" data-sclear aria-label="Clear search" title="Clear search" hidden>${icon("x-circle", "i i-16")}</button></label>
-          <div data-list>${cfg.opts.map(o => `<label class="menu__opt" data-name="${esc(o.name.toLowerCase())}"><input type="checkbox" value="${o.id}"><span class="box">${icon("check")}</span><span>${esc(o.name)}</span></label>`).join("")}</div>
-          <p class="menu__empty" data-empty hidden>No ${cfg.many.toLowerCase()} found</p>
-          <div class="menu__foot"><button type="button" data-clear>Clear selection</button></div>
-        </div>`;
-      const btn = wrap.querySelector(".filter__btn"), menu = wrap.querySelector(".menu");
-      btn.addEventListener("click", () => toggleMenu(btn, menu));
-      menu.addEventListener("input", e => {
-        if (!e.target.matches("[data-msearch]")) return;
-        menu.querySelector("[data-sclear]").hidden = !e.target.value;
-        menuSearch(menu, e.target.value);
-      });
-      menu.addEventListener("change", e => {
-        if (!e.target.matches("input[type=checkbox]")) return;
-        const set = state.filters[key];
-        e.target.checked ? set.add(e.target.value) : set.delete(e.target.value);
-        renderAll();
-      });
-      menu.querySelector("[data-sclear]").addEventListener("click", e => {
-        e.preventDefault();
-        const i = menu.querySelector("[data-msearch]");
-        i.value = ""; i.dispatchEvent(new Event("input", { bubbles: true })); i.focus();
-      });
-      menu.querySelector("[data-clear]").addEventListener("click", () => { state.filters[key].clear(); renderAll(); menu.querySelector("[data-msearch]")?.focus(); });
+    document.querySelectorAll(".filter[data-filter]").forEach(wrap => {
+      const key = wrap.dataset.filter;
+      filterPaints.push(JibbleOrgFilter.mount(wrap, { kind: key, set: state.filters[key], onChange: renderAll, toggle: toggleMenu, align: "right" }));
     });
   }
   function renderFilters() {
-    let any = false;
-    document.querySelectorAll(".filter").forEach(wrap => {
-      const key = wrap.dataset.filter, cfg = FILTERS[key], set = state.filters[key];
-      const btn = wrap.querySelector(".filter__btn");
-      let label;
-      if (!set.size) label = cfg.all;
-      else label = `${cfg.many} <span class="filter__count">${set.size}</span>`;
-      btn.innerHTML = `<span>${label}</span>${icon("chevron-down", "i")}`;
-      btn.classList.toggle("is-active", set.size > 0);
-      btn.setAttribute("aria-label", set.size ? `${cfg.many}: ${set.size} selected` : cfg.all);
-      wrap.querySelectorAll("input[type=checkbox]").forEach(i => { i.checked = set.has(i.value); });
-      if (set.size) any = true;
-    });
-    $("#clearFilters").hidden = !any;
+    filterPaints.forEach(p => p());
+    $("#clearFilters").hidden = !Object.values(state.filters).some(s => s.size);
   }
 
   // ---------- Menus ----------

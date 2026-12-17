@@ -741,6 +741,7 @@
     let first = true, anims = [], token = 0;
     let want = !topRight.hasAttribute("data-no-clock");
     const tok = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+    const ms = n => { const v = tok(n); return parseFloat(v) * (/[^m]s$/.test(v) ? 1000 : 1); }; // build: 240ms → .24s
     const clockEls = () => [...topRight.querySelectorAll(":scope > :is(.topbar__last, .clockctl, .clockrun, #topResumeBtn, #topClockBtn)")]
       .filter(el => el.getClientRects().length);
     const flip = () => topRight.toggleAttribute("data-no-clock", !want);
@@ -751,7 +752,7 @@
       if (!board) return;
       const dx = x0 - board.getBoundingClientRect().left;
       if (dx) anims.push(board.animate([{ transform: `translateX(${dx}px)` }, { transform: "none" }],
-        { duration: parseFloat(tok("--dur-slow")) || 240, easing: tok("--ease-emphasized") || "ease-out" }));
+        { duration: ms("--dur-slow") || 240, easing: tok("--ease-emphasized") || "ease-out" }));
     };
     const apply = () => {
       // A change of mind cancels whatever is running (a fade out not yet flipped just snaps back), so each
@@ -760,7 +761,7 @@
       const my = ++token;
       if (topRight.hasAttribute("data-no-clock") === !want) return;
       if (first || document.hidden || !matchMedia("(prefers-reduced-motion: no-preference)").matches) { flip(); return; }
-      const fast = parseFloat(tok("--dur-fast")) || 150, base = parseFloat(tok("--dur-base")) || 180;
+      const fast = ms("--dur-fast") || 150, base = ms("--dur-base") || 180;
       if (want) {
         flipSlide();
         clockEls().forEach((el, i) => anims.push(el.animate(

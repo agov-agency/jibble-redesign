@@ -63,7 +63,9 @@
   var SCOPE_ROWS = "tbody > tr, ul > li, .ev";
   var scopeSnap = null;
   function cssVar(name, fallback) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback; }
-  function timing() { return { dur: (parseFloat(cssVar("--dur-slow", "240ms")) || 240) * 1.5, ease: cssVar("--ease-emphasized", "ease-out") }; }
+  // The build minifies tokens to seconds (240ms → .24s), so read either unit.
+  function ms(v) { return parseFloat(v) * (/[^m]s$/.test(v) ? 1000 : 1); }
+  function timing() { return { dur: (ms(cssVar("--dur-slow", "240ms")) || 240) * 1.5, ease: cssVar("--ease-emphasized", "ease-out") }; }
   function px(v) { return parseFloat(v) || 0; }
   function rowKey(el) {
     var d = el.dataset, day = el.closest("[data-day]");

@@ -71,6 +71,8 @@
 
 /* List: the shared .members / .member rows (shared/components.css), as in the Dashboard "Who's in/out" rail. */
 .board__list { margin: 0 calc(-1 * var(--space-2)) 0; padding-top: var(--space-3); padding-bottom: var(--space-4); }
+/* Every row is as tall as one with chips (name + 4px + 20px chip), so a row without an activity or project keeps the same height and its name sits centred. */
+.board__list .member__text { display: flex; flex-direction: column; justify-content: center; min-height: calc(var(--leading-sm-loose) + var(--space-1) + 20px); } /* ds-allow: 20px chip height */
 /* The list scrolls from right under the status tabs, so rows are cut by the tabs' edge (no fade, no blank strip in between). */
 
 /* Narrow end of the supported range (1040px): the board keeps its controls, slightly narrower. */

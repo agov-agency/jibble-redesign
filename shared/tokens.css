@@ -58,6 +58,7 @@
   --ap-turquoise: #077E67;
   --ap-blue: #266DD0;
   --ap-purple: #9143EA;
+  --ap-cyan: #0A7894; /* Time off: Parental Leave. Added outside the 8-colour user set, same 5:1 target. */
 
   --radius: 4px;
   --radius-card: 20px; /* read from concept screenshots, not a bound variable */

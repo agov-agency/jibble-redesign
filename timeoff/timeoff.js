@@ -176,10 +176,11 @@
     const m = S.memberById(r.m), p = S.policyById(r.policy);
     const label = `${m.name}, ${p.name}${r.half ? `, ${HALF_LABEL[r.half].toLowerCase()} only` : ""}${r.mins ? `, ${S.fmtAmount(r)}` : ""}, ${STATUS_LABEL[r.status].toLowerCase()}`;
     const meta = long ? `<span class="ev__meta">${esc(p.name)}${r.half ? ` · ${HALF_LABEL[r.half]}` : ""}${r.mins ? ` · ${S.fmtAmount(r)}` : ""}${r.status === "pending" ? " · Pending" : ""}</span>` : "";
+    if (r.policy === "parental") seg = { ...seg, past: false, seamL: false, seamR: false }; // Parental leave never fades, so its bar stays one even colour
     const cls = ["ev", `ev--${r.status}`, seg.cl && "is-cl", seg.cr && "is-cr", seg.seamL && "is-seam-l", seg.seamR && "is-seam-r", !long && (seg.past ?? r.to < TODAY) && "is-past", !long && r.half && !seg.cl && !seg.cr && `ev--half ev--${r.half}`].filter(Boolean).join(" ");
-    return `<button type="button" class="${cls}" style="--c:${p.color}" data-rid="${r.id}" aria-label="${esc(label)}" title="${esc(label)}">${long ? `<span class="dot"></span>` : ""}<span class="ev__name">${esc(long ? m.name : shortName(m))}</span>${meta}</button>`;
+    return `<button type="button" class="${cls}" style="--c:${p.color}" data-rid="${r.id}" aria-label="${esc(label)}" title="${esc(label)}">${r.status === "pending" ? `<svg class="ev__dash" aria-hidden="true"><path/><path/><path/></svg>` : ""}${long ? `<span class="dot"></span>` : ""}<span class="ev__name">${esc(long ? m.name : shortName(m))}</span>${meta}</button>`;
   }
-  // Today slides in and out (same as Timesheets' Today / current-period shortcuts).
+  // This month slides in and out (same as Timesheets' Today / current-period shortcuts).
   function reveal(wrap, on) {
     if (!on && wrap.contains(document.activeElement)) wrap.closest(".bar__group")?.querySelector(".round-btn")?.focus();
     wrap.classList.toggle("is-hidden", !on);
@@ -222,8 +223,24 @@
       }).join("") + `</div>`;
     }
     $("#cal").innerHTML = html;
+    fitDashes($("#cal"));
     renderLegendMenu();
   }
+  /* Pending outline, drawn per bar size: each rounded corner is one solid dash, and each side fits a whole number of
+     dashes with a gap at both ends, so every corner looks the same and no dash is cut. Runs again whenever a bar changes size. */
+  const DASH = 3, GAP = 3.5, SW = 1.25, RAD = 3.4;
+  function sideDash(path, len) {
+    const n = Math.max(1, Math.round((len - GAP) / (DASH + GAP))), k = len / (n * (DASH + GAP) + GAP);
+    path.setAttribute("stroke-dasharray", `${DASH * k} ${GAP * k}`); path.setAttribute("stroke-dashoffset", DASH * k);
+  }
+  const dashRO = new ResizeObserver(list => list.forEach(({ target: svg, contentRect: { width: w, height: h } }) => {
+    if (!w || !h) return;
+    const [corners, hz, vt] = svg.children, a = SW / 2, r = RAD, x0 = a, y0 = a, x1 = w - a, y1 = h - a;
+    corners.setAttribute("d", `M${x0} ${y0 + r}A${r} ${r} 0 0 1 ${x0 + r} ${y0}M${x1 - r} ${y0}A${r} ${r} 0 0 1 ${x1} ${y0 + r}M${x1} ${y1 - r}A${r} ${r} 0 0 1 ${x1 - r} ${y1}M${x0 + r} ${y1}A${r} ${r} 0 0 1 ${x0} ${y1 - r}`);
+    hz.setAttribute("d", `M${x0 + r} ${y0}H${x1 - r}M${x1 - r} ${y1}H${x0 + r}`); sideDash(hz, x1 - x0 - 2 * r);
+    vt.setAttribute("d", `M${x1} ${y0 + r}V${y1 - r}M${x0} ${y1 - r}V${y0 + r}`); sideDash(vt, y1 - y0 - 2 * r);
+  }));
+  function fitDashes(root) { root.querySelectorAll(".ev__dash").forEach(svg => dashRO.observe(svg)); }
   /* Calendar policy filter. Built when it opens (search starts empty); calendar re-renders only sync the ticks,
      so typing in the search survives checking a box. */
   function buildLegendMenu() {
@@ -297,6 +314,7 @@
     $("#dayTitle").textContent = S.fmtDate(k);
     $("#dayBody").innerHTML = (hol ? `<p class="day-hol">Public holiday: ${esc(hol)}</p>` : "")
       + (ev.length ? `<ul class="day-list l-stack">${ev.map(r => `<li>${evBtn(r, true)}</li>`).join("")}</ul>` : `<p class="panel-note">No one is off.</p>`);
+    fitDashes($("#dayBody"));
     $("#dayAdd").dataset.day = k;
     showDrawer($("#dayDrawer"), ".ev");
   }
@@ -356,8 +374,8 @@
         <td><span class="tag tag--line tag--${r.status}">${STATUS_LABEL[r.status]}</span></td>
         <td>${esc(S.fmtDate(r.created))}${r.decidedAt && r.status !== "pending" ? `<span class="sub">${STATUS_LABEL[r.status]} ${esc(S.fmtDate(r.decidedAt, false))}</span>` : ""}</td>
         <td class="c-acts">${r.status === "pending" ? `<span class="acts-row">
-          <button type="button" class="round-btn round-btn--outline round-btn--36" data-act="reject" aria-label="Reject ${esc(m.name)}’s ${esc(p.name)}" title="Reject">${icon("x")}</button>
-          <button type="button" class="round-btn round-btn--go round-btn--36" data-act="approve" aria-label="Approve ${esc(m.name)}’s ${esc(p.name)}" title="Approve">${icon("check")}</button></span>`
+          <button type="button" class="btn btn--outlined btn--danger btn--icon" data-act="reject" aria-label="Reject ${esc(m.name)}’s ${esc(p.name)}" title="Reject">${icon("x", "i i-16")}</button>
+          <button type="button" class="btn btn--positive btn--icon" data-act="approve" aria-label="Approve ${esc(m.name)}’s ${esc(p.name)}" title="Approve">${icon("check")}</button></span>`
           : `<button type="button" class="round-btn round-btn--36 row-open" data-act="open" aria-label="Open ${esc(m.name)}’s ${esc(p.name)}" title="Open request">${icon("chevron-right")}</button>`}</td>
       </tr>`;
     }).join("");

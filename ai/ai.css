@@ -1,0 +1,241 @@
+/* Jibble AI (Figma: UI Concept, Page 7 "Jibble/Chat", 6471:89857).
+   Empty state: a gradient stage with the composer in the middle. Conversation: messages in an 800px column,
+   composer docked at the bottom. Chat history is a 245px panel that slides in over the chat from the left, toggled by the hamburger. */
+
+.content.ai {
+  --ai-history-w: 245px;
+  position: relative; display: flex; padding: 0;
+  height: calc(100dvh - var(--topbar-h)); min-height: 480px; overflow: hidden;
+  flex: none; /* the shared .content flex: 1 1 0% would let a long chat stretch the page; the thread scrolls instead */
+}
+
+/* Mono icons from the Figma file, drawn as masks so they take currentColor */
+.ai-ico { display: inline-block; flex: none; background: currentColor; mask: var(--src) center / contain no-repeat; }
+.ai-ico--16 { width: 16px; height: 16px; }
+.ai-ico--20 { width: 20px; height: 20px; }
+.ai-ico--24 { width: 24px; height: 24px; }
+
+.ai__dot { flex: none; width: 8px; height: 8px; border-radius: var(--radius-round); background: var(--primary); }
+
+/* ---------- History panel ---------- */
+/* Overlay panel: slides in from the left over the chat without pushing it. */
+.ai__history {
+  position: absolute; z-index: var(--z-popover); top: 0; bottom: 0; left: 0;
+  width: var(--ai-history-w); display: flex; flex-direction: column;
+  border-right: 1px solid var(--border); background: var(--surface);
+  transform: translateX(-100%); visibility: hidden;
+  transition: transform var(--dur-slow) var(--ease-emphasized), box-shadow var(--dur-slow) var(--ease-standard), visibility 0s var(--dur-slow);
+}
+.content.ai.is-history-open .ai__history {
+  transform: none; visibility: visible; box-shadow: 4px 0 24px rgb(0 0 0 / .03); /* ds-allow: a much lighter take on --shadow-panel, per user */
+  transition: transform var(--dur-slow) var(--ease-emphasized), box-shadow var(--dur-slow) var(--ease-standard), visibility 0s;
+}
+.ai__history-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-6) var(--space-6) var(--space-4); overflow-y: auto; } /* 24px panel insets */
+.ai__new { flex: none; } /* a menu item, styled like the chat rows below */
+.ai__chat.ai__new { padding-left: var(--space-2); }
+.ai__new .i { width: 18px; height: 18px; }
+.ai__search { flex: none; min-width: 0; } /* .field-search's 261px flex-basis would become its height in this column; its 200px min-width is wider than this panel */
+
+.ai__chats { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.ai__chat {
+  display: flex; align-items: center; gap: var(--space-1-5); width: 100%; height: 40px; padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); /* titles start where New chat's plus begins (drawn 3.6px into its 18px box) */
+  border-radius: var(--radius-lg); color: var(--ink-750); text-align: left; font-size: var(--text-sm); line-height: var(--leading-sm);
+  transition: background-color var(--dur-fast), color var(--dur-fast);
+}
+.ai__chat:hover { background: var(--surface-150); color: var(--ink); }
+.ai__chat[aria-current="true"], .ai__chat[aria-current="true"]:hover { background: var(--surface-200); color: var(--ink); } /* gray, a step darker than the hover */
+.ai__chat-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Sits where the first chat row would: the -16px undoes the column gap after the (now empty) list, and the
+   40px row height and 12px inset match a chat row. */
+.ai__chats-empty { display: flex; align-items: center; min-height: 40px; margin: calc(-1 * var(--space-4)) 0 0; padding: 0 var(--space-3); color: var(--ink-muted); font-size: var(--text-xs); letter-spacing: 0; }
+.ai__chats-empty[hidden], .ai__chats > .is-filtered { display: none; }
+
+.ai__history-foot { display: flex; justify-content: space-between; align-items: center; padding: var(--space-2) var(--space-6) var(--space-6); }
+.ai__how { height: 32px; gap: var(--space-1); color: var(--ink-750); text-decoration: none; } /* a "#" link: outside the prototype */
+.ai__how .ai-ico { color: inherit; }
+
+/* Toggle: a burger before the page title in the top bar; it turns into a cross while the chats panel is open. */
+.ai__titlebar { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.ai__history-open { flex: none; transition: transform var(--dur-fast) var(--ease-standard), border-color var(--dur-fast), color var(--dur-fast); }
+.ai__history-open:active { transform: scale(.96); }
+/* Burger → cross: three 12px bars (the Remix menu icon at 16px). The outer bars slide to the middle and turn ±45°
+   at the same time; translate and rotate are separate properties, so they animate independently and the two bars
+   stay mirror images throughout. The middle bar fades out fast. */
+.ai__burger { position: relative; width: 16px; height: 16px; }
+.ai__burger i {
+  /* 1.5px bars on a 0.5px grid (y 3 / 7.5 / 12) so each covers whole device pixels and all three look equally thick */
+  position: absolute; left: 2px; top: 7.5px; width: 12px; height: 1.5px; background: currentColor; /* ds-allow: icon geometry */
+  transition: translate var(--dur-slow) var(--ease-emphasized), rotate var(--dur-slow) var(--ease-emphasized), opacity var(--dur-instant) linear;
+}
+.ai__burger i:nth-child(1) { translate: 0 -4.5px; }
+.ai__burger i:nth-child(3) { translate: 0 4.5px; }
+.ai__history-open[aria-expanded="true"] .ai__burger i:nth-child(1) { translate: 0 0; rotate: 45deg; }
+.ai__history-open[aria-expanded="true"] .ai__burger i:nth-child(2) { opacity: 0; }
+.ai__history-open[aria-expanded="true"] .ai__burger i:nth-child(3) { translate: 0 0; rotate: -45deg; }
+@media (prefers-reduced-motion: reduce) {
+  .ai__history, .content.ai.is-history-open .ai__history, .ai__history-open, .ai__burger i { transition-duration: 0s; transition-delay: 0s; }
+}
+
+/* ---------- Main column ---------- */
+.ai__main { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+/* Empty state stage */
+.ai__stage {
+  /* Full bleed: the gradient fills the whole content area, no inset card */
+  position: relative; flex: 1; overflow: hidden; isolation: isolate; background: var(--surface);
+  display: grid; place-items: center; padding: var(--space-6);
+}
+.ai__stage[hidden] { display: none; }
+/* Leaving for the first message: the stage lies over the new chat and fades out while the composer glides down
+   (ai.js leaveEmpty). The composer's dock is sticky, so it paints above this layer. */
+.ai__stage.is-leaving { position: absolute; inset: 0; pointer-events: none; animation: ai-stage-out 360ms var(--ease-standard) both; }
+@keyframes ai-stage-out { to { opacity: 0; } }
+.ai__hero { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: var(--space-10); width: min(640px, 100%); }
+/* Center the composer itself, not the mark + composer group: pull the hero up by the mark and its gap */
+.ai__hero { margin-top: calc(-1 * (56px + var(--space-10))); }
+.ai__mark { display: block; width: 58px; height: 56px; }
+.ai__composer-slot { width: 100%; }
+/* Suggested questions: shared outlined buttons (.btn--outlined.btn--36) in a centred, wrapping row under the composer.
+   Positioned out of flow so the composer stays centred on the stage. */
+.ai__ask { position: relative; width: 100%; }
+.ai__suggest {
+  position: absolute; top: calc(100% + var(--space-6)); left: 0; right: 0;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin: 0; padding: 0; list-style: none;
+}
+
+/* Gradient background: layers and geometry from Figma "bg" (6591:94269), anchored to the stage's bottom and centre */
+.ai-bg { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; contain: strict; } /* repaints stay inside the background */
+.ai-bg img { position: absolute; display: block; max-width: none; }
+.ai-bg > div { position: absolute; display: flex; align-items: center; justify-content: center; }
+.ai-bg > div > div { position: relative; flex: none; }
+
+.ai-bg__blob { left: 50%; bottom: -245.47px; width: 662.026px; height: 403.468px; translate: -50% 0; } /* centred under the composer (Figma had it 38px right and tilted) */
+.ai-bg__blob > div { width: 637.632px; height: 365.682px; }
+.ai-bg__blob img { left: -31.37%; top: -54.69%; width: 162.74%; height: 209.38%; }
+
+.ai-bg__pixels { left: 50%; bottom: -423.57px; width: 947.694px; height: 1221.985px; translate: -50% 0; mix-blend-mode: plus-lighter; }
+.ai-bg__pixels > div {
+  width: 947.694px; height: 1221.985px; transform: scaleY(-1) rotate(180deg);
+  mask: url(./assets/bg-pixels-mask.svg) -246.153px -72.581px / 1440px 1024px no-repeat;
+}
+.ai-bg__pixels img { left: -28.91%; top: -22.42%; width: 157.82%; height: 144.84%; }
+
+.ai-bg__glow { left: 50%; bottom: -223px; width: 548px; height: 347px; translate: -50% 0; mix-blend-mode: multiply; }
+.ai-bg__glow > div { width: 548px; height: 347px; transform: scaleY(-1) rotate(180deg); }
+.ai-bg__glow img { left: -33.63%; top: -53.11%; width: 167.26%; height: 206.22%; }
+
+/* Color breathing: the blobs, pixels and glow rise and brighten, then sink part way and dim (one 15s loop).
+   transform is free on these wrappers (pixels and glow position with the translate property). */
+.ai-bg__blob, .ai-bg__pixels, .ai-bg__glow { animation: ai-bg-rise 15s ease-in-out infinite both; }
+@keyframes ai-bg-rise {
+  0%, 100% { opacity: .6; transform: translateY(15%); } /* lowest point: still visible, never fully gone */
+  40%, 60% { opacity: 1; transform: translateY(0); }
+}
+
+/* The 14 strips keep their Figma spacing (1365px edge to edge), centred on the stage; they are not stretched to its width */
+.ai-bg__lines { position: absolute; inset: 0; display: block !important; }
+.ai-bg__strip {
+  position: absolute; left: calc(50% + var(--x)); bottom: var(--b); width: 97.5px; height: 1010.594px; translate: -50% 0;
+  /* A thin white edge, no gradient fill */
+  border-left: 1px solid #fff; opacity: .4; mix-blend-mode: screen;
+  mask-image: url(./assets/bg-lines-mask.svg), var(--side);
+  mask-size: 1365px 970.667px, 720px 1299.156px;
+  mask-position: var(--m1), var(--m2);
+}
+.ai-bg__strip--l { --side: url(./assets/bg-lines-mask-left.svg); transform: scaleX(-1); }
+.ai-bg__strip--r { --side: url(./assets/bg-lines-mask-right.svg); }
+.ai-bg__strip--mid { border-right: 1px solid #fff; } /* the centre line */
+
+.ai-bg__veil { left: -25.5px; right: -26.5px; top: -395px; height: 1007px; display: block !important; }
+.ai-bg__veil img { left: -23.81%; top: -29.79%; width: 147.62%; height: 159.58%; }
+
+/* ---------- Composer ---------- */
+.composer {
+  width: 100%; padding: var(--space-1); border-radius: 26px; /* ds-allow: Figma chat-area radius */
+  background: var(--surface-200); border: 1px solid var(--surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / .04); /* ds-allow: softer than the Figma 0 4px 8px / .1, per user */
+}
+.composer__inner { display: flex; flex-direction: column; overflow: hidden; border-radius: calc(26px - 1px - var(--space-1)); background: var(--surface); } /* ds-allow: concentric with the 26px outer radius (minus 1px border and padding) */
+.composer__field { position: relative; padding: var(--space-4) var(--space-6) 0; }
+.composer textarea {
+  display: block; width: 100%; max-height: 300px; min-height: 20px; padding: 0; border: 0; resize: none; background: none;
+  font: inherit; font-size: var(--text-sm); line-height: var(--leading-sm); color: var(--ink); caret-color: var(--ink); outline: none;
+}
+.composer textarea::placeholder { color: var(--ink-muted); opacity: 1; }
+.composer textarea:focus-visible { box-shadow: none; } /* the composer itself is the field: no global focus ring on the bare textarea */
+
+.composer__bar {
+  display: flex; justify-content: flex-end; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4);
+  background: url(./assets/composer-bottom.png) center / cover no-repeat;
+}
+/* Mic stays put until there is text (or an answer is running, where Send becomes Stop). Then Send, the black button
+   component, moves in from the right and fades in, while the mic slides left to make room; it leaves the same way in
+   reverse. Send keeps its full 36px size the whole time (no clipping): hidden, a -36px margin parks it over the mic's
+   slot, so only the margin animates the layout and the button itself only moves and fades. */
+.composer__actions { display: flex; align-items: center; }
+.composer .composer__send {
+  margin-left: -36px; opacity: 0; translate: var(--space-4) 0; visibility: hidden;
+  transition: margin-left var(--dur-slow) var(--ease-emphasized), translate var(--dur-slow) var(--ease-emphasized),
+    opacity var(--dur-base) var(--ease-standard), visibility 0s var(--dur-slow), background-color var(--dur-fast);
+}
+.composer:is(.has-text, .is-busy) .composer__send {
+  margin-left: var(--space-2); opacity: 1; translate: 0 0; visibility: visible;
+  transition-delay: 0s, 0s, 40ms, 0s, 0s;
+}
+/* Remix arrow-up-line draws smaller than mic-line: 1px up so the two glyphs read the same size (user request) */
+.composer__ico-send { width: 21px; height: 21px; }
+.composer__mic .ai-ico { width: 17px; height: 17px; }
+/* Stop: the system square (#i-stop, as on Clock out). Its square is 9/20 of the symbol, so a 31px symbol draws a
+   ~14px square: the same size as the arrow glyph (16/24 of 21px). */
+.composer .composer__ico-stop { display: none; width: 31px; height: 31px; }
+.composer.is-busy .composer__ico-send { display: none; }
+.composer.is-busy .composer__ico-stop { display: block; }
+
+/* Docked in a conversation the composer looks exactly as in the empty state (user request): no chat-only overrides */
+
+/* ---------- Conversation ---------- */
+.ai__thread { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; padding: 0 var(--space-6); }
+.ai__thread[hidden] { display: none; }
+.ai__msgs {
+  width: min(800px, 100%); margin: 0 auto; padding: 80px 0 var(--space-6); list-style: none; /* ds-allow: Figma top inset */
+  display: flex; flex-direction: column; gap: var(--space-6); flex: 1;
+}
+.ai__composer-slot--dock { position: sticky; bottom: 0; width: min(800px, 100%); margin: 0 auto; padding-bottom: var(--space-6); } /* 24px off the bottom, matching the thread's side padding */
+.ai__composer-slot--dock::before { content: ""; position: absolute; inset: auto calc(var(--space-6) * -1) 0; height: calc(var(--space-6) + 34px); background: var(--surface); z-index: -1; } /* ds-allow: Figma scroll blocker */
+
+.msg { display: flex; flex-direction: column; gap: var(--space-4); font-size: var(--text-sm); line-height: var(--leading-sm); color: var(--ink-750); }
+.msg__text { max-width: 100%; white-space: pre-wrap; }
+.msg__text p { margin: 0; }
+.msg__text p + p { margin-top: var(--leading-sm); }
+.msg__text ul { margin: 0; padding-left: 1.1em; }
+.msg__acts { display: flex; gap: var(--space-2); }
+.msg__act { width: 28px; height: 28px; color: var(--ink-subtle); }
+.msg__act:hover { color: var(--ink); background: none; }
+.msg__act[aria-pressed="true"] { color: var(--ink); }
+/* Remix icons: line at rest, the fill variant once a rating is chosen */
+.msg__act[aria-pressed] .ai-ico:last-child { display: none; }
+.msg__act[aria-pressed="true"] .ai-ico:first-child { display: none; }
+.msg__act[aria-pressed="true"] .ai-ico:last-child { display: inline-block; }
+/* Copy: the icon turns into a check for 1.5s after copying */
+.msg__act[data-act="copy"] .ai-ico:last-child { display: none; }
+.msg__act.is-copied { color: var(--ink); }
+.msg__act.is-copied .ai-ico:first-child { display: none; }
+.msg__act.is-copied .ai-ico:last-child { display: inline-block; }
+
+.msg--me { align-items: flex-end; }
+.msg--me .msg__text { max-width: min(500px, 80%); padding: var(--space-4) var(--space-6); border-radius: 26px; background: var(--surface-200); } /* ds-allow: Figma bubble radius */
+
+.msg--wait { flex-direction: row; align-items: center; gap: var(--space-1-5); color: var(--ink-muted); }
+.msg--wait .ai-ico { animation: ai-spin 900ms linear infinite; }
+.msg--note { color: var(--ink-muted); font-size: var(--text-xs); line-height: var(--leading-xs); letter-spacing: 0; }
+@keyframes ai-spin { to { rotate: 360deg; } }
+/* A new message fades in and rises 8px (ai.js appendMsgs; --d staggers the user message and the loader) */
+.msg.is-new { animation: ai-msg-in var(--dur-slow) var(--ease-out) var(--d, 0ms) both; }
+@keyframes ai-msg-in { from { opacity: 0; translate: 0 var(--space-2); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-bg__blob, .ai-bg__pixels, .ai-bg__glow { animation: none; }
+  .composer .composer__send { transition-duration: 0s !important; }
+  .msg--wait .ai-ico { animation-duration: 3s; }
+  .msg.is-new { animation: none; }
+}

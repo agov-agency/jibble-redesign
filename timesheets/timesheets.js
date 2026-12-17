@@ -169,21 +169,23 @@
     };
   }
 
+  /* The shared top clock's saved session entries as this page's clock events. */
+  function fromSavedClock(list) {
+    const out = [];
+    list.forEach((e, i) => {
+      const x = ev(e.type === "break" ? "break" : "in", e.start, e.act || null, e.project || null, e.note || "", "web");
+      x.loc = e.location || "";
+      out.push(x);
+      // A clock in is always followed by a break or a clock out, never by another clock in.
+      const next = list[i + 1];
+      if (e.end != null && (next?.start !== e.end || (e.type !== "break" && next?.type !== "break"))) { const o = ev("out", e.end, null, null, e.outNote || "", "web"); o.loc = e.outLocation || ""; out.push(o); }
+    });
+    return out;
+  }
   function generate(m, d) {
     const info = dayInfo(m, d);
     if (info.future || info.timeoff) return [];
-    if (m.id === ME_ID && info.today && savedClock) {
-      const out = [], list = savedClock.entries;
-      list.forEach((e, i) => {
-        const x = ev(e.type === "break" ? "break" : "in", e.start, e.act || null, e.project || null, e.note || "", "web");
-        x.loc = e.location || "";
-        out.push(x);
-        // A clock in is always followed by a break or a clock out, never by another clock in.
-        const next = list[i + 1];
-        if (e.end != null && (next?.start !== e.end || (e.type !== "break" && next?.type !== "break"))) { const o = ev("out", e.end, null, null, e.outNote || "", "web"); o.loc = e.outLocation || ""; out.push(o); }
-      });
-      return out;
-    }
+    if (m.id === ME_ID && info.today && savedClock) return fromSavedClock(savedClock.entries);
     if (m.id === ME_ID && info.today) {
       return [
         ev("in", 8 * 60 + 5, "meet", "app", "", "web"),
@@ -335,16 +337,18 @@
     const a = state.anchor;
     if (state.period === "day") return [a];
     if (state.period === "week") { const s = weekStart(a); return [0, 1, 2, 3, 4, 5, 6].map(i => addDays(s, i)); }
+    if (state.period === "year") { const y = a.getFullYear(), n = Math.round((mk(y + 1, 0, 1) - mk(y, 0, 1)) / 86400000); return Array.from({ length: n }, (_, i) => addDays(mk(y, 0, 1), i)); }
     const first = mk(a.getFullYear(), a.getMonth(), 1), n = new Date(a.getFullYear(), a.getMonth() + 1, 0).getDate();
     return Array.from({ length: n }, (_, i) => addDays(first, i));
   }
   function rangeLabel(days = periodDays()) {
     if (state.period === "day") return fmtDay(days[0]);
     if (state.period === "week") return `${fmtD(days[0])} – ${fmtD(days[6])}`;
+    if (state.period === "year") return String(days[0].getFullYear());
     return `${MONTH[days[0].getMonth()]} ${days[0].getFullYear()}`;
   }
-  const PERIOD_WORD = { day: "Daily", week: "Weekly", month: "Monthly" };
-  const PERIOD_UNIT = { day: "day", week: "week", month: "month" };
+  const PERIOD_WORD = { day: "Daily", week: "Weekly", month: "Monthly", year: "Yearly" };
+  const PERIOD_UNIT = { day: "day", week: "week", month: "month", year: "year" };
 
   // ---------- Filters ----------
   const FILTER_DEFS = {
@@ -660,6 +664,8 @@
         { id: "ot", kind: "ot", day: d, head: "Overtime", label: "Overtime" },
       ];
     }
+    // Year: one heatmap column, a cell per day.
+    if (state.period === "year") return [{ id: "heat", kind: "heat", days, head: heatHead(days), label: "Tracked hours by day", nosort: true }];
     // Month: the weekly cells (durations, chips, live dot, overtime moon) in compact columns.
     return days.map((d, i) => ({ id: "d" + i, kind: "day", compact: true, day: d, head: `<span class="day-h">${DOW3[d.getDay()]} <span class="day-n">${d.getDate()}</span></span>`, today: key(d) === TODAY_KEY, future: cmpDay(d) > 0, label: fmtDay(d), nosort: true }));
   }
@@ -675,9 +681,34 @@
   }
   const totalFor = (m, days) => days.reduce((s, d) => s + trackedOf(compute(m, d)), 0);
 
+  // ---------- Yearly heatmap ----------
+  /* A cell per day: weeks run left to right (Monday-first), weekdays top to bottom; a label column for Mon, Wed, Fri comes first. */
+  const heatPos = (d, first) => ({ col: Math.round((weekStart(d) - weekStart(first)) / 604800000) + 2, row: (d.getDay() + 6) % 7 + 1 });
+  const heatWeeks = days => heatPos(days[days.length - 1], days[0]).col - 1;
+  /* Levels by tracked time against the member's daily schedule: none, under half, under schedule, full schedule or more. */
+  const heatLevel = (v, target) => !v ? 0 : v < target / 2 ? 1 : v < target ? 2 : 3;
+  function heatHead(days) {
+    const months = Array.from({ length: 12 }, (_, i) => mk(days[0].getFullYear(), i, 1));
+    return `<span class="heat-head" style="--weeks:${heatWeeks(days)}" aria-hidden="true">${months.map((d, i) => `<span style="grid-column:${heatPos(d, days[0]).col}">${MONTH[i].slice(0, 3)}</span>`).join("")}</span><span class="sr-only">Tracked hours by day</span>`;
+  }
+  function heatHtml(m, days) {
+    let tracked = 0;
+    const labels = [["Mon", 1], ["Wed", 3], ["Fri", 5]].map(([t, r]) => `<span class="heat__dow" style="grid-area:${r}/1">${t}</span>`).join("");
+    const cells = days.map(d => {
+      const c = compute(m, d), { col, row } = heatPos(d, days[0]), v = trackedOf(c);
+      if (v) tracked++;
+      const off = c.info.timeoff ? TIME_OFF_NAME[c.info.timeoff] : c.info.holiday ? "Public Holiday" : c.info.rest ? "Rest day" : "";
+      const cls = c.info.future ? "is-future" : `l${heatLevel(v, c.target)}`;
+      const data = c.info.future ? "" : ` data-tip="${fmtDay(d)} · ${v ? hmm(v) : off || "No time"}" data-day="${m.id}|${key(d)}"`;
+      return `<span class="heat__d ${cls}" style="grid-area:${row}/${col}"${data}></span>`;
+    }).join("");
+    return `<div class="heat" style="--weeks:${heatWeeks(days)}" role="img" aria-label="${esc(m.name)}, ${days[0].getFullYear()}: time tracked on ${tracked} ${tracked === 1 ? "day" : "days"}">${labels}${cells}</div>`;
+  }
+
   function sortMembers(list, cols, days) {
     const { key: k, dir } = state.sort, f = dir === "asc" ? 1 : -1;
-    const val = m => k === "name" ? m.name : k === "total" ? totalFor(m, days) : cellValue(m, cols.find(c => c.id === k) || cols[0]);
+    const memo = new Map();
+    const val = m => k === "name" ? m.name : k === "total" ? (memo.has(m) ? memo.get(m) : memo.set(m, totalFor(m, days)).get(m)) : cellValue(m, cols.find(c => c.id === k) || cols[0]);
     return [...list].sort((a, b) => {
       const va = val(a), vb = val(b);
       if (k === "name") return f * va.localeCompare(vb);
@@ -714,14 +745,15 @@
     $("#prevBtn").setAttribute("aria-label", `Previous ${PERIOD_UNIT[state.period]}`);
     $("#nextBtn").setAttribute("aria-label", `Next ${PERIOD_UNIT[state.period]}`);
     reveal($("#todayWrap"), !days.some(d => key(d) === TODAY_KEY));
-    $("#todayBtn").textContent = { week: "This week", month: "This month" }[state.period] || "Today";
+    $("#todayBtn").textContent = { week: "This week", month: "This month", year: "This year" }[state.period] || "Today";
 
     // Columns: member 302 → 240 floor, total 140 → 100, days share the rest (≥104).
     /* Month: every day column is a fixed compact width that fits a duration plus the overtime moon, and the table scrolls sideways. Member and Total are sized as in Weekly. */
     const MONTH_DAY = 84; /* narrowest width where the "Rest day" chip fits whole (63px chip + 4px air each side + 6px cell padding); longer chips clip with … */
     $("#gridCols").innerHTML = `<col data-col="member">${cols.map(() => state.period === "month" ? `<col style="width:${MONTH_DAY}px">` : "<col>").join("")}<col data-col="total">`;
-    const dayMin = state.period === "day" ? 140 : state.period === "month" ? MONTH_DAY : 112;
+    const dayMin = state.period === "day" ? 140 : state.period === "month" ? MONTH_DAY : state.period === "year" ? 680 : 112;
     $("#grid").classList.toggle("grid--month", state.period === "month");
+    $("#grid").classList.toggle("grid--year", state.period === "year");
     $("#grid").style.minWidth = `${272 + cols.length * dayMin + 88}px`;
     sizeColumns();
 
@@ -733,8 +765,8 @@
 
     /* Row click (and the member link) opens the period's first day; a future first day falls back to the default day. */
     const rowDay = key(cmpDay(days[0]) > 0 ? defaultDay(days) : days[0]);
-    $("#gridBody").innerHTML = rows.map(m => `<tr class="is-link" data-row="#/details/${m.id}/${rowDay}">
-      <th scope="row" class="c-member">${JibbleMember.cell(m, { me: m.id === ME_ID, href: `#/details/${m.id}/${rowDay}` })}</th>
+    $("#gridBody").innerHTML = rows.map(m => `<tr${state.period === "year" ? "" /* Yearly: the heatmap cells are the targets, the row itself is not a link */ : ` class="is-link" data-row="#/details/${m.id}/${rowDay}"`}>
+      <th scope="row" class="c-member">${JibbleMember.cell(m, { me: m.id === ME_ID, href: state.period === "year" ? "" : `#/details/${m.id}/${rowDay}` })}</th>
       ${cols.map(c => `<td${c.future ? ' class="is-future"' : ""}>${cellHtml(m, c)}</td>`).join("")}
       <td class="c-total">${totalHtml(m, days)}</td></tr>`).join("");
 
@@ -759,6 +791,7 @@
   // Live state: a status dot right of the running time (green = ongoing, yellow = on break), shared tooltip via data-tip.
   const liveDot = c => c.status === "in" ? `<span class="live-dot live-dot--in" data-tip="Ongoing" aria-hidden="true"></span>` : c.status === "break" ? `<span class="live-dot live-dot--break" data-tip="On break" aria-hidden="true"></span>` : "";
   function cellHtml(m, col) {
+    if (col.kind === "heat") return heatHtml(m, col.days);
     if (col.kind === "week") {
       const v = cellValue(m, col);
       return `<button class="cell" data-goweek="${key(col.days[0])}" aria-label="${esc(m.name)}, ${esc(col.label)}: ${v ? hmm(v) + " tracked" : "no time"}. Open week"><span class="cell__h${v ? "" : " is-empty"}">${v ? hhmm(v) : "–"}</span></button>`;
@@ -838,16 +871,17 @@
     $("#panelEntries").hidden = state.detail.tab !== "entries";
     $("#panelPayroll").hidden = state.detail.tab !== "payroll";
     $("#panelShots").hidden = state.detail.tab !== "screenshots";
+    /* The day strip serves Time entries and Screenshots; Payroll is a week view. */
+    $("#days").hidden = state.detail.tab === "payroll";
 
     // Day strip
     $("#days").innerHTML = week.map(d => {
       const cc = compute(m, d), k = key(d), on = k === state.detail.day;
       const sub = cc.info.timeoff ? `<span class="tag">${TIME_OFF_NAME[cc.info.timeoff]}</span>` : cc.info.holiday && !cc.worked ? `<span class="tag">Public Holiday</span>` : cc.info.rest && !cc.worked ? `<span class="tag">Rest day</span>` : `<span class="day__total">${cc.info.future ? "–" : hhmm(cc.worked)}</span>`;
-      return `<button role="tab" class="day${k === TODAY_KEY ? " is-today" : ""}${cc.info.future ? " is-future" : ""}" data-day="${k}" aria-selected="${on}" tabindex="${on ? 0 : -1}" aria-controls="dayPanel" aria-label="${fmtDay(d)}${k === TODAY_KEY ? ", today" : ""}: ${cc.info.future ? "upcoming" : hmm(cc.worked) + " tracked"}${cc.info.rest ? ", rest day" : ""}"><span class="day__name">${DOW3[d.getDay()]} ${d.getDate()}</span>${sub}</button>`;
+      return `<button role="tab" class="day${k === TODAY_KEY ? " is-today" : ""}${cc.info.future ? " is-future" : ""}" data-day="${k}" aria-selected="${on}" tabindex="${on ? 0 : -1}" aria-controls="${state.detail.tab === "screenshots" ? "panelShots" : "dayPanel"}" aria-label="${fmtDay(d)}${k === TODAY_KEY ? ", today" : ""}: ${cc.info.future ? "upcoming" : hmm(cc.worked) + " tracked"}${cc.info.rest ? ", rest day" : ""}"><span class="day__name">${DOW3[d.getDay()]} ${d.getDate()}</span>${sub}</button>`;
     }).join("");
 
     renderEntries(m, c, day);
-    renderAccordions(m, week);
     renderPayrollTab(m, week);
     renderShots(m, day);
     renderSide(m, week);
@@ -912,14 +946,6 @@
     }).join("")}</tbody></table>`;
   }
 
-  function renderAccordions(m, week) {
-    const hist = HISTORY.filter(h => h.mid === m.id && week.some(d => key(d) === h.day));
-    $("#historyCount").textContent = hist.length;
-    $("#historyCount").hidden = !hist.length;
-    $("#historyBody").innerHTML = hist.length
-      ? `<p class="fs__hint">Time entries that were added or changed by hand, ${fmtD(week[0])} – ${fmtD(week[6])}</p><div class="kv-wrap"><table class="kv kv--text"><thead><tr><th>Change</th><th>Reason</th><th>Timestamp</th></tr></thead><tbody>${hist.map(h => `<tr><td>${esc(h.change)}<br><span class="cell__sub">by ${esc(h.by)}</span></td><td>${esc(h.reason || "-")}</td><td>${esc(h.ts)}</td></tr>`).join("")}</tbody></table></div>`
-      : `<p class="panel-note">No manual changes this week.</p>`;
-  }
   // Payroll hours: the default table (card, 48px header, --border rows). Regular hours first, then paid breaks, overtime kinds and time off,
   // Payroll hours as the bold total row, one column per day. Overtime rows carry an info tooltip with the rule and its rate (sample rule set).
   const PAYROLL_ROWS = [
@@ -943,8 +969,98 @@
     }).join("")}</tbody>`;
     $("#panelPayroll").innerHTML = `<div class="entries"><table class="ptable"><caption class="sr-only">Payroll hours, ${fmtD(week[0])} – ${fmtD(week[6])}</caption>${head}${body}</table></div>`;
   }
+  /* Screenshots (Figma 6609:107118): one row per tracked hour, six 10-minute slots. A slot shows the screenshot taken in it,
+     "On break" when the member was on break, or an empty dashed frame when nothing was tracked. Images are sample captures. */
+  const SHOT_IMGS = ["shot-mail", "shot-call", "shot-board", "shot-desktop", "shot-board-2"].map(n => `assets/${n}.jpg`);
+  const SHOT_DELETED = new Set();
+  const shotKey = (mid, dk, t) => `${mid}|${dk}|${t}`;
+  function shotsFor(m, day) {
+    const c = compute(m, day), segs = c.segs.filter(s => s.to > s.from);
+    if (!segs.some(s => s.type === "in")) return null;
+    const from = Math.floor(Math.min(...segs.map(s => s.from)) / 60) * 60, to = Math.ceil(Math.max(...segs.map(s => s.to)) / 60) * 60;
+    const r = rng(31337 + m.idx * 7919 + dayNum(day) * 104729), dk = key(day), hours = [];
+    for (let h = from; h < to; h += 60) {
+      const slots = [];
+      for (let a = h; a < h + 60; a += 10) {
+        const b = a + 10, hit = type => segs.filter(s => s.type === type && s.from < b && s.to > a);
+        const work = hit("in");
+        if (work.length) {
+          const lo = Math.max(a, work[0].from), hi = Math.min(b, work[work.length - 1].to);
+          const t = Math.min(hi - 1, lo + Math.floor(r() * Math.max(1, hi - lo))), img = SHOT_IMGS[Math.floor(r() * SHOT_IMGS.length)];
+          const k = shotKey(m.id, dk, t);
+          slots.push(SHOT_DELETED.has(k) ? { kind: "deleted" } : { kind: "shot", t, img, k });
+        } else slots.push({ kind: hit("break").length ? "break" : "empty" });
+      }
+      hours.push({ h, slots });
+    }
+    return hours;
+  }
   function renderShots(m, day) {
-    $("#panelShots").innerHTML = `<div class="day-empty">${icon("image")}<strong>No screenshots here</strong>You can use the desktop app for time tracking and screenshot recording.</div>`;
+    const hours = shotsFor(m, day), shift = viewerShift(m);
+    if (!hours) {
+      const c = compute(m, day);
+      const why = c.info.future ? "This day hasn't happened yet." : "You can use the desktop app for time tracking and screenshot recording.";
+      $("#panelShots").innerHTML = `<div class="day-empty">${icon("image")}<strong>No screenshots here</strong>${why}</div>`;
+      return;
+    }
+    shotList = hours.flatMap(h => h.slots).filter(s => s.kind === "shot").map(s => ({ ...s, at: clockShort(s.t + shift) }));
+    const slot = s => {
+      if (s.kind === "shot") {
+        const at = clockShort(s.t + shift);
+        return `<li class="shot"><button type="button" class="shot__open" data-shot-open="${s.k}" aria-label="Open screenshot taken at ${at}"><img class="shot__img" src="${s.img}" alt="" loading="lazy" decoding="async"></button><span class="shot__time">${at}</span><button type="button" class="round-btn round-btn--outline shot__del" data-shot-del="${s.k}" aria-label="Delete screenshot taken at ${at}" title="Delete">${icon("trash", "i i-16")}</button></li>`;
+      }
+      if (s.kind === "break") return `<li class="shot shot--note"><img src="assets/icon-start-break.svg" alt="" width="32" height="32"><span>On break</span></li>`;
+      if (s.kind === "deleted") return `<li class="shot shot--note shot--deleted"><img src="assets/icon-no-image.svg" alt="" width="32" height="32"><span>Screenshot deleted</span></li>`;
+      return `<li class="shot shot--empty" aria-hidden="true"></li>`;
+    };
+    $("#panelShots").innerHTML = `<ol class="shots" aria-label="Screenshots, ${fmtDay(day)}">${hours.map(({ h, slots }) =>
+      `<li class="shots__hour"><h3 class="shots__time">${clockShort(h + shift)} – ${clockShort(h + 60 + shift)}</h3><ul class="shots__row">${slots.map(slot).join("")}</ul></li>`).join("")}</ol>`;
+  }
+  /* Full-screen viewer: a click on a capture opens it over the page; arrows step through the day's screenshots. */
+  let shotList = [], viewerIdx = -1, viewerReturn = null;
+  function showShot(i) {
+    viewerIdx = (i + shotList.length) % shotList.length;
+    const s = shotList[viewerIdx];
+    let img = $("#shotViewerImg"); /* created on first open, so the markup never holds an image without a source */
+    if (!img) { img = document.createElement("img"); img.className = "viewer__img"; img.id = "shotViewerImg"; $("#shotViewerTitle").before(img); }
+    img.src = s.img.replace("assets/", "assets/full/");
+    img.alt = `Screenshot taken at ${s.at}`;
+    const m = byId(state.detail.mid), tz = gmt(state.tzMode === "yours" ? VIEWER_TZ.off : TZ[m.tz].off);
+    $("#shotViewerTitle").textContent = `${m.name} at ${fmtDay(parseKey(state.detail.day))}, ${s.at} ${tz}`; /* as Hubstaff: who, when, zone */
+    $("#shotViewerCount").textContent = `${viewerIdx + 1} / ${shotList.length}`;
+    $$("#shotViewer .viewer__nav").forEach(b => { b.hidden = shotList.length < 2; });
+  }
+  function openViewer(k, from) {
+    const i = shotList.findIndex(s => s.k === k); if (i < 0) return;
+    viewerReturn = from; showShot(i);
+    const v = $("#shotViewer"); v.classList.remove("is-closing"); v.hidden = false;
+    document.querySelector(".app").inert = true;
+    $("#shotViewerClose").focus();
+  }
+  function closeViewer() {
+    const v = $("#shotViewer"); if (v.hidden) return;
+    document.querySelector(".app").inert = false;
+    const k = shotList[viewerIdx]?.k; viewerIdx = -1;
+    v.classList.add("is-closing");
+    const done = () => { if (v.classList.contains("is-closing")) { v.classList.remove("is-closing"); v.hidden = true; } };
+    v.addEventListener("animationend", done, { once: true }); setTimeout(done, 300);
+    ($(`[data-shot-open="${k}"]`) || viewerReturn || $("#panelShots")).focus(); /* back to the capture last shown */
+  }
+  let shotPending = null;
+  function askDeleteShot(btn) {
+    const m = byId(state.detail.mid), [, dk, t] = btn.dataset.shotDel.split("|");
+    const tz = gmt(state.tzMode === "yours" ? VIEWER_TZ.off : TZ[m.tz].off);
+    shotPending = btn.dataset.shotDel;
+    $("#shotDialogTitle").textContent = `Delete the screenshot taken on ${fmtDay(parseKey(dk))} at ${clockShort(+t + viewerShift(m))} (${tz})?`;
+    showDrawer($("#shotDialog"), btn);
+    $("#shotDialog .drawer__foot [data-close]").focus(); /* destructive confirm: start on Cancel */
+  }
+  function deleteShot() {
+    const k = shotPending; if (!k) return;
+    shotPending = null; SHOT_DELETED.add(k);
+    drawerReturn = $("#panelShots");
+    closeDrawer(); renderShots(byId(state.detail.mid), parseKey(state.detail.day));
+    toast("Screenshot deleted.", "Undo", () => { SHOT_DELETED.delete(k); renderShots(byId(state.detail.mid), parseKey(state.detail.day)); ($(`[data-shot-del="${k}"]`) || $("#panelShots")).focus(); });
   }
 
   function memberStatus(m) {
@@ -995,107 +1111,6 @@
     const list = MEMBERS.filter(m => inScope(m) && m.name.toLowerCase().includes(q));
     $("#whoList").innerHTML = list.length ? list.map(m => `<button class="who-opt" role="option" data-mid="${m.id}" aria-selected="${m.id === state.detail.mid}">${avatar(m, 32)}<span>${esc(m.name)}</span></button>`).join("") : `<p class="menu__title">No members match</p>`;
   }
-
-  // ---------- Top bar clock (your own time) ----------
-  function renderTopClock() {
-    const c = compute(ME, TODAY);
-    const st = c.status || "out";
-    $("#clockCtl").dataset.clock = st;
-    document.body.dataset.clock = st;
-    const btn = $("#topClockBtn");
-    btn.className = `round-btn ${st === "in" ? "round-btn--stop" : "round-btn--go is-pulsing"}`;
-    btn.innerHTML = icon(st === "in" ? "stop" : "play");
-    btn.setAttribute("aria-label", st === "in" ? "Clock out" : "Clock in");
-    btn.title = btn.getAttribute("aria-label");
-    $("#clockRun").hidden = !(st === "in" || st === "break");
-    { const cur = st === "in" ? lastClockIn() : null; renderRunNow(cur && ACTIVITIES.find(a => a.id === cur.act), cur && PROJECTS.find(p => p.id === cur.proj && p.id !== "none")); }
-    const rb = $("#runBreak");
-    rb.className = `round-btn ${st === "break" ? "round-btn--go" : "round-btn--break"}`;
-    rb.innerHTML = icon(st === "break" ? "play" : "pause-fill");
-    rb.setAttribute("aria-label", st === "break" ? "Clock in" : "Start break");
-    rb.title = rb.getAttribute("aria-label");
-    renderRunTime();
-    const txt = st === "in" ? `Clocked in at ${clockShort(c.live.filter(e => e.type === "in").pop().t)}` : st === "break" ? "On break" : c.lastOut ? `Last out ${ago(nowMin() - c.lastOut.t)}` : "Not clocked in today";
-    $("#topLast").textContent = txt;
-    $("#clockCtl").title = txt;
-    const A = ACTIVITIES.find(a => a.id === state.activity), Pj = PROJECTS.find(p => p.id === state.project);
-    $("#activityLabel").textContent = A?.name ?? "No activity"; $("#activityBtn").style.setProperty("--chip", A?.color ?? "var(--ap-none)"); $("#activityBtn").setAttribute("aria-label", `Activity: ${A?.name ?? "none"}`);
-    $("#projectLabel").textContent = Pj?.name ?? "No project"; $("#projectBtn").setAttribute("aria-label", `Project: ${Pj?.name ?? "none"}`);
-    const prev = lastClockIn(), resume = resumeContent(ACTIVITIES.find(a => a.id === prev?.act), PROJECTS.find(p => p.id === prev?.proj));
-    const top = $("#topResumeBtn");
-    top.hidden = st !== "out";
-    top.innerHTML = resume.html; top.title = resume.label; top.setAttribute("aria-label", resume.label);
-    /* On a break the top bar's Switch gives way to Resume (last activity and project, clocks in at once). */
-    const sw = $("#runSwitch"), swLabel = st === "break" ? resume.label : "Switch";
-    sw.className = st === "break" ? "resume resume-top" : "round-btn round-btn--go";
-    sw.innerHTML = st === "break" ? resume.html : icon("switch-activity");
-    sw.setAttribute("aria-label", swLabel); sw.title = swLabel;
-  }
-  /* Counts the current stretch from zero (since this clock in, or since the break started); clocked out, the day's total. */
-  function renderRunTime() {
-    const c = compute(ME, TODAY), on = c.status === "in" || c.status === "break";
-    const secs = Math.max(0, Math.floor(on ? (nowMin() - (c.live.at(-1)?.t ?? nowMin())) * 60 : c.worked * 60));
-    $("#runTime").textContent = `${Math.floor(secs / 3600)}:${String(Math.floor(secs / 60) % 60).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}`;
-  }
-  setInterval(renderRunTime, 1000);
-  /* Your last clock in (today, else the latest earlier day), for Resume. */
-  function lastClockIn() {
-    for (let i = 0; i < 14; i++) {
-      const e = [...compute(ME, addDays(TODAY, -i)).live].reverse().find(x => x.type === "in");
-      if (e) return e;
-    }
-    return null;
-  }
-  function buildPicker(btnSel, menuSel, list, stateKey) {
-    const btn = $(btnSel), menu = $(menuSel);
-    const draw = () => { menu.innerHTML = list.map(o => `<button class="menu__opt" role="option" data-id="${o.id}" aria-selected="${state[stateKey] === o.id}"><span style="width:8px;height:8px;border-radius:var(--radius-round);background:${o.color};flex:none"></span>${esc(o.name)}${icon("check", "i i-16 tick")}</button>`).join(""); };
-    draw();
-    btn.addEventListener("click", () => { draw(); toggleMenu(btn, menu); });
-    menu.addEventListener("click", e => { const o = e.target.closest("[data-id]"); if (!o) return; state[stateKey] = o.dataset.id; closeMenus(true); renderTopClock(); });
-    listboxKeys(menu);
-  }
-  const commitClockNow = (action, fields) => {
-    if (action === "hours") {
-      const list = entriesFor(ME, new Date(fields.date.getFullYear(), fields.date.getMonth(), fields.date.getDate()));
-      list.push(Object.assign(ev("hours", null, null, null, "", "web"), { act: fields.activity || null, proj: fields.project || null, note: fields.note, loc: fields.location, dur: fields.duration, manual: true }));
-      toast(`Hour entry of ${hmm(fields.duration)} added.`);
-      rerender();
-      return;
-    }
-    const isOut = action === "out";
-    if (!isOut) { state.activity = fields.activity; state.project = fields.project; }
-    /* The panel's time is whole minutes; never land before the latest entry (e.g. a break started this minute), as Dashboard does. */
-    const t = Math.max(fields.time, compute(ME, TODAY).live.at(-1)?.t ?? 0);
-    const entry = ev(isOut ? "out" : "in", t,
-      isOut ? null : state.activity, isOut ? null : state.project, fields.note, "web");
-    entry.loc = fields.location;
-    entriesFor(ME, TODAY).push(entry);
-    toast(isOut ? "You clocked out." : action === "endbreak" ? "You clocked in." : "You clocked in.");
-    rerender();
-  };
-  /* Clock state changes fade out / fade in through the top bar's view transition (shared/topbar.js). */
-  const commitClock = (action, fields) => (window.jbClockSwap || (fn => fn()))(() => commitClockNow(action, fields));
-  const openClockPanel = createClockPanel(ACTIVITIES, PROJECTS, LOCATIONS, commitClock);
-  /* Resume starts the timer at once, no side panel. */
-  const resumeNow = () => {
-    const prev = lastClockIn();
-    commitClock("resume", { time: nowMin(), activity: prev?.act ?? "", project: prev?.proj ?? "", location: prev?.loc, note: "" });
-  };
-  $("#topResumeBtn").addEventListener("click", resumeNow);
-  $("#topClockBtn").addEventListener("click", () => {
-    const { status, live } = compute(ME, TODAY);
-    const action = status === "in" ? "out" : status === "break" ? "endbreak" : "in";
-    openClockPanel(action, nowMin(), "", "", live.at(-1)?.t ?? 0);
-  });
-
-  $("#runSwitch").addEventListener("click", () => compute(ME, TODAY).status === "break" ? resumeNow() : openClockPanel("switch", nowMin(), state.activity, state.project, compute(ME, TODAY).live.at(-1)?.t ?? 0));
-  $("#runBreak").addEventListener("click", () => {
-    const { status, live } = compute(ME, TODAY);
-    if (status === "break") { openClockPanel("endbreak", nowMin(), "", "", live.at(-1)?.t ?? 0); return; }
-    entriesFor(ME, TODAY).push(ev("break", nowMin(), null, null, "", "web"));
-    toast("Break started."); rerender();
-  });
-  $("#runStop").addEventListener("click", () => openClockPanel("out", nowMin(), "", "", compute(ME, TODAY).live.at(-1)?.t ?? 0));
 
   // ---------- Drawers ----------
   // Slide the panel out like the clock-in panel, then hide it (instant when motion is reduced).
@@ -1237,12 +1252,27 @@
     toast(wasEdit ? "Time entry updated." : `Time added for ${m.name}.`);
   });
 
-  function deleteEntry(id) {
+  // Delete asks for a reason first; the reason is kept with the change.
+  let deletingId = null;
+  const deleteForm = $("#deleteForm"), deleteReason = deleteForm.elements.reason;
+  function askDelete(id, from) {
+    deletingId = id; deleteForm.reset(); $("#deleteError").hidden = true; deleteReason.removeAttribute("aria-invalid");
+    showDrawer($("#deleteDialog"), from);
+    deleteReason.focus();
+  }
+  deleteReason.addEventListener("input", () => { if (deleteReason.value.trim()) { $("#deleteError").hidden = true; deleteReason.removeAttribute("aria-invalid"); } });
+  deleteForm.addEventListener("submit", ev => {
+    ev.preventDefault();
+    const reason = deleteReason.value.trim();
+    if (!reason) { $("#deleteError").hidden = false; deleteReason.setAttribute("aria-invalid", "true"); deleteReason.focus(); return; }
+    closeDrawer(); deleteEntry(deletingId, reason);
+  });
+  function deleteEntry(id, reason) {
     const m = byId(state.detail.mid), day = parseKey(state.detail.day), e = entriesFor(m, day).find(x => x.id === id);
     if (!e) return;
     e.deleted = true;
     const label = e.type === "hours" ? `Hour entry of ${hmm(e.dur)}` : `${{ in: "Clock in", break: "Break", out: "Clock out" }[e.type]} at ${clockShort(e.t)}`;
-    const h = { mid: m.id, day: key(day), ts: `${fmtD(TODAY)}, ${clockShort(nowMin())}`, change: `Deleted ${label}`, reason: "-", by: ME.name };
+    const h = { mid: m.id, day: key(day), ts: `${fmtD(TODAY)}, ${clockShort(nowMin())}`, change: `Deleted ${label}`, reason: reason || "-", by: ME.name };
     HISTORY.push(h);
     rerender();
     toast(`${label} deleted.`, "Undo", () => { e.deleted = false; HISTORY.splice(HISTORY.indexOf(h), 1); rerender(); ($(`#entries [data-edit="${e.id}"]`) || $("#entries")).focus(); });
@@ -1295,12 +1325,12 @@
     const h = location.hash.replace(/^#\/?/, "");
     const [p, a, b, c] = h.split("/");
     if (p === "approvals") return { view: "approvals", none: a === "no-pay-periods" };
-    if (p === "details" && byId(a) && /^\d{4}-\d{2}-\d{2}$/.test(b || "")) return { view: "detail", mid: a, day: b > TODAY_KEY ? TODAY_KEY : b, tab: c === "payroll" ? c : "entries" /* screenshots: not in this prototype */ };
+    if (p === "details" && byId(a) && /^\d{4}-\d{2}-\d{2}$/.test(b || "")) return { view: "detail", mid: a, day: b > TODAY_KEY ? TODAY_KEY : b, tab: c === "payroll" || c === "screenshots" ? c : "entries" };
     return { view: "list" };
   }
   /* List ↔ Approvals is a tab switch: the tabs answer at once, the content changes with the page transition (shared/spa-router.js). */
   const TAB_VIEWS = { list: "#viewList", approvals: "#viewApprovals" };
-  const DETAIL_PANELS = { entries: "#panelEntries", payroll: "#panelPayroll" };
+  const DETAIL_PANELS = { entries: "#panelEntries", payroll: "#panelPayroll", screenshots: "#panelShots" };
   function applyRoute() {
     const r = parseRoute(), prev = state.view;
     if (routed && prev !== r.view && TAB_VIEWS[prev] && TAB_VIEWS[r.view] && window.jbSwapView) {
@@ -1332,7 +1362,7 @@
     $("#viewDetail").hidden = r.view !== "detail";
     $("#tabOverview").setAttribute("aria-selected", r.view !== "approvals"); $("#tabOverview").tabIndex = r.view !== "approvals" ? 0 : -1;
     $("#tabApprovals").setAttribute("aria-selected", r.view === "approvals"); $("#tabApprovals").tabIndex = r.view === "approvals" ? 0 : -1;
-    document.title = r.view === "detail" ? `${byId(r.mid).name} - Time entries - Jibble` : r.view === "approvals" ? "Jibble - Approvals" : "Jibble - Timesheets";
+    document.title = r.view === "detail" ? `${byId(r.mid).name} - ${{ entries: "Time entries", payroll: "Payroll", screenshots: "Screenshots" }[r.tab]} - Jibble` : r.view === "approvals" ? "Jibble - Approvals" : "Jibble - Timesheets";
     rerender();
     if (r.view === "list" && prev === "detail") scrollTo(0, listScroll);
     else if (r.view !== prev) scrollTo(0, 0);
@@ -1359,11 +1389,27 @@
       if (next?.type === "out") { o.outNote = next.note; o.outLocation = next.loc; }
       entries.push(o);
     });
-    try { sessionStorage.setItem(CLOCK_KEY, JSON.stringify({ day: sessionDay, loadedAt, activity: state.activity, project: state.project, entries })); } catch { /* storage unavailable */ }
+    try {
+      const prev = JSON.parse(sessionStorage.getItem(CLOCK_KEY));
+      sessionStorage.setItem(CLOCK_KEY, JSON.stringify({ day: sessionDay, loadedAt, activity: prev?.activity ?? "meet", project: prev?.project ?? "app", entries }));
+    } catch { /* storage unavailable */ }
+    document.dispatchEvent(new CustomEvent("jb:clock-reload")); /* top clock (shared/top-clock.js) picks up the edited entries */
   }
+  /* Clocking in, out or on a break from the top bar (shared/top-clock.js) changes today's entries: take them in and redraw. */
+  document.addEventListener("jb:clock-change", () => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(CLOCK_KEY));
+      if (!saved?.entries?.length) return;
+      ENTRIES.set(ME.id + "|" + key(TODAY), fromSavedClock(saved.entries));
+      clockSig = JSON.stringify(compute(ME, TODAY).live.map(e => [e.type, e.t, e.act, e.proj, e.note, e.loc]));
+    } catch { return; }
+    redraw();
+  });
   function rerender() {
     syncClock();
-    renderTopClock();
+    redraw();
+  }
+  function redraw() {
     if (state.view === "list") { renderFilters(); renderList(); }
     if (state.view === "detail") renderDetail();
     if (state.view === "approvals") { renderFilters(); renderApprovals(); }
@@ -1517,7 +1563,7 @@
   };
   const apStep = dir => { const n = addDays(AP.week, 7 * dir); if (key(n) > curWeek()) return; apGo(n); };
   $("#apRangeBtn").addEventListener("click", () => closeMenus(false));
-  apPicker = createDatePicker($("#apRangeBtn"), { value: AP.week, max: TODAY, label: apRange, onChange: d => apGo(weekStart(d)) });
+  apPicker = createDatePicker($("#apRangeBtn"), { value: AP.week, max: TODAY, mode: "week", label: apRange, onChange: d => apGo(weekStart(d)) });
   $("#apPrev").addEventListener("click", () => apStep(-1));
   $("#apNext").addEventListener("click", () => apStep(1));
   $("#apCurrent").addEventListener("click", () => { apGo(weekStart(TODAY)); $("#apPrev").focus(); });
@@ -1556,14 +1602,14 @@
   });
   const step = dir => {
     const a = state.anchor;
-    state.anchor = state.period === "day" ? addDays(a, dir) : state.period === "week" ? addDays(a, 7 * dir) : mk(a.getFullYear(), a.getMonth() + dir, Math.min(a.getDate(), 28));
+    state.anchor = state.period === "day" ? addDays(a, dir) : state.period === "week" ? addDays(a, 7 * dir) : state.period === "year" ? mk(a.getFullYear() + dir, a.getMonth(), Math.min(a.getDate(), 28)) : mk(a.getFullYear(), a.getMonth() + dir, Math.min(a.getDate(), 28));
     renderList();
   };
   $("#prevBtn").addEventListener("click", () => step(-1));
   $("#nextBtn").addEventListener("click", () => step(1));
   $("#todayBtn").addEventListener("click", () => { state.anchor = TODAY; renderList(); $("#rangeBtn").focus(); });
   $("#rangeBtn").addEventListener("click", () => closeMenus(false));
-  rangePicker = createDatePicker($("#rangeBtn"), { value: state.anchor, mode: () => state.period === "month" ? "month" : state.period === "week" ? "week" : "day", label: () => rangeLabel(periodDays()), onChange: d => { state.anchor = d; renderList(); } });
+  rangePicker = createDatePicker($("#rangeBtn"), { value: state.anchor, mode: () => state.period === "year" ? "year" : state.period === "month" ? "month" : state.period === "week" ? "week" : "day", label: () => rangeLabel(periodDays()), onChange: d => { state.anchor = d; renderList(); } });
   rangePicker.value = state.anchor; $("#rangeLabel").textContent = rangeLabel();
   roving($("#scopeSeg"), ".seg__opt", b => {
     state.scope = b.dataset.scope; state.page = 1;
@@ -1608,6 +1654,8 @@
     if (add) { const [mid, d] = add.dataset.add.split("|"); openEntry(mid, d, null, add); return; }
     const wk = e.target.closest("[data-goweek]");
     if (wk) { state.period = "week"; state.anchor = parseKey(wk.dataset.goweek); state.sort = { key: "name", dir: "asc" }; renderList(); $("#rangeBtn").focus(); return; }
+    const hd = e.target.closest(".heat__d[data-day]");
+    if (hd) { const [mid, d] = hd.dataset.day.split("|"); go(`#/details/${mid}/${d}`); return; }
     const a = e.target.closest("a[href^='#/details']");
     if (a) { if (!e.metaKey && !e.ctrlKey) { e.preventDefault(); go(a.getAttribute("href")); } return; }
     if (e.target.closest("a, button, input, [data-tip]")) return;
@@ -1632,7 +1680,7 @@
     const left = wr.left + $("#grid .c-member").offsetWidth, right = wr.right - $("#grid .c-total").offsetWidth;
     if (r.left < left) w.scrollLeft -= left - r.left; else if (r.right > right) w.scrollLeft += r.right - right;
   });
-  $("#entryDelete").addEventListener("click", () => { const id = editing.id; closeDrawer(); deleteEntry(id); });
+  $("#entryDelete").addEventListener("click", () => { const id = editing.id, row = $(`#entries [data-edit="${id}"]`); closeDrawer(); askDelete(id, row); });
   $("#payPeriodsBtn").addEventListener("click", () => toast("Pay periods are set up in Settings. That screen isn't part of this prototype."));
 
   // ---------- Wire up: detail ----------
@@ -1655,13 +1703,31 @@
     toggleMenu($("#dRangeBtn"), $("#dCalMenu"));
   });
   document.addEventListener("clock-manual-time", () => { openEntry(state.detail.mid, TODAY_KEY, null, null); setKind("hours"); });
-  $("#historyBtn").addEventListener("click", () => showDrawer($("#historyDrawer"), $("#historyBtn")));
   $("#addTimeBtn").addEventListener("click", () => openEntry(state.detail.mid, state.detail.day, null, $("#addTimeBtn")));
-  roving($("#detailTabs"), "[data-tab]", t => { if (t.dataset.proto === "off") { toast("Screenshots aren't part of this prototype."); return; } go(detailHash(state.detail.mid, state.detail.day, t.dataset.tab)); requestAnimationFrame(() => $(`#detailTabs [data-tab="${t.dataset.tab}"]`).focus()); });
+  roving($("#detailTabs"), "[data-tab]", t => { go(detailHash(state.detail.mid, state.detail.day, t.dataset.tab)); requestAnimationFrame(() => $(`#detailTabs [data-tab="${t.dataset.tab}"]`).focus()); });
   $("#entries").setAttribute("tabindex", "-1");
+  $("#panelShots").setAttribute("tabindex", "-1");
+  $("#panelShots").addEventListener("click", e => {
+    const b = e.target.closest("[data-shot-del]"); if (b) { askDeleteShot(b); return; }
+    const o = e.target.closest("[data-shot-open]"); if (o) openViewer(o.dataset.shotOpen, o);
+  });
+  $("#shotViewerClose").addEventListener("click", closeViewer);
+  $("#shotViewerPrev").addEventListener("click", () => showShot(viewerIdx - 1));
+  $("#shotViewerNext").addEventListener("click", () => showShot(viewerIdx + 1));
+  $("#shotViewer").addEventListener("click", e => { if (e.target === e.currentTarget || e.target.classList.contains("viewer__stage")) closeViewer(); });
+  $("#shotViewer").addEventListener("keydown", e => {
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeViewer(); }
+    else if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); showShot(viewerIdx + (e.key === "ArrowLeft" ? -1 : 1)); }
+    else if (e.key === "Tab") { /* keep focus inside */
+      const f = [...$("#shotViewer").querySelectorAll("button")].filter(x => !x.hidden);
+      const i = f.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+    }
+  });
+  $("#shotDelete").addEventListener("click", deleteShot);
   $("#entries").addEventListener("click", e => {
     const ed = e.target.closest("[data-edit]"); if (ed) { openEntry(state.detail.mid, state.detail.day, +ed.dataset.edit, ed); return; }
-    const del = e.target.closest("[data-del]"); if (del) { deleteEntry(+del.dataset.del); return; }
+    const del = e.target.closest("[data-del]"); if (del) { askDelete(+del.dataset.del, del); return; }
     const tr = e.target.closest("tr[data-id]");
     if (!tr || e.target.closest("button, a, [data-tip]") || tr.classList.contains("is-deleted")) return;
     openEntry(state.detail.mid, state.detail.day, +tr.dataset.id, tr.querySelector("[data-edit]"));
@@ -1682,8 +1748,6 @@
   });
 
   // ---------- Wire up: shell ----------
-  buildPicker("#activityBtn", "#activityMenu", ACTIVITIES, "activity");
-  buildPicker("#projectBtn", "#projectMenu", PROJECTS, "project");
   const app = $("#app"), cb = $("#collapseBtn");
   const setCollapsed = c => {
     app.classList.toggle("is-collapsed", c);
@@ -1704,8 +1768,7 @@
 
   // Live durations and "last out" text tick on.
   setInterval(() => {
-    renderTopClock();
-    if (state.view === "detail" && state.detail.day === TODAY_KEY && !openDrawer && !openMenu && !document.activeElement.closest("#entries, #days")) renderDetail();
+    if (state.view === "detail" && state.detail.day === TODAY_KEY && !openDrawer && !openMenu && !document.activeElement.closest("#entries, #days, #panelShots")) renderDetail();
   }, 30000);
 
   applyRoute();

@@ -77,6 +77,12 @@
     const initials = n => { const w = n.split(" ").filter(x => !x.endsWith(".")); return (w[0][0] + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase(); };
     const av = avatar || ((m, size) => `<span class="avatar avatar--${size}${m.id === S.ME ? " avatar--me" : ""}" aria-hidden="true">${window.JibbleAvatars.img(m.name, size)}</span>`);
     let detId = null, rejecting = false;
+    /* Popover: Edit sits beside Close in the header; the footer keeps only Reject and Approve (pending), or is hidden. */
+    const headEdit = document.createElement("button");
+    headEdit.type = "button"; headEdit.className = "round-btn drawer__close det-edit"; headEdit.dataset.det = "edit";
+    headEdit.setAttribute("aria-label", "Edit time off"); headEdit.title = "Edit"; headEdit.innerHTML = icon("pencil", "i"); headEdit.hidden = true;
+    drawer.querySelector("[data-close]").before(headEdit);
+    headEdit.addEventListener("click", () => onEdit(detId));
 
     function decide(id, status, extra = {}) {
       const r = S.requests.find(x => x.id === id), before = { status: r.status, decidedBy: r.decidedBy, decidedAt: r.decidedAt, reason: r.reason };
@@ -105,13 +111,26 @@
       drawer.style.left = `${clamp(x, GAP, vw - w - GAP)}px`;
       drawer.style.top = `${clamp(y, GAP, vh - h - GAP)}px`;
     }
+    let anchorEls = [];
+    const boxOf = els => els.map(e => e.getBoundingClientRect()).reduce((u, r) => ({ left: Math.min(u.left, r.left), top: Math.min(u.top, r.top), right: Math.max(u.right, r.right), bottom: Math.max(u.bottom, r.bottom) }));
+    /* On scroll the popover moves with its time off bar by the same amount (no re-clamp), so it stays beside it like part of the page */
+    addEventListener("scroll", () => {
+      if (!anchorBox || D.current() !== drawer) return;
+      if (!anchorEls.every(e => e.isConnected)) anchorEls = [...document.querySelectorAll(`.ev[data-rid="${CSS.escape(detId)}"]`)];
+      if (!anchorEls.length) return;
+      const b = boxOf(anchorEls), dy = b.top - anchorBox.top, dx = b.left - anchorBox.left;
+      anchorBox = b;
+      if (dy) drawer.style.top = `${parseFloat(drawer.style.top) + dy}px`;
+      if (dx) drawer.style.left = `${parseFloat(drawer.style.left) + dx}px`;
+    }, { capture: true, passive: true });
     function open(id, returnTo, anchor) {
       const els = anchor ? [].concat(anchor) : [];
-      anchorBox = els.length ? els.map(e => e.getBoundingClientRect()).reduce((u, r) => ({ left: Math.min(u.left, r.left), top: Math.min(u.top, r.top), right: Math.max(u.right, r.right), bottom: Math.max(u.bottom, r.bottom) })) : null;
+      anchorEls = els;
+      anchorBox = els.length ? boxOf(els) : null;
       drawer.classList.toggle("drawer--pop", !!anchorBox);
       if (!anchorBox) { drawer.style.left = drawer.style.top = ""; }
       detId = id; rejecting = false; render();
-      if (S.requests.some(x => x.id === id)) { D.show(drawer, "#detFoot .btn--approve, #detFoot .btn--ink, #detFoot .btn", returnTo || els[0]); place(); }
+      if (S.requests.some(x => x.id === id)) { D.show(drawer, $("#detFoot").hidden ? ".det-edit" : "#detFoot .btn--approve, #detFoot .btn--ink, #detFoot .btn", returnTo || els[0]); place(); }
     }
     addEventListener("resize", () => { if (anchorBox && D.current() === drawer) D.hide(); });
     function render() {
@@ -121,7 +140,7 @@
       const exTxt = [ex.weekend && `${ex.weekend} weekend ${ex.weekend === 1 ? "day" : "days"}`, ...ex.holidays].filter(Boolean).join(", ");
       $("#detTitle").textContent = p.name;
       let bal = "";
-      if (p.allowance != null && (r.status === "pending" || r.status === "approved")) {
+      if (!anchorBox && p.allowance != null && (r.status === "pending" || r.status === "approved")) {
         const y = r.from.slice(0, 4), b = S.balance(r.m, r.policy, y, r.id), after = b.available - S.workdays(r.from, r.to, r.half, y);
         bal = `<p class="det-bal">${r.status === "pending" ? "If approved, " : ""}${esc(m.name.split(" ")[0])} ${r.status === "pending" ? "will have" : "has"} <strong>${after} of ${b.entitled}</strong> ${esc(p.short.toLowerCase())} days left in ${y}.${after < 0 ? " That is over the allowance." : ""}</p>`;
       }
@@ -129,9 +148,9 @@
         <div class="det-head">${av(m, 40)}<span class="mem__text"><span class="mem__name">${esc(m.name)}</span><span class="mem__role">${esc(m.pos)}</span></span></div>
         <dl class="kv-list">
           <dt>Status</dt><dd><span class="tag tag--line tag--${r.status}">${STATUS_LABEL[r.status]}</span></dd>
-          <dt>Policy</dt><dd>${esc(p.name)}${p.paid ? "" : `<span class="sub">Unpaid</span>`}</dd>
+          <dt>Policy</dt><dd>${esc(p.name)}${p.paid ? "" : `<span class="sub">(unpaid)</span>`}</dd>
           <dt>Dates</dt><dd>${esc(S.fmtRange(r.from, r.to))}${r.half ? ` · ${HALF_LABEL[r.half]}` : ""}</dd>
-          ${r.mins ? `<dt>Hours</dt><dd>${esc(S.fmtAmount(r))}</dd>` : `<dt>Working days</dt><dd>${d}${exTxt ? `<span class="sub">Not counted: ${esc(exTxt)}</span>` : ""}</dd>`}
+          ${r.mins ? `<dt>Hours</dt><dd>${esc(S.fmtAmount(r))}</dd>` : anchorBox ? "" : `<dt>Working days</dt><dd>${d}${exTxt ? `<span class="sub">Not counted: ${esc(exTxt)}</span>` : ""}</dd>`}
           ${r.note ? `<dt>Note</dt><dd>${esc(r.note)}</dd>` : ""}
           <dt>Requested</dt><dd>${esc(S.fmtDate(r.created))}</dd>
           ${r.decidedBy && r.status !== "pending" ? `<dt>${STATUS_LABEL[r.status]}</dt><dd>${esc(S.memberById(r.decidedBy).name)} · ${esc(S.fmtDate(r.decidedAt))}</dd>` : ""}
@@ -141,11 +160,15 @@
         ${rejecting ? `<label class="field"><span class="field__label">Reason for rejecting <span class="field__aside">Optional, shown to ${esc(m.name.split(" ")[0])}</span></span><textarea id="rejReason" rows="3" maxlength="300" placeholder="Add a reason"></textarea></label>` : ""}`;
       const B = (act, label, cls) => `<button type="button" class="btn ${cls}" data-det="${act}">${label}</button>`;
       let foot;
+      const pop = !!anchorBox, inHead = pop && (r.status === "pending" || r.status === "approved");
+      headEdit.hidden = !inHead;
       if (rejecting) foot = B("back", "Back", "btn--outlined") + B("reject-confirm", "Reject request", "btn--ink");
-      else if (r.status === "pending") foot = B("edit", `${icon("pencil", "i i-16")}Edit`, "btn--outlined") + `<span class="spacer"></span>` + B("reject", "Reject", "btn--outlined") + B("approve", `${icon("check", "i i-16")}Approve`, "btn--approve");
+      else if (inHead && r.status === "pending") foot = `<span class="spacer"></span>` + B("reject", `${icon("x", "i i-16")}Reject`, "btn--outlined btn--danger") + B("approve", `${icon("check", "i i-16")}Approve`, "btn--approve");
+      else if (inHead) foot = "";
+      else if (r.status === "pending") foot = B("edit", `${icon("pencil", "i i-16")}Edit`, "btn--outlined") + `<span class="spacer"></span>` + B("reject", `${icon("x", "i i-16")}Reject`, "btn--outlined btn--danger") + B("approve", `${icon("check", "i i-16")}Approve`, "btn--approve");
       else if (r.status === "approved") foot = B("cancel", r.to < S.TODAY ? "Remove" : "Cancel time off", "btn--outlined btn--danger") + `<span class="spacer"></span>` + B("edit", `${icon("pencil", "i i-16")}Edit`, "btn--ink");
       else foot = B("delete", `${icon("trash", "i i-16")}Delete`, "btn--outlined btn--danger") + `<span class="spacer"></span>` + B("reopen", "Move back to pending", "btn--outlined");
-      $("#detFoot").innerHTML = foot;
+      $("#detFoot").innerHTML = foot; $("#detFoot").hidden = !foot;
       place(); /* the popover grows or shrinks with its content (e.g. the reject reason) */
     }
 

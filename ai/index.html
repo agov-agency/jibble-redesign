@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en" data-layout="flat">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jibble - Jibble AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="../shared/tokens.css">
+<link rel="stylesheet" href="../shared/motion.css">
+<link rel="stylesheet" href="../shared/layout.css">
+<link rel="stylesheet" href="../shared/shell.css">
+<link rel="stylesheet" href="../shared/components.css">
+<link rel="stylesheet" href="../shared/layout-flat.css">
+<link rel="stylesheet" href="ai.css">
+<script src="../shared/spa-router.js"></script>
+</head>
+<body>
+
+<script src="../shared/icons.js"></script>
+
+
+<div class="app" id="app">
+  <!-- Sidebar: Figma concept appearance, live navigation items -->
+  <aside class="sidebar" aria-label="Main">
+    <div class="sidebar__head">
+      <a class="logo" href="#" aria-label="Jibble home">
+        <img class="logo__mark" src="../shared/assets/jibble-mark.svg" alt="" width="20" height="20">
+        <img class="logo__word" src="../shared/assets/jibble-wordmark.svg" alt="Jibble" width="60.3054" height="18">
+      </a>
+      <button class="icon-btn sidebar__collapse" id="collapseBtn" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar">
+        <svg class="i" aria-hidden="true"><use href="#i-collapse"/></svg>
+      </button>
+    </div>
+
+    <nav class="nav l-stack" aria-label="Primary">
+      <a class="nav__item" href="../dashboard/index.html"><svg class="i" aria-hidden="true"><use href="#i-nav-dashboard"/></svg><span>Dashboard</span></a>
+      <a class="nav__item" href="../timesheets/index.html"><svg class="i" aria-hidden="true"><use href="#i-nav-clock"/></svg><span>Timesheets</span></a>
+      <a class="nav__item" href="../live/index.html"><svg class="i" aria-hidden="true"><use href="#i-nav-live-location"/></svg><span>Live locations</span></a>
+      <a class="nav__item" href="../timeoff/index.html"><svg class="i" aria-hidden="true"><use href="#i-nav-timeoff"/></svg><span>Time off</span></a>
+      <a class="nav__item" href="../overtime/index.html"><svg class="i" aria-hidden="true"><use href="#i-hours-overtime"/></svg><span>Overtime bank</span></a>
+      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-reports"/></svg><span>Reports</span></a>
+      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-invoice"/></svg><span>Invoices</span></a>
+      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg><span>Productivity</span></a>
+      <a class="nav__item is-current" href="./index.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-spark-fill"/></svg><span>Jibble AI</span></a>
+
+      <button type="button" class="nav__label nav__toggle" aria-expanded="true" aria-controls="navSettings"><span>Settings</span><svg class="i nav__chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+      <div class="nav__sub l-stack" id="navSettings">
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-people"/></svg><span>People</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-timetrack"/></svg><span>Time tracking</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-calendar"/></svg><span>Work schedules</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-timeoff"/></svg><span>Time off &amp; holidays</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-map"/></svg><span>Locations</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-activities"/></svg><span>Activities &amp; Projects</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-org"/></svg><span>Organization</span></a>
+        <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-integrations"/></svg><span>Integrations</span></a>
+      </div>
+    </nav>
+
+    <div class="sidebar__foot l-stack">
+      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span>Get the app</span></a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <!-- Top bar -->
+    <header class="topbar">
+      <div class="ai__titlebar">
+        <button type="button" class="round-btn round-btn--outline round-btn--36 ai__history-open" id="aiHistoryOpen" aria-label="Show chats" title="Show chats" aria-controls="aiHistory" aria-expanded="false"><span class="ai__burger" aria-hidden="true"><i></i><i></i><i></i></span></button>
+        <h1 class="topbar__title">Jibble AI</h1>
+      </div>
+      <div class="topbar__right" id="topbarRight"></div>
+    </header>
+
+    <main class="content ai" id="content" data-state="empty">
+      <!-- Chat history -->
+      <aside class="ai__history" id="aiHistory" aria-label="Chats" inert>
+        <div class="ai__history-body">
+          <button type="button" class="ai__chat ai__new" id="aiNew"><svg class="i i-16" aria-hidden="true"><use href="#i-plus"/></svg><span class="ai__chat-title">New chat</span></button>
+          <label class="field-search ai__search" id="aiSearchRow">
+            <svg class="i i-16" aria-hidden="true"><use href="#i-search"/></svg>
+            <span class="sr-only">Search chats</span>
+            <input type="search" id="aiSearch" placeholder="Search chats" autocomplete="off">
+            <button type="button" class="field-search__clear" data-field-clear aria-label="Clear search" title="Clear search" hidden><svg class="i i-16" aria-hidden="true"><use href="#i-x-circle"/></svg></button>
+          </label>
+          <ul class="ai__chats" id="aiChats" aria-label="Recent chats"></ul>
+          <p class="ai__chats-empty" id="aiChatsEmpty" data-empty hidden>No chats found</p>
+        </div>
+        <div class="ai__history-foot">
+          <a class="btn btn--ghost ai__how" href="#" data-soon="How Jibble AI works"><span class="ai-ico ai-ico--16" style="--src:url(./assets/sparkle.svg)" aria-hidden="true"></span>How it works?</a>
+          <a class="icon-btn" href="#" data-soon="The privacy policy" aria-label="Privacy policy" title="Privacy policy"><span class="ai-ico ai-ico--16" style="--src:url(./assets/privacy.svg)" aria-hidden="true"></span></a>
+        </div>
+      </aside>
+
+
+      <section class="ai__main" aria-label="Jibble AI chat">
+        <!-- Empty state: gradient stage with the composer -->
+        <div class="ai__stage" id="aiStage">
+          <div class="ai-bg" id="aiBg" aria-hidden="true">
+            <div class="ai-bg__blob"><div><img src="./assets/bg-blob.svg" alt=""></div></div>
+            <div class="ai-bg__pixels"><div><img src="./assets/bg-pixels.svg" alt=""></div></div>
+            <div class="ai-bg__glow"><div><img src="./assets/bg-glow.svg" alt=""></div></div>
+            <div class="ai-bg__lines" id="aiBgLines"></div>
+            <div class="ai-bg__veil"><img src="./assets/bg-veil.svg" alt=""></div>
+          </div>
+          <div class="ai__hero">
+            <img class="ai__mark" src="./assets/ai-mark.svg" alt="" width="58" height="56">
+            <h2 class="sr-only">Ask Jibble AI</h2>
+            <div class="ai__ask">
+              <div class="ai__composer-slot" id="aiSlotEmpty"></div>
+              <ul class="ai__suggest" id="aiSuggest" aria-label="Suggested questions"></ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Conversation -->
+        <div class="ai__thread" id="aiThread" hidden>
+          <ol class="ai__msgs" id="aiMsgs" aria-live="polite" aria-label="Messages"></ol>
+          <div class="ai__composer-slot ai__composer-slot--dock" id="aiSlotChat"></div>
+        </div>
+
+        <form class="composer" id="aiComposer" autocomplete="off">
+          <div class="composer__inner">
+          <div class="composer__field">
+            <label class="sr-only" for="aiPrompt">Message Jibble AI</label>
+            <textarea id="aiPrompt" rows="2" placeholder="Ask Jibble AI"></textarea>
+          </div>
+          <div class="composer__bar">
+            <div class="composer__actions">
+            <button type="button" class="round-btn round-btn--outline round-btn--36 composer__mic" id="aiMic" data-soon="Voice input" aria-label="Voice input" title="Voice input"><span class="ai-ico ai-ico--16" style="--src:url(./assets/mic.svg)" aria-hidden="true"></span></button>
+            <button type="submit" class="btn btn--ink btn--icon composer__send" id="aiSend" aria-label="Send" title="Send" disabled><span class="ai-ico ai-ico--20 composer__ico-send" style="--src:url(./assets/arrow-up.svg)" aria-hidden="true"></span><svg class="i composer__ico-stop" aria-hidden="true"><use href="#i-stop"/></svg></button>
+            </div>
+          </div>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script src="../shared/avatars.js"></script>
+<script src="../shared/topbar.js"></script>
+<script src="../shared/menu-motion.js"></script>
+<script src="../shared/avatar-colors.js"></script>
+<script src="../shared/menu-search.js"></script>
+<script src="../shared/date-picker.js"></script>
+<script src="../shared/dropdown.js"></script>
+<script src="../shared/clock-panel.js"></script>
+<script src="../shared/top-clock.js"></script>
+<script src="ai.js"></script>
+<script src="../shared/nav-group.js"></script>
+<script src="../shared/nav-pill.js"></script>
+<script src="../shared/account.js"></script>
+</body>
+</html>

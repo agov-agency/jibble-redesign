@@ -91,7 +91,7 @@
     show(menu); btn.setAttribute("aria-expanded", "true");
     // Sidebar clips overflow, so anchor the menu to the viewport above the profile button.
     const b = btn.getBoundingClientRect();
-    menu.style.cssText = `position:fixed;left:${Math.max(8, b.left)}px;right:auto;top:auto;bottom:${innerHeight - b.top + 8}px;`;
+    menu.style.cssText = `position:fixed;left:${Math.max(8, b.left)}px;right:auto;top:auto;bottom:${innerHeight - b.top + 6}px;`;
     items(menu)[0]?.focus();
   }
   function close(refocus) {

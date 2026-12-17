@@ -4,6 +4,8 @@
 .tabs a.tabs__tab { color: var(--ink-650); text-decoration: none; }
 .round-btn--outline { border: 1px solid var(--border-control); background: var(--surface); color: var(--ink-750); text-decoration: none; }
 .round-btn--outline:hover { border-color: var(--hover-support); color: var(--ink); }
+.round-btn--outline.round-btn--danger { color: var(--red-text); } /* negative action (Reject), same as .btn--danger */
+.round-btn--outline.round-btn--danger:hover { border-color: var(--red); color: var(--red-text); }
 .round-btn--36 { width: 36px; height: 36px; }
 /* Go-to arrow (widget heads): borderless round button; on hover or keyboard focus the arrow tilts 45° up-right. */
 .round-btn--arrow { color: var(--ink-750); text-decoration: none; }
@@ -106,16 +108,33 @@
 .drawer__close:hover { border-color: var(--hover-support); background: var(--surface-100); }
 .drawer__close:active { border-color: var(--pressed-support); background: var(--surface-150); }
 .drawer__close .i { width: 14px; height: 14px; }
-.drawer__body { flex: 1; overflow-y: auto; padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-4); }
-.drawer__foot { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-4) var(--space-5); border-top: 1px solid var(--border); }
+.det-edit { margin-left: auto; margin-right: calc(var(--space-2) - var(--space-4)); } /* popover Edit beside Close, 8px apart */
+.det-edit[hidden], .drawer__foot[hidden] { display: none; }
+.drawer__body { flex: 1; overflow-y: auto; padding: var(--space-5) var(--space-6); display: flex; flex-direction: column; gap: var(--space-4); }
+.drawer__foot { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-4) var(--space-6); border-top: 1px solid var(--border); }
 /* Popover variant (.drawer--pop): the same panel anchored beside what opened it (a Time off calendar chip), placed by
    shared/time-off-detail.js. Popover shadow, compact paddings, no dimmed backdrop (.scrim.is-clear still catches outside clicks). */
 .drawer.drawer--pop { right: auto; bottom: auto; width: min(380px, calc(100vw - 2 * var(--space-2))); max-height: calc(100dvh - 2 * var(--space-2)); box-shadow: var(--shadow-pop); }
-.drawer--pop .drawer__head { min-height: 0; padding: var(--space-4) var(--space-4) var(--space-1) var(--space-5); align-items: center; }
+.drawer--pop .drawer__head { min-height: 0; border-bottom: 0; padding: var(--space-4) var(--space-4) var(--space-1) var(--space-5); align-items: center; }
 .drawer--pop .drawer__title { font-size: var(--text-md); line-height: 24px; }
 .drawer--pop .drawer__body { padding: var(--space-2) var(--space-5) var(--space-4); gap: var(--space-3); }
-.drawer--pop .drawer__foot { padding: var(--space-3) var(--space-4); }
+.drawer--pop .drawer__foot { padding: var(--space-3) var(--space-4); border-top: 0; } /* popover: no dividers, no Working days row and no balance box (both show in the side drawer) */
 .drawer--pop .kv-list { grid-template-columns: 104px 1fr; gap: var(--space-2) var(--space-3); }
+/* Confirm variant (.drawer--confirm): the same panel centered as a dialog, for confirming a destructive action
+   (first use: delete screenshot, timesheets). role="alertdialog", question as the title, optional lead + bullet list
+   in the body, Cancel (focused on open) + the action in the footer; no dividers; fades in and out over the scrim. */
+.drawer.drawer--confirm { top: 50%; left: 50%; right: auto; bottom: auto; width: min(480px, calc(100vw - 2 * var(--space-4))); translate: -50% -50%; box-shadow: var(--shadow-pop); }
+.drawer--confirm .drawer__head { border-bottom: 0; padding-bottom: 0; }
+.drawer--confirm .drawer__body { gap: var(--space-1); padding-top: var(--space-3); font-size: var(--text-sm); line-height: var(--leading-sm); color: var(--ink-650); }
+.drawer--confirm .drawer__foot { border-top: 0; padding-top: var(--space-2); }
+.confirm__lead { margin: 0; }
+.confirm__list { margin: 0; padding-left: var(--space-5); }
+.drawer--confirm .field { margin-top: var(--space-4); } /* delete time entry: reason field below the lead */
+.drawer--confirm .form-error { margin-top: var(--space-2); }
+@media (prefers-reduced-motion: no-preference) {
+  .drawer.drawer--confirm { animation: fade var(--dur-base) var(--ease-standard) both; }
+  .drawer.drawer--confirm.is-closing { animation: fade-out var(--dur-base) var(--ease-standard) forwards; }
+}
 .scrim.is-clear { background: transparent; }
 @media (prefers-reduced-motion: no-preference) {
   .drawer.drawer--pop { animation: menu-in var(--dur-fast) var(--ease-emphasized); }
@@ -165,7 +184,7 @@
 .field input:disabled, .field select:disabled, .field textarea:disabled { background-color: var(--surface-100); color: var(--ink); border-color: var(--border-control); cursor: default; }
 .field select:disabled { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23949495' stroke-width='1.5'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E"); }
 .field:has(:disabled) .field__label { color: var(--ink-subtle); }
-.field input[aria-invalid="true"], .field select[aria-invalid="true"] { border-color: var(--red); }
+.field input[aria-invalid="true"], .field select[aria-invalid="true"], .field textarea[aria-invalid="true"] { border-color: var(--red); }
 .form-error { margin: 0; padding: var(--space-2-5) var(--space-3); border-radius: var(--radius); background: var(--red-tint); color: var(--red-text); font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 16px; }
 .form-error[hidden] { display: none; }
 [data-for][hidden] { display: none; }
@@ -232,6 +251,9 @@
 .pol { display: inline-flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
 .btn--approve { background: var(--green); color: var(--surface); }
 .btn--approve:hover { background: var(--green-hover); }
+/* Solid destructive button: the confirm in a delete dialog. */
+.btn--red { background: var(--red); color: var(--surface); }
+.btn--red:hover { background: var(--red-hover); }
 .btn--danger { color: var(--red-text); }
 .btn--danger:hover { border-color: var(--red); }
 .det-head { display: flex; align-items: center; gap: var(--space-3); padding-bottom: var(--space-1); }
@@ -239,17 +261,18 @@
 .kv-list { margin: 0; display: grid; grid-template-columns: 120px 1fr; gap: var(--space-3) var(--space-4); }
 .kv-list dt { color: var(--ink-650); font-weight: var(--weight-light); }
 .kv-list dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.kv-list dd .sub { display: block; margin-top: var(--space-0-5); font-size: var(--text-xs); line-height: 16px; font-weight: var(--weight-light); color: var(--ink-650); } /* second line under a value (Unpaid, Not counted) */
 .det-bal { padding: var(--space-3); border-radius: var(--radius); background: var(--surface-150); font-size: var(--text-sm); line-height: 18px; color: var(--ink-750); }
 .drawer__foot .spacer { flex: 1; }
 
 /* Date range picker (shared/range-picker.js), Airbnb-style: two month grids (one below 720px), then preset chips and a "Clear dates" link.
    Day cells are 44px; start / end = the date picker's selected circle (--primary fill, white text); days between sit on a --surface-150 band that runs
    edge to edge behind the circles, pill-capped at week-row and month edges. Today keeps the .dp marker (--primary). Chevrons = .dp__nav. */
-.rp { position: absolute; z-index: var(--z-popover); top: calc(100% + 2px); left: 0; padding: 15px; display: flex; flex-direction: column; max-width: calc(100vw - var(--space-4)); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-pop); transform-origin: top left; animation: ds-fade-in var(--dur-base) var(--ease-out); } /* ds-allow: 15px = .dp padding (16px minus the 1px border) */
+.rp { position: absolute; z-index: var(--z-popover); top: calc(100% + 6px); left: 0; padding: 15px; display: flex; flex-direction: column; max-width: calc(100vw - var(--space-4)); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-pop); transform-origin: top left; animation: ds-fade-in var(--dur-base) var(--ease-out); } /* ds-allow: 15px = .dp padding (16px minus the 1px border) */
 .rp[hidden] { display: none; }
 .rp.is-closing[hidden] { display: flex !important; pointer-events: none; animation: ds-fade-out var(--dur-fast) var(--ease-in) forwards; } /* exit kept painted by shared/menu-motion.js */
 .rp.is-right { left: auto; right: 0; transform-origin: top right; }
-.rp.is-up { top: auto; bottom: calc(100% + 2px); transform-origin: bottom left; }
+.rp.is-up { top: auto; bottom: calc(100% + 6px); transform-origin: bottom left; }
 @media (prefers-reduced-motion: no-preference) {
   .rp { animation-name: menu-in; }
   .rp.is-up { animation-name: menu-in-up; }
@@ -257,27 +280,32 @@
   .rp.is-up.is-closing[hidden] { animation-name: menu-out-up; }
 }
 .rp__months { display: flex; gap: var(--space-8); }
-.rp__month { width: 280px; max-width: 100%; } /* ds-allow: 7 x 40px columns = .dp's 36px cells + 4px gap */
+.rp__month { width: 280px; max-width: 100%; } /* ds-allow: 7 x 40px columns = .dp's 40px cells */
 .rp__head { display: grid; grid-template-columns: 32px 1fr 32px; align-items: center; margin-bottom: var(--space-3); }
 .rp__head > .dp__nav { width: 32px; height: 32px; }
-.rp__title { text-align: center; font-size: var(--text-xs); line-height: 20px; font-weight: var(--weight-regular); color: var(--ink); }
+.rp__title { text-align: center; font-size: var(--text-sm); line-height: 20px; font-weight: var(--weight-regular); color: var(--ink); }
+.rp__head > .rp__title { justify-self: center; } /* a .dp__title button: hover fill and fading chevron, opens the month chooser */
+.rp__chooser { width: 100%; }
+.rp__chooser .rp__choices { grid-template-columns: repeat(4, 1fr); min-height: 0; } /* months 4 x 3 and years across both month columns */
+.rp__chooser .dp__cell--wide { max-width: none; }
 .rp .dp__week { grid-template-columns: repeat(7, 1fr); gap: 0; margin-bottom: var(--space-3); }
 .rp__grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: var(--space-1); }
-.rp__cell { position: relative; isolation: isolate; height: 36px; font-size: var(--text-xs); line-height: 18px; font-weight: var(--weight-light); color: var(--ink); }
-.rp__cell::before { content: ""; position: absolute; inset: 0 2px; z-index: -1; border-radius: var(--radius); } /* 36px square, same as .dp__cell */
+.rp__cell { position: relative; isolation: isolate; height: 40px; font-size: var(--text-sm); line-height: 18px; font-weight: var(--weight-regular); color: var(--ink); }
+.rp__cell::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: var(--radius); } /* 40px square, same as .dp__cell */
 .rp__cell.is-blank { pointer-events: none; }
 .rp__cell:not(.is-blank):not(.is-selected):not(.is-in):hover::before { background: var(--surface-150); }
 .rp__cell.is-today { color: var(--primary); font-weight: var(--weight-medium); }
 .rp__cell.is-in { background: var(--primary-50); }
 .rp__cell.is-start { background: linear-gradient(to right, transparent 50%, var(--primary-50) 50%); }
 .rp__cell.is-end { background: linear-gradient(to left, transparent 50%, var(--primary-50) 50%); }
-.rp__cell.is-in:nth-child(7n + 1), .rp__cell.is-in.is-blank + .is-in, .rp__cell.is-in:first-child { border-radius: var(--radius) 0 0 var(--radius); }
-.rp__cell.is-in:nth-child(7n), .rp__cell.is-in:has(+ .is-blank), .rp__cell.is-in:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+.rp__cell.is-in.is-start, .rp__cell.is-in.is-end { background: var(--primary-50); } /* picked range: the ends sit on the band too (same look as the Timesheets week row) */
+.rp__cell.is-in:nth-child(7n + 1), .rp__cell.is-blank + .is-in, .rp__cell.is-in:first-child, .rp__cell.is-in.is-start { border-top-left-radius: var(--radius); border-bottom-left-radius: var(--radius); }
+.rp__cell.is-in:nth-child(7n), .rp__cell.is-in:has(+ .is-blank), .rp__cell.is-in:last-child, .rp__cell.is-in.is-end { border-top-right-radius: var(--radius); border-bottom-right-radius: var(--radius); }
 .rp__cell.is-selected { color: var(--surface); }
 .rp__cell.is-selected::before { background: var(--primary); }
 .rp__foot { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--border); }
 .rp__chips { display: flex; gap: var(--space-2); }
-.rp__chip { height: 32px; padding: 0 var(--space-3); border: 1px solid var(--border-control); border-radius: var(--radius-pill); background: var(--surface); font-size: var(--text-xs); line-height: 18px; color: var(--ink); white-space: nowrap; transition: border-color var(--dur-fast), background var(--dur-fast); }
+.rp__chip { height: 32px; padding: 0 var(--space-3); border: 1px solid var(--border-control); border-radius: var(--radius-pill); background: var(--surface); font-size: var(--text-sm); line-height: 18px; color: var(--ink); white-space: nowrap; transition: border-color var(--dur-fast), background var(--dur-fast); }
 .rp__chip:hover { background: var(--surface-150); }
 .rp__chip[aria-pressed="true"] { border-color: var(--ink); }
 @media (max-width: 719px) {
@@ -322,9 +350,9 @@
 .member__time { font-size: var(--text-sm); line-height: var(--leading-sm-loose); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .member[data-status="out"] .member__time { color: var(--ink-muted); }
 
-/* ---------- Icon row actions (Timesheets › Approvals, Overtime bank › Payouts) ----------
+/* ---------- Icon row actions (Timesheets › Approvals, Overtime bank › Payouts, Time off › Requests) ----------
    36px square, label in aria-label and title. Positive (Approve, Mark as paid) = .btn--positive.btn--icon with a check;
-   undo-type (Reopen, Mark as due) = .btn--outlined.btn--icon with the history icon. */
+   undo-type (Reopen, Mark as due) = .btn--outlined.btn--icon with the history icon; negative (Reject) = .btn--outlined.btn--danger.btn--icon with an x. */
 .btn.btn--icon { flex: none; width: 36px; height: 36px; min-height: 0; aspect-ratio: 1; padding: 0; justify-content: center; } /* .btn.btn-- so no later .btn height (40px) can stretch it into an oval */
 
 /* ---------- Row icon actions (Timesheets › Time entries, Time off › Balances, Overtime bank › Balances) ----------

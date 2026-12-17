@@ -78,6 +78,9 @@
     for (var i = 0; i < cells.length; i++) { var s = cells[i].textContent.trim(); if (s) return s.slice(0, 80); }
     return el.textContent.trim().slice(0, 80);
   }
+  // Rows flow within their group: their parent element, except calendar bars, which group by their day
+  // (the calendar re-renders, so its cells are new elements; the day is what stays).
+  function groupOf(el) { var day = el.classList.contains("ev") && el.closest("[data-day]"); return day ? "day:" + day.dataset.day : el.parentElement; }
   function rowsOf(region) {
     return Array.prototype.filter.call(region.querySelectorAll(SCOPE_ROWS), function (r) { return r.getClientRects().length; });
   }
@@ -87,7 +90,7 @@
       region: region, shown: shown, height: shown ? region.getBoundingClientRect().height : 0,
       rows: shown ? rowsOf(region).map(function (r) {
         var t = r.closest("table");
-        return { el: r, key: rowKey(r), parent: r.parentElement, rect: r.getBoundingClientRect(), table: t && t.className,
+        return { el: r, key: rowKey(r), parent: groupOf(r), rect: r.getBoundingClientRect(), table: t && t.className,
           cells: r.tagName === "TR" ? Array.prototype.map.call(r.children, function (c) { return c.getBoundingClientRect().width; }) : null };
       }) : []
     };
@@ -146,9 +149,9 @@
   function flow(region, s, t) {
     var byParent = new Map();
     s.rows.forEach(function (o) { (byParent.get(o.parent) || byParent.set(o.parent, { old: [], now: [] }).get(o.parent)).old.push(o); });
-    rowsOf(region).forEach(function (r) { (byParent.get(r.parentElement) || byParent.set(r.parentElement, { old: [], now: [] }).get(r.parentElement)).now.push(r); });
+    rowsOf(region).forEach(function (r) { var k = groupOf(r); (byParent.get(k) || byParent.set(k, { old: [], now: [] }).get(k)).now.push(r); });
     var moved = false;
-    byParent.forEach(function (g) {
+    byParent.forEach(function (g, gk) {
       var pool = new Map(), match = new Map(), back = new Map();
       g.old.forEach(function (o) { (pool.get(o.key) || pool.set(o.key, []).get(o.key)).push(o); });
       g.now.forEach(function (r) { var l = pool.get(rowKey(r)), o = l && l.shift(); if (o) { match.set(o, r); back.set(r, o); } });
@@ -156,10 +159,11 @@
       var anyStay = match.size > 0, leaving = g.old.filter(function (o) { return !match.has(o); });
       if (!leaving.length && g.now.length === match.size && !g.now.some(function (r) { var o = back.get(r), n = rect.get(r); return Math.abs(o.rect.top - n.top) > 0.5 || Math.abs(o.rect.left - n.left) > 0.5; })) return;
       moved = true;
-      // A single column flows. A grid or the calendar (rows side by side) can't: a row there would cross
-      // others on its way, so a row that changes place wipes away and opens again at its new place.
+      // A single column flows, and so does one calendar day (its bars stack in one column; a bar that runs over
+      // several days slides as one, since each day's piece moves by the same lane step). A grid can't: a row there
+      // would cross others on its way, so a row that changes place wipes away and opens again at its new place.
       var lefts = g.old.map(function (o) { return o.rect.left; }).concat(g.now.map(function (r) { return rect.get(r).left; }));
-      var vertical = !g.old.concat(g.now.map(function (r) { return { el: r }; })).some(function (o) { return o.el.classList.contains("ev"); })
+      var vertical = typeof gk === "string" || !g.old.concat(g.now.map(function (r) { return { el: r }; })).some(function (o) { return o.el.classList.contains("ev"); })
         && Math.max.apply(null, lefts) - Math.min.apply(null, lefts) < 1;
       var relocate = [];
       if (!vertical) g.now.forEach(function (r) {

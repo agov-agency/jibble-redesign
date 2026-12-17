@@ -13,11 +13,11 @@
 .ot-banner > .i { flex: none; width: 20px; height: 20px; margin-block: -1px; color: var(--ink-650); }
 .ot-banner strong { font-weight: var(--weight-regular); color: var(--ink); }
 .ot-banner__text { flex: 1; min-width: 0; }
-.ot-banner.is-warn { padding-right: var(--space-4); background: var(--yellow-tint); border-color: transparent; }
+.ot-banner.is-warn { padding-right: var(--space-2); background: var(--yellow-tint); border-color: transparent; }
 .ot-banner.is-warn > .i { color: var(--yellow-text); }
-.ot-banner .link-btn { flex: none; }
-.ot-banner .link-btn .i { transition: transform var(--dur-fast) var(--ease-standard); }
-.ot-banner .link-btn:is(:hover, :focus-visible) .i { transform: rotate(-45deg); }
+.ot-banner .btn--ghost { flex: none; margin-block: -9px; text-decoration: none; }
+.ot-banner .btn--ghost .i { transition: transform var(--dur-fast) var(--ease-standard); }
+.ot-banner .btn--ghost:is(:hover, :focus-visible) .i { transform: rotate(-45deg); }
 
 .stat-cards + .bar { margin-top: var(--space-6); }
 

@@ -21,7 +21,7 @@
   if (window.__jbSpa || !window.fetch || !window.DOMParser || !history.pushState) return;
   window.__jbSpa = true;
 
-  var APP_PAGES = /\/(dashboard|timesheets|timeoff|overtime|live)\/(index\.html)?$/;
+  var APP_PAGES = /\/(dashboard|timesheets|timeoff|overtime|live|ai)\/(index\.html)?$/;
   var PERSIST = /\/shared\/(spa-router|icons|avatars|avatar-colors|menu-search)\.js(\?|$)/;
   var KEEP_BODY = function (el) { return el.id === "ds-icons" || el.tagName === "VITE-ERROR-OVERLAY"; };
 
@@ -36,6 +36,13 @@
   var scope;
   function newScope() { return { listeners: [], timeouts: new Set(), intervals: new Set(), frames: new Set(), observers: [] }; }
   scope = newScope();
+
+  // Marks a user toggle of the sidebar, so the collapse button's fade-swap (shell.css) runs only on clicks, never on load.
+  O.docAdd.call(document, "click", function (e) {
+    var cb = e.target.closest && e.target.closest(".sidebar__collapse");
+    var app = cb && cb.closest(".app");
+    if (app) app.classList.add("is-toggled");
+  }, true);
 
   function persistentCaller() {
     var s = document.currentScript;

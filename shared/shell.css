@@ -21,7 +21,6 @@ html, body { cursor: var(--cursor-arrow); }
 /* On short screens only the menu scrolls: the head (logo) and the foot stay pinned, on the rail colour so items slide under them. */
 .sidebar__head { position: sticky; top: 0; z-index: var(--z-dropdown-local); flex: none; background: var(--surface-200); display: flex; align-items: center; padding: 0 var(--space-4) 0 var(--space-6); height: var(--topbar-h); margin: 0 calc(-1 * var(--space-2)) var(--space-2); }
 .sidebar__collapse { position: absolute; top: 0; bottom: 0; right: var(--space-4); margin: auto 0; }
-.sidebar__collapse .i { transition: transform var(--dur-slow) var(--ease-out); }
 .sidebar__collapse { opacity: 0; pointer-events: none; }
 .sidebar:hover .sidebar__collapse,
 .sidebar__collapse:focus-visible { opacity: 1; pointer-events: auto; }
@@ -91,7 +90,7 @@ html, body { cursor: var(--cursor-arrow); }
 .app.is-collapsed .profile__txt { display: none; }
 
 /* Collapsed rail: everything stays in the flow so it can animate; labels fade, icons land on the 64px centre line. */
-.app.is-collapsed .logo__word { width: 0; opacity: 0; }
+.app.is-collapsed .logo__word { opacity: 0; pointer-events: none; } /* keeps its width: fades out, the rail's overflow clips it */
 .app.is-collapsed .nav__item span,
 .app.is-collapsed .nav__label span { opacity: 0; }
 .app.is-collapsed .nav__label span { max-width: 0; }
@@ -114,14 +113,21 @@ html, body { cursor: var(--cursor-arrow); }
 .app.is-ready .sidebar__head,
 .app.is-ready .nav__item,
 .app.is-ready .nav__label { transition: padding var(--dur-slow) var(--ease-out), margin var(--dur-slow) var(--ease-out), background-color var(--dur-fast), color var(--dur-fast); }
-.app.is-ready .logo__word { transition: width var(--dur-slow) var(--ease-out), opacity var(--dur-base) .06s; }
+.app.is-ready .logo__word { transition: opacity var(--dur-base) .08s; }
 .app.is-ready .logo__mark { transition: opacity var(--dur-fast); }
-.app.is-ready .sidebar__collapse { transition: right var(--dur-slow) var(--ease-out), opacity var(--dur-fast), color var(--dur-fast); }
+.app.is-ready .sidebar__collapse { transition: opacity var(--dur-fast), color var(--dur-fast); }
+/* Collapse button: same fades as the nav labels: out over --dur-instant, then in over --dur-base after .08s; the arrow flips while hidden (no slide).
+   360ms = 100 out + 80 hold + 180 in. Two names so the animation replays on every toggle. */
+.app.is-ready .sidebar__collapse .i { transition: transform 0s linear var(--dur-instant); }
+.app.is-ready.is-toggled .sidebar__collapse { animation: collapse-swap-a calc(var(--dur-instant) + .08s + var(--dur-base)) ease; }
+.app.is-ready.is-toggled.is-collapsed .sidebar__collapse { animation-name: collapse-swap-b; }
+@keyframes collapse-swap-a { 0% { opacity: 1; } 27.8%, 50% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes collapse-swap-b { 0% { opacity: 1; } 27.8%, 50% { opacity: 0; } 100% { opacity: 1; } }
 /* Expanding: labels fade in once there's room. Collapsing: they fade out first. */
 .app.is-ready .nav__item span { transition: opacity var(--dur-base) .08s; }
 .app.is-ready .nav__label span { transition: opacity var(--dur-base) .08s, max-width var(--dur-slow) var(--ease-out); }
 .app.is-ready .nav__toggle { transition: padding var(--dur-slow) var(--ease-out), margin var(--dur-slow) var(--ease-out), gap var(--dur-slow) var(--ease-out), color var(--dur-fast); }
-.app.is-ready.is-collapsed .logo__word { transition: width var(--dur-slow) var(--ease-out), opacity var(--dur-instant); }
+.app.is-ready.is-collapsed .logo__word { transition: opacity var(--dur-instant); }
 .app.is-ready.is-collapsed .nav__item span { transition: opacity var(--dur-instant); }
 .app.is-ready.is-collapsed .nav__label span { transition: opacity var(--dur-instant), max-width var(--dur-slow) var(--ease-out); }
 /* Divider: fades in only once the rail has finished collapsing; leaves at once when expanding. */
@@ -567,8 +573,8 @@ html, body { cursor: var(--cursor-arrow); }
 #clockWorkFields[hidden] { display: none; }
 /* Field titles are not shown in this design; keep them for assistive tech */
 .clock-dialog .tf__label, .clock-dialog .dd__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.clock-dialog .tf__menu { top: calc(100% + 2px); }
-.clock-dialog .tf__menu.is-up { bottom: calc(100% + 2px); }
+.clock-dialog .tf__menu { top: calc(100% + 6px); }
+.clock-dialog .tf__menu.is-up { bottom: calc(100% + 6px); }
 /* Member block (673:513397), without the chevron */
 .clock-member { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-1) 0 var(--space-2); margin-bottom: var(--space-1); border-radius: var(--radius); }
 .clock-member__text { display: flex; flex-direction: column; min-width: 0; }
@@ -585,28 +591,28 @@ html, body { cursor: var(--cursor-arrow); }
 .dp-wrap > .time-field.time-field--static { width: 100%; cursor: pointer; text-align: left; border-color: var(--border-control); }
 .dp-wrap > .time-field.time-field--static:hover { border-color: var(--hover-support); }
 .dp-wrap > .time-field.time-field--static[aria-expanded="true"] { border-color: var(--primary-100); }
-.dp { position: absolute; z-index: var(--z-dropdown-local); top: calc(100% + 2px); left: 0; width: 308px; padding: 15px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-pop); } /* ds-allow: 15px = 16px Figma padding minus the 1px border */
+.dp { position: absolute; z-index: var(--z-dropdown-local); top: calc(100% + 6px); left: 0; width: 336px; padding: 15px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-pop); } /* ds-allow: 15px = 16px Figma padding minus the 1px border */
 .dp[hidden] { display: none; }
-.dp.is-up { top: auto; bottom: calc(100% + 2px); }
+.dp.is-up { top: auto; bottom: calc(100% + 6px); }
 .dp__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-3); }
 .dp__head > .dp__nav { width: 32px; height: 32px; } /* 32px hit area; the range picker keeps its 24px chevrons */
 .dp__nav { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--radius-pill); color: var(--ink); }
 .dp__nav:hover:not(:disabled) { background: var(--surface-150); }
 .dp__nav:disabled { color: var(--border-450); cursor: not-allowed; }
 .dp__nav .i { width: 16px; height: 16px; }
-.dp__title { display: inline-flex; align-items: center; gap: var(--space-0-5); height: 32px; padding: 0 var(--space-2) 0 var(--space-3); border-radius: var(--radius); font-size: var(--text-xs); line-height: 20px; color: var(--ink); }
+.dp__title { display: inline-flex; align-items: center; gap: var(--space-0-5); height: 32px; padding: 0 var(--space-2) 0 var(--space-3); border-radius: var(--radius); font-size: var(--text-sm); line-height: 20px; color: var(--ink); }
 .dp__title:disabled { padding: 0 var(--space-3); }
 .dp__title-chev { display: grid; width: 16px; height: 16px; opacity: 0; color: var(--ink-muted); } /* space reserved so the title doesn't move when it appears */
 .dp__title-chev .i { width: 16px; height: 16px; }
 .dp__title:hover:not(:disabled) .dp__title-chev, .dp__title:focus-visible .dp__title-chev { opacity: 1; }
 .dp__title:hover:not(:disabled) { background: var(--surface-150); }
 .dp__title:disabled { cursor: default; }
-.dp__week { display: grid; grid-template-columns: repeat(7, 36px); gap: var(--space-1); margin-bottom: var(--space-3); }
-.dp__week span { text-align: center; font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 20px; color: var(--ink); }
+.dp__week { display: grid; grid-template-columns: repeat(7, 40px); gap: var(--space-1); margin-bottom: var(--space-3); }
+.dp__week span { text-align: center; font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 20px; color: var(--ink-muted); }
 .dp__grid { display: grid; gap: var(--space-1); }
-.dp__grid--days { grid-template-columns: repeat(7, 36px); }
+.dp__grid--days { grid-template-columns: repeat(7, 40px); }
 .dp__grid--wide { grid-template-columns: repeat(3, 1fr); gap: var(--space-3) var(--space-1); min-height: 180px; align-content: start; }
-.dp__cell { justify-self: center; width: 36px; height: 36px; border-radius: var(--radius); font-size: var(--text-xs); line-height: 18px; font-weight: var(--weight-light); color: var(--ink); }
+.dp__cell { justify-self: center; width: 40px; height: 40px; border-radius: var(--radius); font-size: var(--text-sm); line-height: 18px; font-weight: var(--weight-regular); color: var(--ink); }
 .dp__cell--wide { width: 100%; max-width: 92px; }
 .dp__cell:hover:not(:disabled):not(.is-selected) { background: var(--surface-150); }
 .dp__cell.is-out { color: var(--ink-muted); }
@@ -615,7 +621,7 @@ html, body { cursor: var(--cursor-arrow); }
 .dp__cell:disabled { color: var(--border-450); cursor: not-allowed; }
 /* Week mode: a whole row is the target. Hover tints the row, the picked week is a --primary band. */
 .dp__grid--weeks { display: grid; gap: var(--space-1); }
-.dp__wk { display: grid; grid-template-columns: repeat(7, 36px); gap: var(--space-1); border-radius: var(--radius); cursor: pointer; }
+.dp__wk { display: grid; grid-template-columns: repeat(7, 40px); gap: var(--space-1); border-radius: var(--radius); cursor: pointer; }
 .dp__wk .dp__cell { display: grid; place-items: center; cursor: inherit; background: none !important; }
 .dp__wk .dp__cell:focus-visible { box-shadow: none; outline: none; }
 .dp__wk:hover:not(.is-selected):not(.is-disabled) { background: var(--surface-150); }
@@ -630,7 +636,7 @@ html, body { cursor: var(--cursor-arrow); }
   .dp__foot { transition: grid-template-rows var(--dur-slow) var(--ease-emphasized), margin-top var(--dur-slow) var(--ease-emphasized), opacity var(--dur-fast) var(--ease-standard); }
   .dp__today { transition: background-color var(--dur-fast), border-color var(--dur-fast); }
 }
-.dp__today { padding: var(--space-1) var(--space-3) var(--space-1-5); border: 1px solid var(--border-control); border-radius: var(--radius-pill); background: var(--surface); font-size: var(--text-xs); line-height: 18px; color: var(--ink); white-space: nowrap; }
+.dp__today { padding: var(--space-1) var(--space-3) var(--space-1-5); border: 1px solid var(--border-control); border-radius: var(--radius-pill); background: var(--surface); font-size: var(--text-sm); line-height: 18px; color: var(--ink); white-space: nowrap; }
 .dp__today:hover { border-color: var(--hover-support); }
 .time-field--static > .i { width: 16px; height: 16px; color: var(--ink-650); }
 @media (prefers-reduced-motion: no-preference) {

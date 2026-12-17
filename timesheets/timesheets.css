@@ -43,7 +43,8 @@
 .hslider__in:focus-visible::-webkit-slider-thumb { box-shadow: var(--shadow-raised), 0 0 0 2px var(--surface), 0 0 0 4px var(--primary); }
 .hslider__in:focus-visible::-moz-range-thumb { box-shadow: var(--shadow-raised), 0 0 0 2px var(--surface), 0 0 0 4px var(--primary); }
 /* Number field: shared/components.css (.num-field, shared/num-field.js). */
-.menu--hours { min-width: 288px; max-height: none; }
+.menu--hours { min-width: 320px; max-width: none; max-height: none; } /* wide enough that every option stays on one line */
+.menu--hours .menu__opt { white-space: nowrap; }
 
 /* Calendar popover */
 .menu--cal { width: 288px; max-width: none; max-height: none; padding: var(--space-3); }
@@ -153,6 +154,10 @@ td:hover .cell__add, td:focus-within .cell__add { opacity: 1; }
 .detail__controls:empty { display: none; }
 .detail__panel { margin-top: var(--space-4); }
 .detail__panel[hidden] { display: none; }
+/* The day strip sits above the Time entries and Screenshots panels: it takes the panel's top gap, the panel follows 16px below. */
+.days:not([hidden]) { margin-top: var(--space-4); }
+.days[hidden] { display: none; }
+.days:not([hidden]) ~ .detail__panel { margin-top: var(--space-4); }
 .detail__side { display: flex; flex-direction: column; gap: var(--space-4); position: sticky; top: calc(var(--topbar-h) + 24px); }
 .side-controls { display: flex; flex-direction: column; gap: var(--space-4); }
 
@@ -187,7 +192,7 @@ td:hover .cell__add, td:focus-within .cell__add { opacity: 1; }
 #dayPanel:focus { outline: 0; }
 /* Side column = two separate cards: the member picker (.who, its own bordered card per the concept) and the info card (20px, like the tables). */
 .info { padding: var(--space-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
-#dayPanel { margin-top: var(--space-4); padding: 0; border: 0; border-radius: 0; background: none; } /* holds the totals row and the entries table card */
+#dayPanel { margin-top: 0; padding: 0; border: 0; border-radius: 0; background: none; } /* holds the totals row and the entries table card */
 /* Day totals: four equal cards above the entries table (Tracked, Worked, Breaks, Auto deductions). */
 .day-totals { margin-bottom: var(--space-4); }
 /* Entries table: the same card and header as the timesheet grids (.grid-wrap / .grid). */
@@ -350,6 +355,14 @@ button.who:active { border-color: var(--pressed-support); }
 @media (max-width: 1195px) {
   .main:has(.detail-nav:not([hidden])) .topbar__last { display: none; }
 }
+/* Narrow: the tabs keep their full width; the top clock's Resume chips give way first (they ellipsize) instead of overlapping the tabs. */
+@media (max-width: 1100px) {
+  .topbar__left { flex: none; }
+  .topbar__right { flex: 0 1 auto; }
+  .topbar .resume-top { flex: 0 1 auto; }
+  /* The list-style entries fit the card instead of scrolling sideways: the chips column takes what is left and wraps. */
+  :root[data-layout="flat"] .elist--list { min-width: 0; }
+}
 
 /* Searchable single-select (replaces native select in the entry drawer) */
 .menu__foot button:disabled { color: var(--ink-subtle); cursor: default; background: none; }
@@ -408,7 +421,8 @@ button.who:active { border-color: var(--pressed-support); }
 }
 /* Header line sits level with the day tabs' top edge, and the member is centred on the button bar:
    page top pad (24) + bar (36) + panel gap (24, equal to the top pad so the centres match), plus the 1px line. */
-:root[data-layout="flat"] .detail__panel { margin-top: var(--space-6); }
+:root[data-layout="flat"] .detail__panel, :root[data-layout="flat"] .days:not([hidden]) { margin-top: var(--space-6); }
+:root[data-layout="flat"] .days:not([hidden]) ~ .detail__panel { margin-top: var(--space-4); }
 :root[data-layout="flat"] .side-controls { gap: 0; justify-content: center; min-height: calc(var(--space-6) + 36px + var(--space-6) + 1px); padding: 0 var(--space-3); border-bottom: 1px solid var(--border); }
 :root[data-layout="flat"] .who { min-height: 56px; padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-lg); }
 :root[data-layout="flat"] .who:hover { background: var(--surface-150); }
@@ -434,3 +448,70 @@ button.who:active { border-color: var(--pressed-support); }
 :root[data-layout="flat"] .elist__meta { display: flex; flex-direction: column; gap: var(--space-1-5); min-width: 0; }
 :root[data-layout="flat"] .elist__chips { display: flex; flex-wrap: wrap; gap: var(--space-1-5); min-width: 0; }
 :root[data-layout="flat"] .elist__chips .dd-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Screenshots tab (Figma 6609:107118) ----------
+   An hour rail (dot + line) with the hour range on top, then six 10-minute slots. Cards keep the 136:80 frame. */
+.shots { list-style: none; margin: 0; padding: var(--space-1) 0 0; }
+.shots__hour { position: relative; padding: 0 0 var(--space-4) var(--space-4); }
+.shots__hour::before { content: ""; position: absolute; left: 0; top: 4px; width: 8px; height: 8px; box-sizing: border-box; border: 1px solid var(--border-450); border-radius: var(--radius-round); }
+.shots__hour::after { content: ""; position: absolute; left: 3.5px; top: 16px; bottom: 4px; width: 1px; background: var(--border-control); }
+.shots__time { margin: 0 0 var(--space-4); font-size: var(--text-xs); line-height: var(--leading-xs); font-weight: var(--weight-regular); letter-spacing: 0; color: var(--ink-muted); }
+.shots__row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-3); }
+.shot { position: relative; aspect-ratio: 136 / 80; overflow: hidden; border: 1px solid var(--border-control); border-radius: var(--radius-md); background: var(--surface); }
+.shot--empty, .shot--note { border-style: dashed; background: none; }
+.shot__img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+.shot__time { position: absolute; z-index: 1; left: var(--space-1); bottom: var(--space-1); box-sizing: border-box; display: inline-flex; align-items: center; height: 20px; padding: 0 var(--space-2) var(--space-0-5); border: 1px solid var(--border-control); border-radius: var(--radius-pill); background: #FFFFFFF2; font-size: var(--text-xs); line-height: 16px; letter-spacing: 0; color: var(--ink); white-space: nowrap; } /* same 4px from the left and bottom edges; PolySans sits low, so the label is lifted 2px (as in .tag--ongoing) */
+/* Hover or keyboard focus dims the capture and shows Delete in the top-right corner. */
+.shot::after { content: ""; position: absolute; inset: 0; background: #00000080; opacity: 0; transition: opacity var(--dur-fast) var(--ease-standard); pointer-events: none; }
+.shot--empty::after, .shot--note::after { content: none; }
+.shot__del { position: absolute; z-index: 1; top: var(--space-1); right: var(--space-1); width: 28px; height: 28px; cursor: pointer; opacity: 0; transition: opacity var(--dur-fast) var(--ease-standard), border-color var(--dur-fast), color var(--dur-fast); }
+.shot:hover::after, .shot:focus-within::after, .shot:hover .shot__del, .shot:focus-within .shot__del { opacity: 1; }
+.shot__del:focus-visible { outline: none; box-shadow: none; } /* user decision 2026-12-17: no focus ring; the button only shows on hover or focus anyway */
+.shot--note { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-0-5); font-size: var(--text-xs); line-height: var(--leading-xs); letter-spacing: 0; color: var(--ink-subtle); text-align: center; }
+.shot--note img { width: 32px; height: 32px; }
+.shot--deleted { border-color: var(--red); color: var(--red-text); }
+.shot--deleted img { opacity: .85; }
+
+/* Capture opens full screen: the whole card is the button; Delete sits above it. */
+.shot__open { position: absolute; inset: 0; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.shot__open:focus-visible { box-shadow: none; }
+
+/* Screenshot viewer (full screen, as in Hubstaff): near-black backdrop, the capture as large as the screen allows between two
+   side gutters for the arrows, "N / M" top left, close top right, a caption over the bottom of the capture. */
+.viewer { position: fixed; inset: 0; z-index: var(--z-drawer); display: grid; grid-template-columns: 96px minmax(0, 1fr) 96px; align-items: center; padding: var(--space-4) 0; background: #000000EB; color: var(--surface); }
+.viewer[hidden] { display: none; }
+.viewer__count { position: absolute; top: var(--space-4); left: var(--space-6); font-size: var(--text-md); line-height: var(--leading-md); color: #FFFFFFCC; font-variant-numeric: tabular-nums; }
+.viewer__btn { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: var(--radius-round); background: none; color: #FFFFFFCC; cursor: pointer; transition: background-color var(--dur-fast), color var(--dur-fast); }
+.viewer__btn:hover { background: #FFFFFF1A; color: var(--surface); }
+.viewer__btn .i { width: 24px; height: 24px; }
+.viewer__close { position: absolute; top: var(--space-2); right: var(--space-3); }
+.viewer__nav { justify-self: center; }
+.viewer__nav[hidden] { visibility: hidden; display: grid; }
+.viewer__nav--prev { grid-column: 1; }
+.viewer__nav--next { grid-column: 3; }
+.viewer__stage { grid-column: 2; grid-row: 1; justify-self: center; position: relative; margin: 0; } /* shrinks to the image, so the caption sits on it */
+.viewer__img { display: block; max-width: calc(100vw - 192px); max-height: calc(100dvh - 2 * var(--space-4)); object-fit: contain; }
+.viewer__caption { position: absolute; left: 50%; bottom: var(--space-4); translate: -50% 0; max-width: calc(100% - 2 * var(--space-4)); padding: var(--space-1) var(--space-3); border-radius: var(--radius); background: #00000099; font-size: var(--text-sm); line-height: var(--leading-sm); color: var(--surface); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (prefers-reduced-motion: no-preference) {
+  .viewer { animation: fade var(--dur-base) var(--ease-standard) both; }
+  .viewer.is-closing { animation: fade-out var(--dur-base) var(--ease-standard) forwards; }
+}
+
+/* ---------- Yearly (heatmap: a cell per day; weeks left to right, Monday on top, Mon/Wed/Fri labels first) ---------- */
+/* Member, heatmap and Total sit at the top, with the same 18px top inset the 48px member block has in the 84px rows of the other periods. */
+.grid--year { --row-inset: calc((84px - 48px) / 2); } /* ds-allow: derived from the standard row and member heights */
+.grid--year td:not(.c-total):not(.c-member) { padding: var(--row-inset) var(--space-4); }
+.grid--year tbody .c-member, .grid--year tbody .c-total { vertical-align: top; padding-top: var(--row-inset); }
+.grid--year thead th:not(.c-member):not(.c-total) { padding: 0 var(--space-4); text-align: left; }
+.heat-head, .heat { display: grid; grid-template-columns: 32px repeat(var(--weeks), minmax(0, 1fr)); column-gap: 3px; }
+.heat-head { font-size: var(--text-xs); letter-spacing: 0; color: var(--ink-muted); }
+.heat-head > span { grid-row: 1; white-space: nowrap; }
+.heat { row-gap: 3px; }
+.heat__dow { align-self: center; font-size: var(--text-xs); letter-spacing: 0; line-height: 1; color: var(--ink-muted); }
+.heat__d { display: block; aspect-ratio: 1; border-radius: 2px; background: var(--surface-200); }
+.heat__d[data-day] { cursor: pointer; }
+.heat__d[data-day]:hover { box-shadow: 0 0 0 1px var(--ink-750); }
+.heat__d.l1 { background: var(--primary-100); }
+.heat__d.l2 { background: var(--primary-350); }
+.heat__d.l3 { background: var(--primary); }
+.heat__d.is-future { background: var(--surface-100); }

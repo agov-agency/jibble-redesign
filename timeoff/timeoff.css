@@ -40,7 +40,7 @@
 .cal > [role="row"]:last-child > * { border-bottom: 0; }
 .cal__dow { padding: var(--space-2-5) var(--space-2); font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 16px; color: var(--ink-650); text-align: center; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
 .cal__day {
-  --cal-px: var(--space-3);
+  --cal-px: var(--space-1-5);
   position: relative; min-height: 148px; padding: var(--space-2-5) var(--cal-px) var(--space-2); display: flex; flex-direction: column; gap: var(--space-1-5); min-width: 0;
   border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--surface);
 }
@@ -65,20 +65,23 @@
 .ev {
   display: flex; align-items: center; gap: var(--space-1-5); width: 100%; min-width: 0; height: 22px; padding: 0 var(--space-1-5);
   border-radius: var(--radius); font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 16px; text-align: left; color: var(--ink-750);
-  background: color-mix(in srgb, var(--c) 22%, white); transition: background-color var(--dur-fast), filter var(--dur-fast);
+  background: var(--c); transition: background-color var(--dur-fast), filter var(--dur-fast);
 }
-.ev { position: relative; overflow: clip; color: color-mix(in srgb, var(--c) 55%, #000); } /* stronger than .chip--activity so leave reads on the grid */
-/* Approved: activity-chip fill and 1px tint outline; joined ends push the outline past the clipped edge, so that side has no line */
-.ev::before { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; border: 1px solid color-mix(in srgb, var(--c) 32%, white); }
+/* Approved: solid policy colour with white text, like the dashboard's project and activity bars (every --ap-* hue is 5:1 on white) */
+.ev { position: relative; overflow: clip; color: var(--on-dark); }
+.ev .dot { background: var(--on-dark); }
+/* Outline slot: no line on solid bars; past bars draw a tint outline. Joined ends push it past the clipped edge, so that side has no line */
+.ev::before { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; border: 1px solid transparent; }
 .ev.is-cl::before { left: -9px; }
 .ev.is-cr::before { right: -9px; }
-.ev:hover, .ev.is-hot { filter: brightness(.97); }
+.ev:hover, .ev.is-hot { filter: brightness(.9); }
 .ev__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Time off that has already ended is paler, so current and upcoming leave stands out */
-/* Faded by colour, not opacity: fill and outline step down together, so a bar that runs from past days into today keeps one even edge */
-.ev.is-past { background: color-mix(in srgb, var(--c) 10%, white); color: color-mix(in srgb, var(--c) 45%, white); }
-.ev.is-past::before { border-color: color-mix(in srgb, var(--c) 20%, white); }
-.ev--pending.is-past { background: var(--surface); }
+/* Faded by colour, not opacity, so a bar that runs from past days into today keeps one even edge */
+/* Past approved bars: a lighter solid with the same white text (no coloured text, no outline) */
+.ev.is-past { background: color-mix(in srgb, var(--c) 18%, #D2D2D8); } /* pale greyish tint with white text (user decision 2026-12-17) */
+.ev.is-past:hover, .ev.is-past.is-hot { filter: brightness(.95); }
+.ev--pending.is-past { background: var(--surface); color: color-mix(in srgb, var(--c) 45%, white); }
 .ev-gap { flex: none; height: 22px; } /* keeps a multi-day bar on the same row in every day of the week */
 /* Half day: the bar is half the cell wide, always from the left (morning or afternoon alike) */
 .ev--half { width: 50%; }
@@ -90,17 +93,17 @@
 .ev.is-seam-r { width: auto; margin-right: calc(-1 * var(--cal-px)); }
 .ev.is-seam-l { margin-left: calc(-1 * var(--cal-px) - 1px); }
 /* Pending: white with a dashed outline in the policy colour, so it reads as "not settled yet"; joined ends drop their side line */
-/* The outline is drawn with dash gradients (4px dash, 4px gap) rather than border-style: dashed, so the gaps can be wider than the browser default.
-   Joined ends push the outline past the clipped edge, so that side has no line. */
-.ev--pending { --dash-h: repeating-linear-gradient(90deg, var(--c) 0 4px, transparent 4px 8px); --dash-v: repeating-linear-gradient(180deg, var(--c) 0 4px, transparent 4px 8px);
-  position: relative; overflow: clip; padding: 0 calc(var(--space-1-5) + 1px); background: var(--surface); }
-.ev--pending::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
-  background: var(--dash-h) top / 100% 1px no-repeat, var(--dash-h) bottom / 100% 1px no-repeat, var(--dash-v) left / 1px 100% no-repeat, var(--dash-v) right / 1px 100% no-repeat;
-}
-.ev--pending.is-cl::after { left: -9px; }
-.ev--pending.is-cr::after { right: -9px; }
+/* The outline is an inline SVG (.ev__dash) drawn by fitDashes() in timeoff.js: each rounded corner is one solid dash and each side
+   fits whole round-capped dashes (about 4px dash, 2px gap, like Notion Calendar), so every corner matches and nothing is cut.
+   Joined ends push the SVG past the clipped edge, so that side has no line. */
+.ev--pending { position: relative; overflow: clip; padding: 0 calc(var(--space-1-5) + 1px); background: var(--surface); }
+.ev__dash { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.ev__dash path { fill: none; stroke: var(--c); stroke-width: 1.25px; stroke-linecap: round; }
+.ev.is-cl .ev__dash { left: -9px; width: calc(100% + 9px); }
+.ev.is-cr .ev__dash { width: calc(100% + 9px); }
+.ev.is-cl.is-cr .ev__dash { width: calc(100% + 18px); }
 .ev--pending::before { content: none; }
+.ev--pending { color: color-mix(in srgb, var(--c) 55%, #000); }
 .ev--pending .dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--c); }
 .ev--pending:hover, .ev--pending.is-hot { background: color-mix(in srgb, var(--c) 8%, var(--surface)); }
 .cal__more { align-self: flex-start; padding: var(--space-0-5) var(--space-1-5); border-radius: var(--radius); font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 16px; color: var(--ink-650); }

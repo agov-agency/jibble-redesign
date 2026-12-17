@@ -191,6 +191,9 @@ button.title-go { padding: 0; font: inherit; background: none; border: 0; cursor
 .hours__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); align-items: stretch; }
 .stats { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; gap: var(--space-5) var(--space-12); margin: 0; }
 .stat { display: flex; align-items: center; gap: var(--space-4); cursor: default; }
+/* Hover background as on the Top 10 legend items; the negative margin keeps the tiles where they were. */
+.stat { padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2); margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-4)) calc(-1 * var(--space-2)) calc(-1 * var(--space-2)); border-radius: var(--radius-xl); transition: background-color var(--dur-fast); }
+.stat:hover { background: var(--surface-150); }
 /* Hovering a legend stat dims the other series in the chart to 10%. */
 .hseg { transition: opacity var(--dur-fast) ease; }
 .hours__body:has(.stat--worked:hover) .hseg:not(.hseg--worked),
@@ -327,7 +330,7 @@ button.title-go { padding: 0; font: inherit; background: none; border: 0; cursor
 }
 .map__popup .maplibregl-popup-close-button::before { transform: rotate(45deg); }
 .map__popup .maplibregl-popup-close-button::after { transform: rotate(-45deg); }
-.map__popup .maplibregl-popup-close-button:hover { background: var(--surface-hover, rgba(0,0,0,.06)); color: var(--ink); }
+.map__popup .maplibregl-popup-close-button:hover { background: var(--surface-200); color: var(--ink); }
 .map__popup .maplibregl-popup-close-button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 .map__pop-addr { margin: var(--space-0-5) 0 var(--space-2); font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 16px; color: var(--ink-muted); }
 .map__pop-grp { display: grid; gap: var(--space-0-5); margin-top: var(--space-2); }

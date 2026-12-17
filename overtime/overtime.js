@@ -275,7 +275,7 @@
     const resetTxt = db.rule.reset === "payout" ? "Unused hours are added to Payouts as due." : db.rule.reset === "carry" ? "Unused hours carry over to next year." : "Unused hours expire.";
     if (pend) {
       el.className = "ot-banner is-warn"; el.hidden = false;
-      el.innerHTML = `${icon("warning", "i i-24")}<span class="ot-banner__text"><strong>${plural(pend, "member has", "members have")} pending time off from the bank.</strong> Approve or reject ${pend === 1 ? "it" : "them"} before ${dShort(resetDay)}; balances can’t reset while requests are pending.</span><a class="link-btn" id="bannerShow" href="../timeoff/index.html?status=pending&policy=overtime#/requests">Review requests<svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>`;
+      el.innerHTML = `${icon("warning", "i i-24")}<span class="ot-banner__text"><strong>${plural(pend, "member has", "members have")} pending time off from the bank.</strong> Approve or reject ${pend === 1 ? "it" : "them"} before ${dShort(resetDay)}; balances can’t reset while requests are pending.</span><a class="btn btn--ghost btn--36" id="bannerShow" href="../timeoff/index.html?status=pending&policy=overtime#/requests">Review requests<svg class="i i-16" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>`;
     } else if (!localStorage.getItem(bannerKey)) {
       el.className = "ot-banner"; el.hidden = false;
       el.innerHTML = `${icon("info", "i i-24")}<span class="ot-banner__text"><strong>Balances reset in ${plural(days, "day")}.</strong> On ${dLong(resetDay)}, available hours return to 0. ${resetTxt}</span><button type="button" class="round-btn round-btn--36" id="bannerClose" aria-label="Dismiss" title="Dismiss">${icon("x", "i i-16")}</button>`;

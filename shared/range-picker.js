@@ -24,6 +24,9 @@ function createRangePicker(trigger, opts = {}) {
   let anchor = new Date(today.getFullYear(), today.getMonth(), 1); /* first month shown; the right grid is the next one */
   let cursor = today; /* the day that has keyboard focus */
   let hover = null;
+  /* Month/year chooser (as in date-picker.js): a month title opens the months of its year, the year title opens the decade.
+     `chooser` is null on the days view, else { view: "months" | "years", year, col } where col is the month column whose title was clicked. */
+  let chooser = null;
 
   const rangeOf = p => { const r = p.range(today); return { from: day(r.from), to: day(r.to) }; };
   const presetFor = v => v && presets.find(p => { const r = rangeOf(p); return same(r.from, v.from) && same(r.to, v.to); });
@@ -62,10 +65,33 @@ function createRangePicker(trigger, opts = {}) {
     }
     const prev = hasPrev ? `<button type="button" class="dp__nav" data-nav="-1" aria-label="Previous month">${chevron("M10 3.5L5.5 8l4.5 4.5")}</button>` : `<span class="rp__nav-gap"></span>`;
     const next = hasNext ? `<button type="button" class="dp__nav" data-nav="1" aria-label="Next month">${chevron("M6 3.5L10.5 8 6 12.5")}</button>` : `<span class="rp__nav-gap"></span>`;
-    return `<div class="rp__month"><div class="rp__head">${prev}<span class="rp__title" aria-live="polite">${MONTHS[first.getMonth()]} ${first.getFullYear()}</span>${next}</div>
+    return `<div class="rp__month"><div class="rp__head">${prev}<button type="button" class="dp__title rp__title" data-up="${+first}" aria-live="polite" aria-label="${MONTHS[first.getMonth()]} ${first.getFullYear()}, choose a month">${MONTHS[first.getMonth()].slice(0, 3)} ${first.getFullYear()}<span class="dp__title-chev">${chevron("M4.5 6.5L8 10l3.5-3.5")}</span></button>${next}</div>
       <div class="dp__week">${WEEK.map(w => `<span aria-label="${w}"><span aria-hidden="true">${w[0]}</span></span>`).join("")}</div><div class="rp__grid" role="grid">${cells}</div></div>`;
   };
+  const decade = y => Math.floor(y / 10) * 10;
+  /* The chooser spans both month columns: chevrons step a year (months) or a decade (years). */
+  const renderChooser = () => {
+    const { view, year, col } = chooser, shownMonth = monthAt(col);
+    const cells = view === "months"
+      ? MONTHS.map((n, i) => {
+          const on = shownMonth.getFullYear() === year && shownMonth.getMonth() === i, now = today.getFullYear() === year && today.getMonth() === i;
+          return `<button type="button" class="dp__cell dp__cell--wide${on ? " is-selected" : ""}${now ? " is-today" : ""}" data-m="${i}" tabindex="${on || (!shownMonth || shownMonth.getFullYear() !== year) && i === 0 ? 0 : -1}">${n}</button>`;
+        })
+      : Array.from({ length: 10 }, (_, i) => decade(year) + i).map(y =>
+          `<button type="button" class="dp__cell dp__cell--wide${shownMonth.getFullYear() === y ? " is-selected" : ""}${today.getFullYear() === y ? " is-today" : ""}" data-y="${y}" tabindex="${y === year ? 0 : -1}">${y}</button>`);
+    const step = view === "months" ? "year" : "decade";
+    const title = view === "months" ? String(year) : `${decade(year)} – ${decade(year) + 9}`;
+    monthsEl.innerHTML = `<div class="rp__chooser"><div class="rp__head">
+        <button type="button" class="dp__nav" data-cnav="-1" aria-label="Previous ${step}">${chevron("M10 3.5L5.5 8l4.5 4.5")}</button>
+        <button type="button" class="dp__title rp__title" data-cup ${view === "years" ? "disabled" : ""} aria-live="polite">${title}${view === "years" ? "" : `<span class="dp__title-chev">${chevron("M4.5 6.5L8 10l3.5-3.5")}</span>`}</button>
+        <button type="button" class="dp__nav" data-cnav="1" aria-label="Next ${step}">${chevron("M6 3.5L10.5 8 6 12.5")}</button>
+      </div><div class="dp__grid dp__grid--wide rp__choices">${cells.join("")}</div></div>`;
+  };
   const render = () => {
+    /* Hold the days view's height while the chooser shows, so the popup and its preset row don't jump. */
+    if (chooser && !monthsEl.style.minHeight) monthsEl.style.minHeight = `${monthsEl.offsetHeight}px`;
+    if (!chooser) monthsEl.style.minHeight = "";
+    if (chooser) return renderChooser();
     /* The cursor must live in a shown month so a tab stop always exists. */
     const c = new Date(cursor.getFullYear(), cursor.getMonth(), 1), a = monthAt(0), b = monthAt(shown() - 1);
     if (+c < +a || +c > +b) cursor = day(a);
@@ -80,11 +106,11 @@ function createRangePicker(trigger, opts = {}) {
     else if (lo && hi && hi < lo) [lo, hi] = [hi, lo];
     monthsEl.querySelectorAll("button.rp__cell").forEach(el => {
       const d = new Date(+el.dataset.t), isFrom = same(d, draft.from), isTo = same(d, draft.to);
-      const one = lo && hi && same(lo, hi);
-      el.classList.toggle("is-selected", isFrom || isTo);
-      el.classList.toggle("is-in", !!lo && !!hi && d > lo && d < hi);
-      el.classList.toggle("is-start", !!lo && !!hi && !one && same(d, lo));
-      el.classList.toggle("is-end", !!lo && !!hi && !one && same(d, hi));
+      /* One --primary-50 band, ends included, like the Timesheets week row; no filled ends, even while picking (a lone first day is a one-day band). */
+      const a = lo, b = hi || lo;
+      el.classList.toggle("is-in", !!a && d >= a && d <= b);
+      el.classList.toggle("is-start", !!a && same(d, a));
+      el.classList.toggle("is-end", !!a && same(d, b));
       el.classList.toggle("is-preview", preview && !!lo && !!hi && d >= lo && d <= hi);
       if (isFrom || isTo) el.setAttribute("aria-pressed", "true"); else el.removeAttribute("aria-pressed");
     });
@@ -92,18 +118,19 @@ function createRangePicker(trigger, opts = {}) {
     pop.querySelectorAll("[data-preset]").forEach(b => { const on = !!m && presets[+b.dataset.preset] === m; b.setAttribute("aria-pressed", on); b.classList.toggle("is-selected", on); });
   };
 
-  const focusCell = () => (monthsEl.querySelector('.rp__cell[tabindex="0"]') || monthsEl.querySelector("button.rp__cell"))?.focus();
+  const focusCell = () => (chooser ? monthsEl.querySelector('.rp__choices [tabindex="0"]') || monthsEl.querySelector(".rp__choices button")
+    : monthsEl.querySelector('.rp__cell[tabindex="0"]') || monthsEl.querySelector("button.rp__cell"))?.focus();
   const isOpen = () => !pop.hidden;
   const close = refocus => {
     if (!isOpen()) return;
     pop.hidden = true; trigger.setAttribute("aria-expanded", "false");
-    hover = null;
+    hover = null; chooser = null;
     if (refocus) trigger.focus();
   };
   const open = () => {
     draft = committed ? { from: new Date(committed.from), to: new Date(committed.to) } : { from: null, to: null };
     anchor = draft.from ? new Date(draft.from.getFullYear(), draft.from.getMonth(), 1) : new Date(today.getFullYear(), today.getMonth(), 1);
-    cursor = draft.from || today; hover = null; render();
+    cursor = draft.from || today; hover = null; chooser = null; render();
     pop.classList.remove("is-right", "is-up");
     pop.hidden = false; trigger.setAttribute("aria-expanded", "true");
     const box = trigger.getBoundingClientRect(), scroller = trigger.closest("dialog") || document.body, top = Math.max(0, scroller.getBoundingClientRect().top);
@@ -145,6 +172,21 @@ function createRangePicker(trigger, opts = {}) {
     if (t.dataset.preset) {
       return commit(rangeOf(presets[+t.dataset.preset]), true);
     }
+    if (t.dataset.up) { /* a month title: open its year's months */
+      const m = new Date(+t.dataset.up);
+      chooser = { view: "months", year: m.getFullYear(), col: +m === +monthAt(0) ? 0 : 1 }; render(); focusCell(); return;
+    }
+    if (t.hasAttribute("data-cup")) { chooser.view = "years"; render(); focusCell(); return; }
+    if (t.dataset.cnav) {
+      chooser.year += (chooser.view === "months" ? 1 : 10) * +t.dataset.cnav; render();
+      monthsEl.querySelector(`[data-cnav="${t.dataset.cnav}"]`)?.focus(); return;
+    }
+    if (t.dataset.y) { chooser = { ...chooser, view: "months", year: +t.dataset.y }; render(); focusCell(); return; }
+    if (t.dataset.m) { /* show the picked month in the column whose title was clicked */
+      const m = new Date(chooser.year, +t.dataset.m, 1);
+      anchor = new Date(m.getFullYear(), m.getMonth() - chooser.col, 1);
+      cursor = m; chooser = null; render(); focusCell(); return;
+    }
     if (t.dataset.nav) {
       anchor = monthAt(+t.dataset.nav); render();
       (monthsEl.querySelector(`[data-nav="${t.dataset.nav}"]`))?.focus(); return;
@@ -164,7 +206,7 @@ function createRangePicker(trigger, opts = {}) {
 
   /* Keys: arrows move a day / a week across both months, PageUp/PageDown a month, Escape discards and refocuses the trigger, Tab cycles inside. */
   pop.addEventListener("keydown", e => {
-    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(true); return; }
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (chooser) { chooser = null; render(); focusCell(); } else close(true); return; }
     if (e.key === "Tab") {
       const items = [...pop.querySelectorAll("button:not(:disabled):not([hidden])")].filter(b => b.tabIndex >= 0 && b.offsetParent !== null);
       if (!items.length) return;

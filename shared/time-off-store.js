@@ -44,7 +44,7 @@ window.JibbleTimeOff = (() => {
     { id: "vacation", name: "Vacation Leave", short: "Vacation", color: "var(--ap-blue)", allowance: 20, carryover: 5, paid: true },
     { id: "sick", name: "Sick Leave", short: "Sick", color: "var(--ap-red)", allowance: 10, paid: true },
     { id: "personal", name: "Personal Leave", short: "Personal", color: "var(--ap-purple)", allowance: 3, paid: true },
-    { id: "parental", name: "Parental Leave", short: "Parental", color: "var(--ap-turquoise)", allowance: null, paid: true },
+    { id: "parental", name: "Parental Leave", short: "Parental", color: "var(--ap-cyan)", allowance: null, paid: true },
     { id: "unpaid", name: "Unpaid Leave", short: "Unpaid", color: "var(--ap-none)", allowance: null, paid: false },
     /* Time off in lieu, paid from the member's overtime bank (overtime/). No yearly allowance here: the bank is the limit. */
     { id: "overtime", name: "Overtime Bank", short: "Overtime", color: "var(--ap-green)", allowance: null, paid: true, bank: true },

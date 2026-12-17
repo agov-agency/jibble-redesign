@@ -42,7 +42,7 @@
       <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-nav-reports"/></svg><span>Reports</span></a>
       <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-invoice"/></svg><span>Invoices</span></a>
       <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg><span>Productivity</span></a>
-      <a class="nav__item" href="#"><svg class="i" aria-hidden="true"><use href="#i-spark"/></svg><span>Jibble AI</span></a>
+      <a class="nav__item" href="../ai/index.html"><svg class="i" aria-hidden="true"><use href="#i-spark"/></svg><span>Jibble AI</span></a>
 
       <button type="button" class="nav__label nav__toggle" aria-expanded="true" aria-controls="navSettings"><span>Settings</span><svg class="i nav__chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
       <div class="nav__sub l-stack" id="navSettings">
@@ -76,7 +76,7 @@
           <div class="tabs" role="tablist" aria-label="Member timesheet" id="detailTabs">
             <button role="tab" class="tabs__tab" id="dtEntries" data-tab="entries" aria-controls="panelEntries" aria-selected="true">Time entries</button>
             <button role="tab" class="tabs__tab" id="dtPayroll" data-tab="payroll" aria-controls="panelPayroll" aria-selected="false" tabindex="-1">Payroll</button>
-            <button role="tab" class="tabs__tab" id="dtShots" data-tab="screenshots" aria-controls="panelShots" aria-selected="false" data-proto="off" tabindex="-1">Screenshots</button>
+            <button role="tab" class="tabs__tab" id="dtShots" data-tab="screenshots" aria-controls="panelShots" aria-selected="false" tabindex="-1">Screenshots</button>
           </div>
         </div>
       </div>
@@ -100,6 +100,7 @@
                 <button class="menu__opt" role="option" data-period="day">Daily<svg class="i i-16 tick" aria-hidden="true"><use href="#i-check"/></svg></button>
                 <button class="menu__opt" role="option" data-period="week">Weekly<svg class="i i-16 tick" aria-hidden="true"><use href="#i-check"/></svg></button>
                 <button class="menu__opt" role="option" data-period="month">Monthly<svg class="i i-16 tick" aria-hidden="true"><use href="#i-check"/></svg></button>
+                <button class="menu__opt" role="option" data-period="year">Yearly<svg class="i i-16 tick" aria-hidden="true"><use href="#i-check"/></svg></button>
               </div>
             </div>
             <div class="stepper">
@@ -112,7 +113,7 @@
             <div class="reveal is-hidden" id="todayWrap" inert><div><button class="btn btn--outlined btn--36" id="todayBtn">Today</button></div></div>
           </div>
           <div class="bar__group">
-            <button class="btn btn--outlined btn--36" id="exportBtn"><svg class="i i-16" aria-hidden="true"><use href="#i-download"/></svg>Export</button>
+            <button class="btn btn--outlined btn--36" id="exportBtn"><svg class="i i-16" aria-hidden="true"><use href="#i-download"/></svg>Export XLSX</button>
           </div>
         </div>
 
@@ -220,15 +221,14 @@
               <button class="round-btn round-btn--outline round-btn--36" id="dNext" aria-label="Next week"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
             </div>
             <div class="bar__group">
-              <button class="btn btn--outlined btn--36" id="historyBtn" aria-haspopup="dialog"><svg class="i i-16" aria-hidden="true"><use href="#i-history"/></svg>Change history<span class="count-pill" id="historyCount"></span></button>
               <button class="btn btn--ink btn--36" id="addTimeBtn"><svg class="i i-16" aria-hidden="true"><use href="#i-plus"/></svg>Add manual time</button>
             </div>
           </div>
 
           <div class="detail__controls" id="detailControls"></div>
 
+          <div class="days" role="tablist" aria-label="Day" id="days"></div>
           <div id="panelEntries" class="detail__panel" role="tabpanel" aria-labelledby="dtEntries">
-            <div class="days" role="tablist" aria-label="Day" id="days"></div>
             <div id="dayPanel" role="tabpanel" tabindex="-1">
               <div class="stat-cards day-totals" id="dayTotals"></div>
               <div class="entries" id="entries"></div>
@@ -257,13 +257,34 @@
 
 <div class="scrim" id="scrim" hidden></div>
 
-<!-- Change history drawer -->
-<aside class="drawer" id="historyDrawer" role="dialog" aria-modal="true" aria-labelledby="historyTitle" hidden>
+<!-- Screenshot viewer: full screen over the page -->
+<div class="viewer" id="shotViewer" role="dialog" aria-modal="true" aria-labelledby="shotViewerTitle" hidden>
+  <span class="viewer__count" id="shotViewerCount"></span>
+  <button type="button" class="viewer__btn viewer__close" id="shotViewerClose" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  <button type="button" class="viewer__btn viewer__nav viewer__nav--prev" id="shotViewerPrev" aria-label="Previous screenshot" title="Previous"><svg class="i" aria-hidden="true"><use href="#i-arrow-left"/></svg></button>
+  <figure class="viewer__stage">
+    <figcaption class="viewer__caption" id="shotViewerTitle"></figcaption>
+  </figure>
+  <button type="button" class="viewer__btn viewer__nav viewer__nav--next" id="shotViewerNext" aria-label="Next screenshot" title="Next"><svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+</div>
+
+<!-- Delete screenshot confirmation (Figma 6609:103465) -->
+<aside class="drawer drawer--confirm" id="shotDialog" role="alertdialog" aria-modal="true" aria-labelledby="shotDialogTitle" aria-describedby="shotDialogBody" hidden>
   <header class="drawer__head">
-    <h2 class="drawer__title" id="historyTitle">Change history</h2>
-    <button type="button" class="round-btn drawer__close" data-close aria-label="Close panel"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <h2 class="drawer__title" id="shotDialogTitle">Delete screenshot?</h2>
+    <button type="button" class="round-btn drawer__close" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
-  <div class="drawer__body" id="historyBody"></div>
+  <div class="drawer__body" id="shotDialogBody">
+    <p class="confirm__lead">Do note that:</p>
+    <ul class="confirm__list">
+      <li>Deleting screenshots will alert your managers.</li>
+      <li>Timesheet calculation won't be affected.</li>
+    </ul>
+  </div>
+  <footer class="drawer__foot">
+    <button class="btn btn--outlined" type="button" data-close>Cancel</button>
+    <button class="btn btn--red" type="button" id="shotDelete">Delete</button>
+  </footer>
 </aside>
 
 <!-- Add / edit time entry drawer -->
@@ -301,6 +322,23 @@
   </footer>
 </aside>
 
+<!-- Delete time entry: reason dialog -->
+<aside class="drawer drawer--confirm" id="deleteDialog" role="dialog" aria-modal="true" aria-labelledby="deleteTitle" aria-describedby="deleteText" hidden>
+  <header class="drawer__head">
+    <h2 class="drawer__title" id="deleteTitle">Reason for delete</h2>
+    <button type="button" class="round-btn drawer__close" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <form class="drawer__body" id="deleteForm" novalidate>
+    <p class="confirm__lead" id="deleteText">For transparency, changes to time entries are logged and visible to team admins and assigned managers.</p>
+    <label class="field"><span class="field__label">Reason</span><textarea name="reason" rows="3" maxlength="300" placeholder="Why are you deleting this time entry?" aria-describedby="deleteError"></textarea></label>
+    <p class="form-error" id="deleteError" role="alert" hidden>Add a reason to delete this entry.</p>
+  </form>
+  <footer class="drawer__foot">
+    <button class="btn btn--outlined" type="button" data-close>Cancel</button>
+    <button class="btn btn--red" form="deleteForm" type="submit">Delete</button>
+  </footer>
+</aside>
+
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
 <script src="../shared/avatars.js"></script>
@@ -314,6 +352,7 @@
 <script src="../shared/dropdown.js"></script>
 <script src="../shared/num-field.js"></script>
 <script src="../shared/clock-panel.js"></script>
+<script src="../shared/top-clock.js"></script>
 <script src="../shared/member-cell.js"></script>
 <script src="../shared/time-off-store.js"></script>
 <script src="timesheets.js"></script>

@@ -1,4 +1,4 @@
-/* Top bar time clock for pages with no clock of their own (Time off). Reads and writes the same session
+/* Top bar time clock for pages with no clock of their own (Time off, Overtime, Timesheets). Reads and writes the same session
    ("jb-dashboard-clock") as the Dashboard and Timesheets, so your own clock carries across pages.
    Needs topbar.js and clock-panel.js loaded first. */
 (() => {
@@ -103,7 +103,15 @@
     }
     try { sessionStorage.setItem(KEY, JSON.stringify({ day, loadedAt, activity: state.activity, project: state.project, entries: state.entries })); } catch { /* keep going without storage */ }
     render();
+    document.dispatchEvent(new CustomEvent("jb:clock-change")); /* pages that show your own entries (Timesheets) take the new state in */
   }
+  /* A page edited your entries and wrote them back to the session: take them in. */
+  document.addEventListener("jb:clock-reload", () => {
+    try {
+      const s = JSON.parse(sessionStorage.getItem(KEY));
+      if (s?.day === day && Array.isArray(s.entries) && s.entries.length) { state.entries = s.entries; state.activity = s.activity ?? state.activity; state.project = s.project ?? state.project; render(); }
+    } catch { /* storage unavailable */ }
+  });
 
   /* Activity and project chips: pick while clocked out; otherwise open the switch / end-break panel. */
   let open = null;

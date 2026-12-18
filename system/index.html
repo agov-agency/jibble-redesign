@@ -20,22 +20,8 @@
 
 <div class="ds-app">
   <aside class="ds-side">
-    <a class="ds-brand" href="#/primitives">Jibble <span>Design system</span></a>
+    <a class="ds-brand" href="#/foundations">Jibble <span>Design system</span></a>
     <nav class="ds-pages" id="pages" aria-label="Design system pages"></nav>
-    <div class="ds-side__foot">
-      <button class="btn btn--outlined btn--36 ds-edit-btn" type="button" id="editTokens" aria-controls="tokenEditor" aria-expanded="false"><svg class="i i-16" aria-hidden="true"><use href="#i-pencil"/></svg>Edit tokens<span class="count-pill count-pill--warn" data-count hidden></span></button>
-      <label class="ds-pref"><span>Preview</span>
-        <span class="field"><select id="previewSel" aria-label="Preview background">
-          <option value="plain">Plain</option>
-          <option value="page">Page</option>
-        </select></span>
-      </label>
-      <nav class="ds-side__links" aria-label="Product screens">
-        <a class="link-btn" href="../dashboard/">Dashboard</a>
-        <a class="link-btn" href="../timesheets/">Timesheets</a>
-        <a class="link-btn" href="../timeoff/">Time off</a>
-      </nav>
-    </div>
   </aside>
 
   <main class="ds-main" id="main" tabindex="-1"></main>
@@ -60,13 +46,18 @@
   </div>
   <footer class="drawer__foot">
     <button class="btn btn--outlined btn--36" type="button" data-close-drawer>Cancel</button>
-    <button class="btn btn--ink btn--36" type="button" data-close-drawer>Save</button>
+    <button class="btn btn--primary btn--36" type="button" data-close-drawer>Save</button>
   </footer>
 </aside>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script src="../shared/nav-pill.js"></script>
 <script src="../shared/seg-pill.js"></script>
+<script src="../shared/dropdown.js"></script>
+<script src="../shared/menu-motion.js"></script>
+<script src="../shared/filter-count-clear.js"></script>
+<script src="../shared/menu-search.js"></script>
+<script src="../shared/org-filter.js"></script>
 <script type="module" src="system.js"></script>
 </body>
 </html>

@@ -102,7 +102,7 @@
   sClear.addEventListener("click", () => { search.value = ""; sClear.hidden = true; search.focus(); set({ q: "" }); });
   search.addEventListener("keydown", e => { if (e.key === "Escape" && search.value) { e.preventDefault(); sClear.click(); } });
 
-  const tabs = [...document.querySelectorAll("#statusTabs .seg__opt")];
+  const tabs = [...document.querySelectorAll("#statusTabs .tabs__tab")];
   // Switching tabs keeps the selection only if that member is on the new tab.
   const setStatus = status => set({ status, sel: members.find(m => m.id === state.sel)?.status === status ? state.sel : null }, "board");
   tabs.forEach(t => t.addEventListener("click", () => setStatus(t.dataset.status)));
@@ -139,7 +139,7 @@
     const here = members;
     const n = s => here.filter(m => m.status === s).length;
     $("#nIn").textContent = n("in"); $("#nBreak").textContent = n("break"); $("#nOut").textContent = n("out");
-    tabs.forEach(t => { const on = t.dataset.status === state.status; t.setAttribute("aria-checked", on); t.tabIndex = on ? 0 : -1; });
+    tabs.forEach(t => { const on = t.dataset.status === state.status; t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1; });
 
     const q = state.q.trim().toLowerCase();
     const rows = here.filter(m => m.status === state.status && (!q || m.name.toLowerCase().includes(q)))

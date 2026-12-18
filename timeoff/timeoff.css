@@ -24,7 +24,7 @@
 .scope-row__add { margin-left: auto; }
 
 .menu--legend { min-width: 220px; }
-.menu--legend .menu__opt input:checked + .box { background: var(--c); border-color: var(--c); } /* checked box takes the policy colour, matching its chips */
+.menu--legend .menu__opt input:checked + .box { background: var(--c, var(--primary)); border-color: var(--c, var(--primary)); } /* checked box takes the policy colour, matching its chips; menus without --c (status) keep primary */
 .menu--legend .menu__meta { margin-left: auto; font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); color: var(--ink-muted); }
 
 .filter__btn--chip { background: var(--surface-150); }

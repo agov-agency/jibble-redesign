@@ -67,7 +67,7 @@
       <div class="topbar__left">
         <div class="tabs" role="tablist" aria-label="Overtime bank" id="viewTabs">
           <a role="tab" class="tabs__tab" href="#/balances" id="tabBalances" data-view="balances" aria-controls="viewBalances" aria-selected="true">Balances</a>
-          <a role="tab" class="tabs__tab" href="#/payouts" id="tabPayouts" data-view="payouts" aria-controls="viewPayouts" aria-selected="false" tabindex="-1">Payouts <span class="count-pill" id="dueCount" hidden></span></a>
+          <a role="tab" class="tabs__tab" href="#/payouts" id="tabPayouts" data-view="payouts" aria-controls="viewPayouts" aria-selected="false" tabindex="-1">Payouts <span class="count-badge" id="dueCount" hidden></span></a>
         </div>
       </div>
       <div class="topbar__right" id="topbarRight"></div>
@@ -91,7 +91,7 @@
           <button class="filter__btn filter__btn--chip" id="pendingChip" hidden><span>With pending time off</span><span class="filter__x" aria-label="Clear filter"><svg class="i i-16" aria-hidden="true"><use href="#i-x"/></svg></span></button>
           <button class="btn btn--ghost btn--36" id="balClear" hidden>Clear filters</button>
           <div class="bar__group bar__group--end">
-            <button class="btn btn--ink btn--36" data-add-toil><svg class="i i-16" aria-hidden="true"><use href="#i-plus"/></svg>Add TOIL</button>
+            <button class="btn btn--primary btn--36" data-add-toil><svg class="i i-16" aria-hidden="true"><use href="#i-plus"/></svg>Add TOIL</button>
           </div>
         </div>
         <div class="tbl-wrap" role="region" aria-label="Overtime balances" tabindex="0">
@@ -115,9 +115,9 @@
               </div>
             </div>
             <div class="stepper">
-              <button class="round-btn round-btn--outline round-btn--36" id="perPrev" aria-label="Previous month"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+              <button class="round-btn round-btn--outlined round-btn--36" id="perPrev" aria-label="Previous month"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
               <div class="filter"><button type="button" class="filter__btn" id="perBtn"><span id="perLabel" aria-live="polite"></span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button></div>
-              <button class="round-btn round-btn--outline round-btn--36" id="perNext" aria-label="Next month"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+              <button class="round-btn round-btn--outlined round-btn--36" id="perNext" aria-label="Next month"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
             </div>
             <div class="reveal is-hidden" id="perTodayWrap" inert><div><button class="btn btn--outlined btn--36" id="perToday">This month</button></div></div>
           </div>
@@ -182,7 +182,7 @@
   </form>
   <footer class="drawer__foot">
     <button class="btn btn--outlined" data-close>Cancel</button>
-    <button class="btn btn--ink" form="adjForm" type="submit">Save adjustment</button>
+    <button class="btn btn--primary" form="adjForm" type="submit">Save adjustment</button>
   </footer>
 </aside>
 
@@ -195,9 +195,9 @@
   <form class="drawer__body" id="toilForm" novalidate>
     <div class="field"><span class="field__label">Member <span class="field__aside" id="tAvail"></span></span><select id="tMember" required></select></div>
     <div class="field" id="tUnitField"><span class="field__label">Take time off in</span>
-      <div class="seg seg--full" id="tUnit" role="radiogroup" aria-label="Unit">
-        <button type="button" class="seg__opt" role="radio" aria-checked="true" data-unit="hours">Hours</button>
-        <button type="button" class="seg__opt" role="radio" aria-checked="false" tabindex="-1" data-unit="days">Days</button>
+      <div class="tabs tabs--full" id="tUnit" role="tablist" aria-label="Unit">
+        <button type="button" class="tabs__tab" role="tab" aria-selected="true" data-unit="hours">Hours</button>
+        <button type="button" class="tabs__tab" role="tab" aria-selected="false" tabindex="-1" data-unit="days">Days</button>
       </div>
     </div>
     <div class="pair" id="tDaysRow" hidden>
@@ -215,7 +215,7 @@
   </form>
   <footer class="drawer__foot">
     <button class="btn btn--outlined" data-close>Cancel</button>
-    <button class="btn btn--ink" form="toilForm" type="submit">Save</button>
+    <button class="btn btn--primary" form="toilForm" type="submit">Save</button>
   </footer>
 </aside>
 
@@ -242,10 +242,10 @@
     </fieldset>
     <div class="field"><span class="field__label">Post overtime to the bank</span><select id="rulePost"><option value="weekly">Every week, on Monday</option><option value="monthly">Every month, on the 1st</option></select></div>
     <div class="field"><span class="field__label">Members take time off in</span>
-      <div class="seg seg--full" id="ruleUnit" role="radiogroup" aria-label="Time off unit">
-        <button type="button" class="seg__opt" role="radio" data-unit="both">Hours or days</button>
-        <button type="button" class="seg__opt" role="radio" data-unit="hours">Hours</button>
-        <button type="button" class="seg__opt" role="radio" data-unit="days">Days</button>
+      <div class="tabs tabs--full" id="ruleUnit" role="tablist" aria-label="Time off unit">
+        <button type="button" class="tabs__tab" role="tab" data-unit="both">Hours or days</button>
+        <button type="button" class="tabs__tab" role="tab" data-unit="hours">Hours</button>
+        <button type="button" class="tabs__tab" role="tab" data-unit="days">Days</button>
       </div>
     </div>
     <label class="field"><span class="field__label">Hours in one day off</span><input type="number" id="ruleDay" min="1" max="24" step="0.5"></label>
@@ -254,7 +254,7 @@
   </form>
   <footer class="drawer__foot">
     <button class="btn btn--outlined" data-close>Cancel</button>
-    <button class="btn btn--ink" form="ruleForm" type="submit">Save rule</button>
+    <button class="btn btn--primary" form="ruleForm" type="submit">Save rule</button>
   </footer>
 </aside>
 

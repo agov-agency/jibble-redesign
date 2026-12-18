@@ -359,7 +359,7 @@ button.who:active { border-color: var(--pressed-support); }
 @media (max-width: 1100px) {
   .topbar__left { flex: none; }
   .topbar__right { flex: 0 1 auto; }
-  .topbar .resume-top { flex: 0 1 auto; }
+  .topbar .timer-btn--36 { flex: 0 1 auto; }
   /* The list-style entries fit the card instead of scrolling sideways: the chips column takes what is left and wraps. */
   :root[data-layout="flat"] .elist--list { min-width: 0; }
 }
@@ -385,8 +385,6 @@ button.who:active { border-color: var(--pressed-support); }
 .grid--ap td, .grid--ap thead th { text-align: left; padding: 0 var(--space-3); font-variant-numeric: tabular-nums; }
 .grid--ap .c-member { padding-left: 0; left: 56px; }
 .grid--ap .c-check { padding: 0 0 0 calc(var(--pad) - var(--space-1)); /* the 24px hit area centres a 16px box: pull back 4px so the box lines up with the no-checkbox avatar */ position: sticky; left: 0; z-index: var(--z-raised); }
-/* Nothing selectable (current week): the column keeps its width so the other columns don't jump between weeks. */
-.grid--ap.is-nocheck .c-check > * { visibility: hidden; }
 .grid--ap .c-act { padding-right: var(--pad); text-align: right; }
 .grid--ap .t.is-empty { color: var(--ink-muted); }
 .grid--ap tbody tr:hover > * { background: var(--surface-100); }
@@ -512,6 +510,7 @@ button.who:active { border-color: var(--pressed-support); }
 .heat__d[data-day] { cursor: pointer; }
 .heat__d[data-day]:hover { box-shadow: 0 0 0 1px var(--ink-750); }
 .heat__d.l1 { background: var(--primary-100); }
-.heat__d.l2 { background: var(--primary-350); }
+.heat__d.l2 { background: color-mix(in srgb, var(--primary-350) 65%, var(--primary-100)); }
 .heat__d.l3 { background: var(--primary); }
+.heat__d.is-ot { background: var(--red); }
 .heat__d.is-future { background: var(--surface-100); }

@@ -242,14 +242,14 @@
     const a = $("#clockActions");
     const resume = lastResume();
     const btns = {
-      out: `<button class="btn btn--outlined btn--lg resume" data-act="resume" title="${esc(resume.label)}" aria-label="${esc(resume.label)}">${resume.html}</button>
-            <button class="btn btn--green btn--lg" data-act="in" title="Clock in">${icon("play", "i")} <span class="clock__lbl">Clock in</span></button>`,
-      in: `<button class="btn btn--green btn--lg" data-act="switch" title="Switch">${icon("switch-activity", "i")} <span class="clock__lbl">Switch</span></button>
-           <button class="btn clock-break btn--lg" data-act="break" title="Start break">${icon("pause-fill", "i")} <span class="clock__lbl">Start break</span></button>
-           <button class="btn clock-stop btn--lg" data-act="out" title="Clock out">${icon("stop", "i")} <span class="clock__lbl">Clock out</span></button>`,
-      break: `<button class="btn btn--outlined btn--lg resume" data-act="resume" title="${esc(resume.label)}" aria-label="${esc(resume.label)}">${resume.html}</button>
-              <button class="btn btn--green btn--lg" data-act="endbreak" title="Clock in">${icon("play", "i")} <span class="clock__lbl">Clock in</span></button>
-              <button class="btn clock-stop btn--lg" data-act="out" title="Clock out">${icon("stop", "i")} <span class="clock__lbl">Clock out</span></button>`,
+      out: `<button class="btn btn--outlined btn--48 timer-btn--resume" data-act="resume" title="${esc(resume.label)}" aria-label="${esc(resume.label)}">${resume.html}</button>
+            <button class="btn timer-btn--clock-in btn--48" data-act="in" title="Clock in">${icon("play", "i")} <span class="clock__lbl">Clock in</span></button>`,
+      in: `<button class="btn timer-btn--switch btn--48" data-act="switch" title="Switch">${icon("switch-activity", "i")} <span class="clock__lbl">Switch</span></button>
+           <button class="btn timer-btn--break btn--48" data-act="break" title="Start break">${icon("pause-fill", "i")} <span class="clock__lbl">Start break</span></button>
+           <button class="btn timer-btn--clock-out btn--48" data-act="out" title="Clock out">${icon("stop", "i")} <span class="clock__lbl">Clock out</span></button>`,
+      break: `<button class="btn btn--outlined btn--48 timer-btn--resume" data-act="resume" title="${esc(resume.label)}" aria-label="${esc(resume.label)}">${resume.html}</button>
+              <button class="btn timer-btn--clock-in btn--48" data-act="endbreak" title="Clock in">${icon("play", "i")} <span class="clock__lbl">Clock in</span></button>
+              <button class="btn timer-btn--clock-out btn--48" data-act="out" title="Clock out">${icon("stop", "i")} <span class="clock__lbl">Clock out</span></button>`,
     }[st];
     const key = st + "|" + resume.label;
     if (a.dataset.st !== key) { a.innerHTML = btns; a.dataset.st = key; }
@@ -260,7 +260,7 @@
     topResume.setAttribute("aria-label", resume.label);
 
     const top = $("#topClockBtn");
-    top.className = "round-btn " + (st === "in" ? "round-btn--stop" : "round-btn--go is-pulsing");
+    top.className = "round-btn " + (st === "in" ? "timer-btn--clock-out" : "timer-btn--clock-in is-pulsing");
     top.setAttribute("aria-label", st === "in" ? "Clock out" : "Clock in");
     top.title = top.getAttribute("aria-label");
     top.innerHTML = icon(st === "in" ? "stop" : "play");
@@ -270,13 +270,13 @@
     /* On a break the top bar's Switch gives way to Resume (last activity and project, clocks in at once). */
     const sw = $("#runSwitch");
     const swLabel = st === "break" ? resume.label : "Switch";
-    sw.className = st === "break" ? "resume resume-top" : "round-btn round-btn--go";
+    sw.className = st === "break" ? "timer-btn--resume timer-btn--36" : "round-btn timer-btn--switch";
     sw.innerHTML = st === "break" ? resume.html : icon("switch-activity");
     sw.setAttribute("aria-label", swLabel);
     sw.title = swLabel;
     const rb = $("#runBreak");
     rb.innerHTML = icon(st === "break" ? "play" : "pause-fill");
-    rb.className = "round-btn " + (st === "break" ? "round-btn--go" : "round-btn--break");
+    rb.className = "round-btn " + (st === "break" ? "timer-btn--clock-in" : "timer-btn--break");
     rb.setAttribute("aria-label", st === "break" ? "Clock in" : "Start break");
     rb.title = rb.getAttribute("aria-label");
   }
@@ -376,9 +376,9 @@
     $("#nIn").textContent = by("in").length;
     $("#nBreak").textContent = by("break").length;
     $("#nOut").textContent = by("out").length;
-    document.querySelectorAll("#countTabs .seg__opt").forEach(t => {
+    document.querySelectorAll("#countTabs .tabs__tab").forEach(t => {
       const on = t.dataset.status === state.railStatus;
-      t.setAttribute("aria-checked", on); t.tabIndex = on ? 0 : -1;
+      t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1;
     });
     // Every member is rendered, grouped In → Break → Out; filterRail shows one status, or all matches while searching.
     const order = { in: 0, break: 1, out: 2 };
@@ -500,9 +500,12 @@
     ].filter(x => x.from >= T.TODAY).sort((a, b) => a.sort.localeCompare(b.sort)).slice(0, 6);
     const ul = $("#eventList");
     if (!items.length) { ul.innerHTML = `<li class="empty"><strong>Nothing coming up</strong>Approved and pending time off, and holidays, appear here.</li>`; return; }
-    const date = k => { const [mo, d] = parts(k); return `${d} ${MONTHS[mo - 1].toUpperCase()}`; };
+    const date = k => { const [mo, d] = parts(k); return `${d} ${MONTHS[mo - 1]}`; };
+    const sameMonth = (a, b) => a.slice(0, 7) === b.slice(0, 7);
     ul.innerHTML = items.map(x => {
-      const when = x.from === x.to ? `<span>${date(x.from)}</span>` : `<span>${date(x.from)}</span><span aria-hidden="true">–</span><span class="sr-only">to</span><span>${date(x.to)}</span>`;
+      const when = x.from === x.to ? `<span>${date(x.from)}</span>`
+        : sameMonth(x.from, x.to) ? `<span>${parts(x.from)[1]}<span aria-hidden="true">—</span><span class="sr-only"> to </span>${date(x.to)}</span>`
+        : `<span>${date(x.from)}</span><span aria-hidden="true">—</span><span class="sr-only">to</span><span>${date(x.to)}</span>`;
       const m = x.member;
       const av = m ? reqAvatar(m, 32, "event__av ") : "";
       const desc = m ? `<span class="event__meta"><span class="event__type" title="${esc(x.type)}">${esc(x.type)}</span><span class="tag tag--line tag--${x.status}">${x.status === "approved" ? "Approved" : "Pending"}</span></span>` : "";
@@ -671,11 +674,11 @@
   }
 
   // ---------- Wire up ----------
-  roving($("#scopeTabs"), ".seg__opt", t => {
+  roving($("#scopeTabs"), ".tabs__tab", t => {
     // FLIP: measure, re-render, then animate each widget from its old box to its new one.
     const items = [...document.querySelectorAll(".dash > .clockwrap, .dash > [data-widget]")];
     const before = new Map(items.map(el => [el, el.getBoundingClientRect()]));
-    state.scope = t.dataset.scope; setGroup($("#scopeTabs"), ".seg__opt", "aria-checked", t); renderAll();
+    state.scope = t.dataset.scope; setGroup($("#scopeTabs"), ".tabs__tab", "aria-selected", t); renderAll();
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     items.forEach(el => {
       const a = before.get(el), b = el.getBoundingClientRect();
@@ -686,9 +689,9 @@
         { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" });
     });
   });
-  roving($("#periodSeg"), ".seg__opt", t => { state.period = t.dataset.period; setGroup($("#periodSeg"), ".seg__opt", "aria-checked", t); renderAll(); });
-  roving($("#countTabs"), ".seg__opt", t => { state.railStatus = t.dataset.status; renderRail(visibleMembers(true)); });
-  setGroup($("#periodSeg"), ".seg__opt", "aria-checked", $('#periodSeg [data-period="week"]'));
+  roving($("#periodSeg"), ".tabs__tab", t => { state.period = t.dataset.period; setGroup($("#periodSeg"), ".tabs__tab", "aria-selected", t); renderAll(); });
+  roving($("#countTabs"), ".tabs__tab", t => { state.railStatus = t.dataset.status; renderRail(visibleMembers(true)); });
+  setGroup($("#periodSeg"), ".tabs__tab", "aria-selected", $('#periodSeg [data-period="week"]'));
 
   const searchInput = $("#memberSearch"), searchClear = $("#memberSearchClear");
   const setSearch = v => {

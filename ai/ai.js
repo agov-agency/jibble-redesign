@@ -1,4 +1,4 @@
-/* Jibble AI: chat history, empty state with suggested questions, conversation with an illustrative
+/* Jibble AI: chat history, empty state with the composer, conversation with an illustrative
    (canned) assistant. No backend: answers are matched by keyword from ANSWERS below. */
 (() => {
   const root = document.getElementById("content");
@@ -42,7 +42,8 @@
     [/member|invite|team/i, "To add a team member, go to People and select Invite. Enter their email or phone number and choose a role. They'll get an invite to join your organization."],
   ];
   const FALLBACK = "Here's what I found: you can manage this from Settings. If you tell me a bit more about what you're trying to do, I can point you to the exact steps.";
-  const SUGGESTIONS = [
+  // Example requests that cycle in the empty composer
+  const HINTS = [
     "Add a time entry for today",
     "Generate a timesheet report for last week",
     "How many hours have I tracked today?",
@@ -142,7 +143,7 @@ Would you like a quick overview of how invoicing works?`;
   }
 
   // Empty state → first message: the composer glides from the centre of the stage down to its dock (FLIP: it is
-  // moved to the dock, then animated from where it was), while the stage (gradient, logo, suggestions) stays on top
+  // moved to the dock, then animated from where it was), while the stage (gradient, logo) stays on top
   // as a layer and fades out. Call before openChat(); run the returned function once the chat is laid out.
   function leaveEmpty() {
     if (reduce) return null;
@@ -217,6 +218,24 @@ Would you like a quick overview of how invoicing works?`;
     prompt.style.height = Math.min(prompt.scrollHeight, 300) + "px";
   }
   prompt.addEventListener("input", syncComposer);
+
+  // Cycling example requests (CSS shows them only in the empty state while the field is empty)
+  const hintsEl = $("aiHints");
+  let hintIdx = 0;
+  const showHint = (text) => {
+    hintsEl.querySelectorAll(".composer__hint").forEach((el) => {
+      el.classList.replace("is-in", "is-out") || el.classList.add("is-out");
+      el.addEventListener("animationend", () => el.remove(), { once: true });
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) el.remove();
+    });
+    hintsEl.insertAdjacentHTML("beforeend", `<span class="composer__hint is-in">${esc(text)}</span>`);
+  };
+  showHint(HINTS[0]);
+  setInterval(() => {
+    if (!hintsEl.offsetParent || document.hidden) return; // not on screen: keep the current one
+    hintIdx = (hintIdx + 1) % HINTS.length;
+    showHint(HINTS[hintIdx]);
+  }, 3000);
   prompt.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); }
   });
@@ -275,20 +294,53 @@ Would you like a quick overview of how invoicing works?`;
     syncComposer();
   }
 
-  // Suggested questions under the composer in the empty state (as in ChatGPT): a click asks it straight away
-  const suggestEl = $("aiSuggest");
-  suggestEl.innerHTML = SUGGESTIONS.map((q) => `<li><button type="button" class="btn btn--outlined btn--36 ai__suggest-btn">${esc(q)}</button></li>`).join("");
-  suggestEl.addEventListener("click", (e) => {
-    const b = e.target.closest(".ai__suggest-btn");
-    if (b) ask(b.textContent);
-  });
-
   // ---------- Background lines (Figma "Lines": 7 strips each side) ----------
   const L = [[634.25, -519.53, "-1267.5px -448.939px", "-622.5px -94.019px"], [536.75, -456.55, "-1170px -385.955px", "-525.001px -31.034px"], [439.25, -425.52, "-1072.5px -354.921px", "-427.5px 0px"], [341.75, -440.12, "-975px -369.525px", "-330px -14.605px"], [244.25, -475.72, "-877.5px -405.125px", "-232.5px -50.204px"], [146.75, -535.96, "-780px -465.37px", "-135.001px -110.449px"], [49.25, -646.41, "-682.499px -575.817px", "-37.5px -220.896px"]];
   const R = [[-633.25, -519.53, "0px -448.939px", "0px -94.019px"], [-535.75, -456.55, "-97.5px -385.955px", "-97.5px -31.034px"], [-438.25, -425.52, "-195px -354.921px", "-195px 0px"], [-340.75, -440.12, "-292.5px -369.525px", "-292.5px -14.605px"], [-243.25, -475.72, "-390px -405.125px", "-390px -50.204px"], [-145.75, -535.96, "-487.5px -465.37px", "-487.5px -110.449px"], [-48.25, -646.41, "-585px -575.817px", "-585px -220.896px"]];
   // The innermost right strip ends exactly on the centre line, so it also draws its right edge (the centre line).
   const strip = (side) => ([x, b, m1, m2]) => `<span class="ai-bg__strip ai-bg__strip--${side}${side === "r" && x === -48.25 ? " ai-bg__strip--mid" : ""}" style="--x:${x}px;--b:${b}px;--m1:${m1};--m2:${m2}"></span>`;
   $("aiBgLines").innerHTML = L.map(strip("l")).join("") + R.map(strip("r")).join("");
+
+  // Stretch the 1184×704 Figma background to the stage's full width and height
+  const bgEl = $("aiBg"), bgArt = $("aiBgArt");
+  let bgFrozen = false;
+  new ResizeObserver(([e]) => {
+    const { width, height } = e.contentRect;
+    if (bgFrozen || !width || !height) return;
+    bgEl.style.setProperty("--ai-bg-sx", (width / 1184).toFixed(4));
+    bgEl.style.setProperty("--ai-bg-sy", (height / 704).toFixed(4));
+  }).observe(bgEl);
+
+  // Sidebar collapse: resizing the background every frame re-rasterizes its masks, blends and SVGs (~70ms a frame).
+  // While the rail animates, the box is frozen at its wider size, anchored right, and the art follows the stage with
+  // a composited transform only; the normal layout comes back once the transition ends.
+  cb.addEventListener("click", () => {
+    if (bgFrozen || !bgEl.clientWidth) return;
+    const startW = bgEl.clientWidth, h = bgEl.clientHeight, oldSide = $("app").querySelector(".sidebar").getBoundingClientRect().width;
+    const t = app.getAnimations().find((a) => a.transitionProperty === "grid-template-columns");
+    if (!t) return;
+    const endW = startW + oldSide - (parseFloat(getComputedStyle(app).getPropertyValue("--sidebar-w")) || oldSide);
+    const W = Math.max(startW, endW);
+    bgFrozen = true;
+    bgEl.style.left = "auto"; bgEl.style.width = `${W}px`;
+    bgArt.style.willChange = "transform";
+    let raf;
+    const follow = () => {
+      const w = stage.clientWidth;
+      bgArt.style.transform = `translateX(${(W - w) / 2}px) scale(${w / 1184}, ${h / 704})`;
+      raf = requestAnimationFrame(follow);
+    };
+    follow();
+    const done = () => {
+      cancelAnimationFrame(raf);
+      bgFrozen = false;
+      bgEl.style.left = bgEl.style.width = bgArt.style.transform = bgArt.style.willChange = "";
+      // The box may end at the frozen size, so the observer won't fire: set the scale here.
+      bgEl.style.setProperty("--ai-bg-sx", (bgEl.clientWidth / 1184).toFixed(4));
+      bgEl.style.setProperty("--ai-bg-sy", (bgEl.clientHeight / 704).toFixed(4));
+    };
+    t.finished.then(done, done);
+  });
 
   function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
 

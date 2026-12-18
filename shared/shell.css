@@ -1,8 +1,8 @@
 /* Shared app shell and controls: sidebar, top bar, tabs, clock control, buttons, segmented control, filter menus. Figma concept language. Used by Dashboard and Timesheets. */
 
 /* ---------- Cursor ---------- */
-/* The default arrow with an orange (--primary #FC6300) fill and a white outline. Hotspot is the tip. Pointer, text and other cursors stay native. */
-:root { --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='24' viewBox='0 0 20 24'%3E%3Cpath d='M2 1.6V18.4l4.2-4 2.8 6.6 3-1.3-2.8-6.5h5.9z' fill='%23FC6300' stroke='%23fff' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") 2 2, default; }
+/* A rounded triangular pointer (no tail) with an orange (--primary #FC6300) fill, white outline and soft shadow. Hotspot is the tip. Pointer, text and other cursors stay native. */
+:root { --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M4.6 4.1 20 11.2 12.9 13.3 9.8 20.1z' fill='%23000' fill-opacity='.18' stroke='%23000' stroke-opacity='.18' stroke-width='3' stroke-linejoin='round' transform='translate(0 .8)'/%3E%3Cpath d='M4.6 4.1 20 11.2 12.9 13.3 9.8 20.1z' fill='%23FC6300' stroke='%23fff' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") 4 4, default; }
 html, body { cursor: var(--cursor-arrow); }
 
 /* ---------- Shell ---------- */
@@ -220,17 +220,17 @@ html, body { cursor: var(--cursor-arrow); }
 .chip:hover { filter: brightness(.97); }
 
 /* Resume: clock back in with the last activity and project (chips), or plain "Resume" when there were none. */
-.resume { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
-.resume__chips { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; }
-.resume > .i { width: 20px; height: 20px; color: var(--green); flex: none; }
-.resume .chip:hover { filter: none; }
-.resume-top {
+.timer-btn--resume { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.timer-btn__chips { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.timer-btn--resume > .i { width: 20px; height: 20px; color: var(--green); flex: none; }
+.timer-btn--resume .chip:hover { filter: none; }
+.timer-btn--36 {
   height: 36px; padding: 0 5px; gap: var(--space-0-5); flex: none; /* ds-allow: optical: chips 6px from the top, bottom and right (5px + 1px border); the play glyph's 7px air puts it ~13px from the left and ~6px before the chips, so inside never exceeds outside */
   border: 1px solid var(--border-control); border-radius: var(--radius-pill);
   background: var(--surface); color: var(--ink); font-size: var(--text-sm);
   transition: border-color var(--dur-fast), background-color var(--dur-fast);
 }
-.resume-top:hover { border-color: var(--hover-support); background: var(--surface-100); }
+.timer-btn--36:hover { border-color: var(--hover-support); background: var(--surface-100); }
 /* Clocked out, the top bar's Resume shows the last activity and project, so the pickers step aside. */
 [data-clock="out"] .clockctl { display: none; }
 
@@ -240,22 +240,10 @@ html, body { cursor: var(--cursor-arrow); }
   transition: background-color var(--dur-fast), color var(--dur-fast), transform var(--dur-instant);
 }
 .round-btn:active { transform: scale(.96); }
-.round-btn--go { background: var(--green); color: var(--surface); }
-.round-btn--go:hover { background: var(--green-hover); }
-/* .is-pulsing: a Green Tint halo breathes around a green .btn or .round-btn to invite the tap (Clock in only).
-   A box-shadow, so it follows the button's own shape (circle or pill) and sits behind its fill. */
-.is-pulsing { box-shadow: 0 0 0 6px var(--green-tint); }
-@media (prefers-reduced-motion: no-preference) {
-  .is-pulsing { animation: pulse-halo 1.6s ease-in-out infinite alternate; }
-}
-@keyframes pulse-halo {
-  from { box-shadow: 0 0 0 3px var(--green-tint); }
-  to { box-shadow: 0 0 0 9px var(--green-tint); }
-}
-.round-btn--stop { background: var(--red); color: var(--surface); }
-.round-btn--stop:hover { background: var(--red-hover); }
-.round-btn--ghost { color: var(--green); border: 1px solid var(--border-control); }
-.round-btn--ghost:hover { border-color: var(--hover-support); color: var(--green-text); }
+.timer-btn--switch, .timer-btn--clock-in { background: var(--green); color: var(--surface); }
+.timer-btn--switch:hover, .timer-btn--clock-in:hover { background: var(--green-hover); }
+.timer-btn--clock-out { background: var(--red); color: var(--surface); }
+.timer-btn--clock-out:hover { background: var(--red-hover); }
 .round-btn--member { width: 36px; height: 36px; background: var(--green-tint); color: var(--green); }
 .round-btn--member:hover { background: var(--green-tint); color: var(--green-text); filter: brightness(.97); }
 .round-btn--member .i--16 { width: 16px; height: 16px; }
@@ -304,19 +292,17 @@ html, body { cursor: var(--cursor-arrow); }
 .btn:active { transform: scale(.98); }
 .btn--outlined { border: 1px solid var(--border-control); background: var(--surface); color: var(--ink); }
 .btn--outlined:hover { border-color: var(--hover-support); background: var(--surface-100); }
-.btn--green { background: var(--green); color: var(--surface); }
-.btn--green:hover { background: var(--green-hover); }
-.btn--ink { background: var(--ink); color: var(--surface); }
-.btn--ink:hover { background: var(--ink-hover); }
+.btn--primary { background: var(--ink); color: var(--surface); }
+.btn--primary:hover { background: var(--ink-hover); }
 /* Optical padding, set by Clock in: the visible content sits about as far from the sides as the label's caps sit from the top
    and bottom (40px: ~15-16px, 36px: ~13px, 48px: ~18px), and an icon reads ~7px from its label (4px gap + the glyph's own air).
    A leading icon carries ~3px of air and the label's last glyph ~1px, so with an icon the sides are 12/15 (40px) and 10/13 (36px). :where keeps these at class weight, so variants
-   (.btn--36, .btn--lg, .btn--icon, .btn--danger-text, the clock card) still override them. */
+   (.btn--36, .btn--48, .btn--icon, .btn--destructive-text, the clock card) still override them. */
 .btn:where(:has(> .i:first-child)) { padding-inline: var(--space-3) 15px; } /* ds-allow: optical: the label's ink then sits ~15px from the right, as the glyph's from the left */
-.btn--lg { height: 48px; padding: 0 18px; font-size: var(--text-md); } /* ds-allow: optical, matches Clock in (see above) */
-.btn--lg:where(:has(> .i:first-child)) { padding-left: var(--space-3); }
+.btn--48 { height: 48px; padding: 0 18px; font-size: var(--text-md); } /* ds-allow: optical, matches Clock in (see above) */
+.btn--48:where(:has(> .i:first-child)) { padding-left: var(--space-3); }
 /* Optical: the 1.5px bottom inset lifts the content box 0.75px, which centres the label's caps; the icon's ink centres on the line box, so 0.75px down puts it on the same cap-height centre. Icon-only buttons have no label to match. */
-.btn:not(.btn--icon, .btn--lg) > .i { translate: 0 0.75px; } /* .btn--lg (Clock in) sets 16px text on a filled play glyph and already centres */
+.btn:not(.btn--icon, .btn--48) > .i { translate: 0 0.75px; } /* .btn--48 (Clock in) sets 16px text on a filled play glyph and already centres */
 
 /* Top bar ladder (DESIGN.md, Layout): tighter padding, then tab padding, then "Last out" moves into the clock control's tooltip and accessible name. */
 .content { flex: 1; padding: var(--space-6) var(--pad) 0; }
@@ -334,31 +320,17 @@ html, body { cursor: var(--cursor-arrow); }
 /* Text styles (DESIGN.md frontmatter). body-2-slim: secondary 12px text. */
 .text-body-2-slim { font-size: var(--text-xs); line-height: var(--leading-xs); font-weight: var(--weight-light); letter-spacing: var(--tracking-wide); }
 
-.seg { display: inline-flex; padding: var(--space-0-5); background: var(--surface-150); border-radius: var(--radius-md); }
-.seg__opt { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: var(--space-1-5) var(--space-4); border-radius: var(--radius-sm); color: var(--ink-650); line-height: var(--leading-sm); transition: background-color var(--dur-fast), color var(--dur-fast); }
-.seg__opt:hover { color: var(--ink); background: var(--surface-200); }
-.seg__opt[aria-checked="true"] { background: var(--surface); color: var(--ink); }
-.seg--full { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
-.seg--full .seg__opt { text-align: center; padding: var(--space-1-5) var(--space-2); }
-.seg[hidden] { display: none; }
-/* Count chip inside a segment (Figma: tab Chip). Gray by default; the checked option tints it by tone. */
-.seg__opt:has(.seg__count) { gap: var(--space-2); }
-.seg__count {
-  display: inline-flex; align-items: center; justify-content: center; min-width: 22px; padding: 0 var(--space-2) 2px;
-  border-radius: var(--radius-pill); background: var(--surface); color: var(--ink-650);
-  font-variant-numeric: tabular-nums; transition: background-color var(--dur-fast), color var(--dur-fast);
-}
-.seg__opt[aria-checked="true"] .seg__count { background: var(--surface-200); color: var(--ink); } /* white pill behind: chip goes gray to stay visible */
-/* Same chip in top bar tabs (.tabs): white on the gray track, gray on the active tab. */
-.tabs__tab .count-pill { height: 18px; min-width: 18px; margin-left: var(--space-1); padding: 0 5px; border-radius: var(--radius-pill); font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 18px; background: var(--surface); color: var(--ink); transition: background-color var(--dur-fast); } /* ds-allow: 5px sides make an 18px pill round with one digit */
-.tabs__tab[aria-selected="true"] .count-pill { background: var(--surface-200); }
-.seg__opt[aria-checked="true"] .seg__count[data-tone="green"] { background: var(--green-tint); color: var(--green-text); }
-.seg__opt[aria-checked="true"] .seg__count[data-tone="yellow"] { background: var(--yellow-tint); color: var(--yellow-text); }
-/* Animated selection (shared/seg-pill.js): the white tab is one pill that slides between options,
-   in segmented controls (.seg) and top bar tabs (.tabs) alike. */
-.seg.has-pill, .tabs.has-pill { position: relative; }
-.seg.has-pill .seg__opt, .tabs.has-pill .tabs__tab { position: relative; z-index: var(--z-raised); }
-.seg.has-pill .seg__opt[aria-checked="true"], .tabs.has-pill .tabs__tab[aria-selected="true"] { background: transparent; }
+/* Count chip in tabs (Figma: tab Chip): white on the gray track, gray on the active tab; data-tone tints it for the selected tab. */
+.tabs__tab .count-badge { height: 18px; min-width: 18px; margin-left: var(--space-1); padding: 0 5px; border-radius: var(--radius-pill); font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 18px; background: var(--surface); color: var(--ink); transition: background-color var(--dur-fast); } /* ds-allow: 5px sides make an 18px pill round with one digit */
+.tabs__tab[aria-selected="true"] .count-badge { background: var(--surface-200); }
+.tabs--full { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.tabs--full .tabs__tab { text-align: center; padding: var(--space-1-5) var(--space-2); }
+.tabs__tab[aria-selected="true"] .count-badge[data-tone="green"] { background: var(--green-tint); color: var(--green-text); }
+.tabs__tab[aria-selected="true"] .count-badge[data-tone="yellow"] { background: var(--yellow-tint); color: var(--yellow-text); }
+/* Animated selection (shared/seg-pill.js): the white tab is one pill that slides between tabs. */
+.tabs.has-pill { position: relative; }
+.tabs.has-pill .tabs__tab { position: relative; z-index: var(--z-raised); }
+.tabs.has-pill .tabs__tab[aria-selected="true"] { background: transparent; }
 .seg__pill { position: absolute; top: 0; left: 0; background: var(--surface); border-radius: var(--radius-sm); pointer-events: none; transition: transform var(--dur-slow) var(--ease-emphasized), width var(--dur-slow) var(--ease-emphasized); }
 .seg__pill.is-instant { transition: none; }
 
@@ -742,8 +714,8 @@ html, body { cursor: var(--cursor-arrow); }
 .clockrun__now .chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 1151px) { .clockrun__now { display: none; } }
 .clockrun__time { margin-right: var(--space-2); font-size: var(--text-md); line-height: 20px; font-weight: var(--weight-medium); color: var(--ink); font-variant-numeric: tabular-nums; }
-.round-btn--break { background: var(--yellow); color: var(--surface); }
-.round-btn--break:hover { filter: brightness(.95); }
+.timer-btn--break { background: var(--yellow); color: var(--surface); }
+.round-btn.timer-btn--break:hover { filter: brightness(.95); }
 [data-clock="in"] .clockctl, [data-clock="break"] .clockctl { display: none; }
 [data-clock="in"] #topClockBtn, [data-clock="break"] #topClockBtn { display: none; }
 [data-clock="in"] .topbar__last, [data-clock="break"] .topbar__last { display: none; }
@@ -752,7 +724,7 @@ html, body { cursor: var(--cursor-arrow); }
 /* Every top bar button is 36px tall (round buttons take the 36px size and its 16px icon). */
 .topbar .round-btn { width: 36px; height: 36px; }
 .topbar .round-btn .i { width: 16px; height: 16px; }
-.round-btn--break { transition: background-color var(--dur-fast), color var(--dur-fast), transform var(--dur-instant), filter var(--dur-fast); }
+.round-btn.timer-btn--break { transition: background-color var(--dur-fast), color var(--dur-fast), transform var(--dur-instant), filter var(--dur-fast); }
 
 /* Clock state swap (Clock in / Resume / break / Clock out), run as a view transition by jbClockSwap (topbar.js).
    Every top bar clock control has its own transition name. The controls morph: the new ones fly out of the
@@ -763,7 +735,7 @@ html, body { cursor: var(--cursor-arrow); }
 #clockCtl { view-transition-name: tc-ctl; }
 #runTime { view-transition-name: tc-time; }
 #runSwitch { view-transition-name: tc-switch; }
-#runSwitch.resume { view-transition-name: tc-swresume; }
+#runSwitch.timer-btn--resume { view-transition-name: tc-swresume; }
 #runBreak { view-transition-name: tc-break; }
 #runStop { view-transition-name: tc-stop; }
 #topResumeBtn { view-transition-name: tc-resume; }

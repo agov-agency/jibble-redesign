@@ -24,13 +24,13 @@
       </div>
       <div class="clockrun" id="clockRun" hidden>
         <span class="clockrun__time" id="runTime" role="timer" aria-live="off">0:00:00</span>
-        <span class="resume__chips clockrun__now" id="runNow" hidden></span>
-        <button class="round-btn round-btn--go" id="runSwitch" aria-label="Switch" title="Switch"><svg class="i" aria-hidden="true"><use href="#i-switch-activity"/></svg></button>
-        <button class="round-btn round-btn--break" id="runBreak" aria-label="Start break" title="Start break"><svg class="i" aria-hidden="true"><use href="#i-pause-fill"/></svg></button>
-        <button class="round-btn round-btn--stop" id="runStop" aria-label="Clock out" title="Clock out"><svg class="i" aria-hidden="true"><use href="#i-stop"/></svg></button>
+        <span class="timer-btn__chips clockrun__now" id="runNow" hidden></span>
+        <button class="round-btn timer-btn--switch" id="runSwitch" aria-label="Switch" title="Switch"><svg class="i" aria-hidden="true"><use href="#i-switch-activity"/></svg></button>
+        <button class="round-btn timer-btn--break" id="runBreak" aria-label="Start break" title="Start break"><svg class="i" aria-hidden="true"><use href="#i-pause-fill"/></svg></button>
+        <button class="round-btn timer-btn--clock-out" id="runStop" aria-label="Clock out" title="Clock out"><svg class="i" aria-hidden="true"><use href="#i-stop"/></svg></button>
       </div>
-      <button class="resume resume-top" id="topResumeBtn" hidden></button>
-      <button class="round-btn round-btn--go is-pulsing" id="topClockBtn" aria-label="Clock in"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
+      <button class="timer-btn--resume timer-btn--36" id="topResumeBtn" hidden></button>
+      <button class="round-btn timer-btn--clock-in is-pulsing" id="topClockBtn" aria-label="Clock in"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
       <button class="round-btn round-btn--member" id="boardBtn" aria-label="Clock in for other members" title="Clock in for other members"><svg class="i i--16" aria-hidden="true"><use href="#i-member-board"/></svg></button>
   `;
   // Profile lives at the bottom of the sidebar.

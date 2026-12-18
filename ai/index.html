@@ -67,7 +67,7 @@
     <!-- Top bar -->
     <header class="topbar">
       <div class="ai__titlebar">
-        <button type="button" class="round-btn round-btn--outline round-btn--36 ai__history-open" id="aiHistoryOpen" aria-label="Show chats" title="Show chats" aria-controls="aiHistory" aria-expanded="false"><span class="ai__burger" aria-hidden="true"><i></i><i></i><i></i></span></button>
+        <button type="button" class="round-btn round-btn--outlined round-btn--36 ai__history-open" id="aiHistoryOpen" aria-label="Show chats" title="Show chats" aria-controls="aiHistory" aria-expanded="false"><span class="ai__burger" aria-hidden="true"><i></i><i></i><i></i></span></button>
         <h1 class="topbar__title">Jibble AI</h1>
       </div>
       <div class="topbar__right" id="topbarRight"></div>
@@ -98,18 +98,20 @@
         <!-- Empty state: gradient stage with the composer -->
         <div class="ai__stage" id="aiStage">
           <div class="ai-bg" id="aiBg" aria-hidden="true">
-            <div class="ai-bg__blob"><div><img src="./assets/bg-blob.svg" alt=""></div></div>
-            <div class="ai-bg__pixels"><div><img src="./assets/bg-pixels.svg" alt=""></div></div>
-            <div class="ai-bg__glow"><div><img src="./assets/bg-glow.svg" alt=""></div></div>
-            <div class="ai-bg__lines" id="aiBgLines"></div>
-            <div class="ai-bg__veil"><img src="./assets/bg-veil.svg" alt=""></div>
+            <div class="ai-bg__art" id="aiBgArt">
+              <div class="ai-bg__left"><div><img src="./assets/bg-left.svg" alt=""></div></div>
+              <div class="ai-bg__right"><div><img src="./assets/bg-right.svg" alt=""></div></div>
+              <div class="ai-bg__pixels"><div><img src="./assets/bg-pixels.svg" alt=""></div></div>
+              <div class="ai-bg__glow"><div><img src="./assets/bg-glow.svg" alt=""></div></div>
+              <div class="ai-bg__lines" id="aiBgLines"></div>
+              <div class="ai-bg__veil"><img src="./assets/bg-veil.svg" alt=""></div>
+            </div>
           </div>
           <div class="ai__hero">
             <img class="ai__mark" src="./assets/ai-mark.svg" alt="" width="58" height="56">
             <h2 class="sr-only">Ask Jibble AI</h2>
             <div class="ai__ask">
               <div class="ai__composer-slot" id="aiSlotEmpty"></div>
-              <ul class="ai__suggest" id="aiSuggest" aria-label="Suggested questions"></ul>
             </div>
           </div>
         </div>
@@ -125,11 +127,12 @@
           <div class="composer__field">
             <label class="sr-only" for="aiPrompt">Message Jibble AI</label>
             <textarea id="aiPrompt" rows="2" placeholder="Ask Jibble AI"></textarea>
+            <div class="composer__hints" id="aiHints" aria-hidden="true"></div>
           </div>
           <div class="composer__bar">
             <div class="composer__actions">
-            <button type="button" class="round-btn round-btn--outline round-btn--36 composer__mic" id="aiMic" data-soon="Voice input" aria-label="Voice input" title="Voice input"><span class="ai-ico ai-ico--16" style="--src:url(./assets/mic.svg)" aria-hidden="true"></span></button>
-            <button type="submit" class="btn btn--ink btn--icon composer__send" id="aiSend" aria-label="Send" title="Send" disabled><span class="ai-ico ai-ico--20 composer__ico-send" style="--src:url(./assets/arrow-up.svg)" aria-hidden="true"></span><svg class="i composer__ico-stop" aria-hidden="true"><use href="#i-stop"/></svg></button>
+            <button type="button" class="round-btn round-btn--outlined round-btn--36 composer__mic" id="aiMic" data-soon="Voice input" aria-label="Voice input" title="Voice input"><span class="ai-ico ai-ico--16" style="--src:url(./assets/mic.svg)" aria-hidden="true"></span></button>
+            <button type="submit" class="btn btn--primary btn--icon composer__send" id="aiSend" aria-label="Send" title="Send" disabled><span class="ai-ico ai-ico--20 composer__ico-send" style="--src:url(./assets/arrow-up.svg)" aria-hidden="true"></span><svg class="i composer__ico-stop" aria-hidden="true"><use href="#i-stop"/></svg></button>
             </div>
           </div>
           </div>

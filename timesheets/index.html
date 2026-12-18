@@ -72,7 +72,7 @@
         </div>
         <!-- Member detail -->
         <div class="detail-nav" id="detailNav" hidden>
-          <a class="round-btn round-btn--outline" id="backBtn" href="#/overview" aria-label="Back to timesheets" title="Back to timesheets"><svg class="i" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
+          <a class="round-btn round-btn--outlined" id="backBtn" href="#/overview" aria-label="Back to timesheets" title="Back to timesheets"><svg class="i" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
           <div class="tabs" role="tablist" aria-label="Member timesheet" id="detailTabs">
             <button role="tab" class="tabs__tab" id="dtEntries" data-tab="entries" aria-controls="panelEntries" aria-selected="true">Time entries</button>
             <button role="tab" class="tabs__tab" id="dtPayroll" data-tab="payroll" aria-controls="panelPayroll" aria-selected="false" tabindex="-1">Payroll</button>
@@ -88,9 +88,9 @@
       <!-- ============ Timesheets list ============ -->
       <section id="viewList" class="view" role="tabpanel" aria-labelledby="tabOverview">
         <h1 class="sr-only">Timesheets</h1>
-        <div class="seg scope-switch" role="radiogroup" aria-label="Members shown" id="scopeSeg">
-          <button role="radio" class="seg__opt" aria-checked="true" data-scope="org">Organization</button>
-          <button role="radio" class="seg__opt" aria-checked="false" data-scope="managed" tabindex="-1">Managed by me</button>
+        <div class="tabs scope-switch" role="tablist" aria-label="Members shown" id="scopeSeg">
+          <button role="tab" class="tabs__tab" aria-selected="true" data-scope="org">Organization</button>
+          <button role="tab" class="tabs__tab" aria-selected="false" data-scope="managed" tabindex="-1">Managed by me</button>
         </div>
         <div class="bar">
           <div class="bar__group">
@@ -104,11 +104,11 @@
               </div>
             </div>
             <div class="stepper">
-              <button class="round-btn round-btn--outline round-btn--36" id="prevBtn" aria-label="Previous week"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+              <button class="round-btn round-btn--outlined round-btn--36" id="prevBtn" aria-label="Previous week"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
               <div class="filter">
                 <button type="button" class="filter__btn" id="rangeBtn"><span id="rangeLabel">16 Nov – 22 Nov</span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
               </div>
-              <button class="round-btn round-btn--outline round-btn--36" id="nextBtn" aria-label="Next week"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+              <button class="round-btn round-btn--outlined round-btn--36" id="nextBtn" aria-label="Next week"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
             </div>
             <div class="reveal is-hidden" id="todayWrap" inert><div><button class="btn btn--outlined btn--36" id="todayBtn">Today</button></div></div>
           </div>
@@ -130,7 +130,7 @@
             <div class="menu" id="statusMenu" role="dialog" aria-label="Statuses" hidden></div>
           </div>
           <div class="filter">
-            <button class="round-btn round-btn--outline round-btn--36" id="addFilterBtn" aria-label="More filters" title="More filters" aria-haspopup="dialog" aria-expanded="false" aria-controls="addFilterMenu"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
+            <button class="round-btn round-btn--outlined round-btn--36" id="addFilterBtn" aria-label="More filters" title="More filters" aria-haspopup="dialog" aria-expanded="false" aria-controls="addFilterMenu"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
             <div class="menu is-right" id="addFilterMenu" role="dialog" aria-label="More filters" hidden></div>
           </div>
           <button class="btn btn--ghost btn--36" id="clearAll" hidden>Clear filters</button>
@@ -169,11 +169,11 @@
           <div class="bar">
             <div class="bar__group">
               <div class="stepper">
-                <button class="round-btn round-btn--outline round-btn--36" id="apPrev" aria-label="Previous pay period"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+                <button class="round-btn round-btn--outlined round-btn--36" id="apPrev" aria-label="Previous pay period"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
                 <div class="filter">
                   <button type="button" class="filter__btn" id="apRangeBtn"><span id="apRange" aria-live="polite"></span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
                 </div>
-                <button class="round-btn round-btn--outline round-btn--36" id="apNext" aria-label="Next pay period"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+                <button class="round-btn round-btn--outlined round-btn--36" id="apNext" aria-label="Next pay period"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
               </div>
               <div class="reveal is-hidden" id="apCurrentWrap" inert><div><button class="btn btn--outlined btn--36" id="apCurrent">This week</button></div></div>
             </div>
@@ -204,7 +204,7 @@
           </svg>
           <h2 class="state__title">No pay periods set up yet</h2>
           <p class="state__text">Process timesheets for payroll with fixed pay periods and approval workflows.</p>
-          <button class="btn btn--ink" id="payPeriodsBtn">Set up Pay Periods</button>
+          <button class="btn btn--primary" id="payPeriodsBtn">Set up Pay Periods</button>
         </div>
       </section>
 
@@ -213,15 +213,15 @@
         <div class="detail__main">
           <div class="bar">
             <div class="stepper">
-              <button class="round-btn round-btn--outline round-btn--36" id="dPrev" aria-label="Previous week"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+              <button class="round-btn round-btn--outlined round-btn--36" id="dPrev" aria-label="Previous week"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
               <div class="filter">
                 <button class="filter__btn" id="dRangeBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="dCalMenu"><span id="dRangeLabel"></span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
                 <div class="menu menu--cal" id="dCalMenu" role="dialog" aria-label="Choose week" hidden></div>
               </div>
-              <button class="round-btn round-btn--outline round-btn--36" id="dNext" aria-label="Next week"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+              <button class="round-btn round-btn--outlined round-btn--36" id="dNext" aria-label="Next week"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
             </div>
             <div class="bar__group">
-              <button class="btn btn--ink btn--36" id="addTimeBtn"><svg class="i i-16" aria-hidden="true"><use href="#i-plus"/></svg>Add manual time</button>
+              <button class="btn btn--primary btn--36" id="addTimeBtn"><svg class="i i-16" aria-hidden="true"><use href="#i-plus"/></svg>Add manual time</button>
             </div>
           </div>
 
@@ -283,7 +283,7 @@
   </div>
   <footer class="drawer__foot">
     <button class="btn btn--outlined" type="button" data-close>Cancel</button>
-    <button class="btn btn--red" type="button" id="shotDelete">Delete</button>
+    <button class="btn btn--destructive" type="button" id="shotDelete">Delete</button>
   </footer>
 </aside>
 
@@ -295,14 +295,14 @@
   </header>
   <form class="drawer__body" id="entryForm" novalidate>
     <div class="clock-member" id="entryWho"></div>
-    <div class="seg seg--full" role="radiogroup" aria-label="Entry kind" id="kindSeg">
-      <button type="button" role="radio" class="seg__opt" data-kind="time" aria-checked="true">Time entry</button>
-      <button type="button" role="radio" class="seg__opt" data-kind="hours" aria-checked="false" tabindex="-1">Hour entry</button>
+    <div class="tabs tabs--full" role="tablist" aria-label="Entry kind" id="kindSeg">
+      <button type="button" role="tab" class="tabs__tab" data-kind="time" aria-selected="true">Time entry</button>
+      <button type="button" role="tab" class="tabs__tab" data-kind="hours" aria-selected="false" tabindex="-1">Hour entry</button>
     </div>
-    <div class="seg seg--full" role="radiogroup" aria-label="Entry type" id="typeSeg">
-      <button type="button" role="radio" class="seg__opt" data-type="in" aria-checked="true">In</button>
-      <button type="button" role="radio" class="seg__opt" data-type="break" aria-checked="false" tabindex="-1">Break</button>
-      <button type="button" role="radio" class="seg__opt" data-type="out" aria-checked="false" tabindex="-1">Out</button>
+    <div class="tabs tabs--full" role="tablist" aria-label="Entry type" id="typeSeg">
+      <button type="button" role="tab" class="tabs__tab" data-type="in" aria-selected="true">In</button>
+      <button type="button" role="tab" class="tabs__tab" data-type="break" aria-selected="false" tabindex="-1">Break</button>
+      <button type="button" role="tab" class="tabs__tab" data-type="out" aria-selected="false" tabindex="-1">Out</button>
     </div>
     <div class="pair">
       <div class="field"><span class="field__label">Date</span><input type="date" name="date" required></div>
@@ -316,9 +316,9 @@
     <p class="form-error" id="entryError" role="alert" hidden></p>
   </form>
   <footer class="drawer__foot">
-    <button class="btn btn--danger-text" type="button" id="entryDelete" hidden>Delete</button>
+    <button class="btn btn--destructive-text" type="button" id="entryDelete" hidden>Delete</button>
     <button class="btn btn--outlined" data-close>Cancel</button>
-    <button class="btn btn--ink" form="entryForm" type="submit" id="entrySave">Save</button>
+    <button class="btn btn--primary" form="entryForm" type="submit" id="entrySave">Save</button>
   </footer>
 </aside>
 
@@ -335,7 +335,7 @@
   </form>
   <footer class="drawer__foot">
     <button class="btn btn--outlined" type="button" data-close>Cancel</button>
-    <button class="btn btn--red" form="deleteForm" type="submit">Delete</button>
+    <button class="btn btn--destructive" form="deleteForm" type="submit">Delete</button>
   </footer>
 </aside>
 

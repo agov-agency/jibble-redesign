@@ -698,8 +698,9 @@
       const c = compute(m, d), { col, row } = heatPos(d, days[0]), v = trackedOf(c);
       if (v) tracked++;
       const off = c.info.timeoff ? TIME_OFF_NAME[c.info.timeoff] : c.info.holiday ? "Public Holiday" : c.info.rest ? "Rest day" : "";
-      const cls = c.info.future ? "is-future" : `l${heatLevel(v, c.target)}`;
-      const data = c.info.future ? "" : ` data-tip="${fmtDay(d)} · ${v ? hmm(v) : off || "No time"}" data-day="${m.id}|${key(d)}"`;
+      const ot = c.info.future ? 0 : otOf(payroll(c)); /* any overtime that day turns the cell red */
+      const cls = c.info.future ? "is-future" : ot ? "is-ot" : `l${heatLevel(v, c.target)}`;
+      const data = c.info.future ? "" : ` data-tip="${fmtDay(d)} · ${v ? hmm(v) : off || "No time"}${ot ? ` (${hmm(ot)} overtime)` : ""}" data-day="${m.id}|${key(d)}"`;
       return `<span class="heat__d ${cls}" style="grid-area:${row}/${col}"${data}></span>`;
     }).join("");
     return `<div class="heat" style="--weeks:${heatWeeks(days)}" role="img" aria-label="${esc(m.name)}, ${days[0].getFullYear()}: time tracked on ${tracked} ${tracked === 1 ? "day" : "days"}">${labels}${cells}</div>`;
@@ -1007,7 +1008,7 @@
     const slot = s => {
       if (s.kind === "shot") {
         const at = clockShort(s.t + shift);
-        return `<li class="shot"><button type="button" class="shot__open" data-shot-open="${s.k}" aria-label="Open screenshot taken at ${at}"><img class="shot__img" src="${s.img}" alt="" loading="lazy" decoding="async"></button><span class="shot__time">${at}</span><button type="button" class="round-btn round-btn--outline shot__del" data-shot-del="${s.k}" aria-label="Delete screenshot taken at ${at}" title="Delete">${icon("trash", "i i-16")}</button></li>`;
+        return `<li class="shot"><button type="button" class="shot__open" data-shot-open="${s.k}" aria-label="Open screenshot taken at ${at}"><img class="shot__img" src="${s.img}" alt="" loading="lazy" decoding="async"></button><span class="shot__time">${at}</span><button type="button" class="round-btn round-btn--outlined shot__del" data-shot-del="${s.k}" aria-label="Delete screenshot taken at ${at}" title="Delete">${icon("trash", "i i-16")}</button></li>`;
       }
       if (s.kind === "break") return `<li class="shot shot--note"><img src="assets/icon-start-break.svg" alt="" width="32" height="32"><span>On break</span></li>`;
       if (s.kind === "deleted") return `<li class="shot shot--note shot--deleted"><img src="assets/icon-no-image.svg" alt="" width="32" height="32"><span>Screenshot deleted</span></li>`;
@@ -1128,7 +1129,7 @@
     el.classList.remove("is-closing"); $("#scrim").classList.remove("is-closing");
     $("#scrim").hidden = false; el.hidden = false; openDrawer = el;
     document.querySelector(".app").inert = true;
-    (el.querySelector("[aria-checked=true], input:not([type=hidden]):not([disabled]), select, button:not([data-close])") || el).focus();
+    (el.querySelector("[aria-selected=true], [aria-checked=true], input:not([type=hidden]):not([disabled]), select, button:not([data-close])") || el).focus();
   }
   function closeDrawer() {
     if (!openDrawer) return;
@@ -1157,18 +1158,18 @@
   $$("#entryForm select[data-combo]").forEach(enhanceDropdownSelect);
   enhanceDateInput(entryForm.date, "Date");
   function setKind(kind) {
-    $$("#kindSeg .seg__opt").forEach(b => { const on = b.dataset.kind === kind; b.setAttribute("aria-checked", on); b.tabIndex = on ? 0 : -1; });
+    $$("#kindSeg .tabs__tab").forEach(b => { const on = b.dataset.kind === kind; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
     $("#typeSeg").hidden = kind === "hours";
     $("#timeField").hidden = kind === "hours";
     $("#durField").hidden = kind !== "hours";
     syncTypeFields();
   }
   function setType(type) {
-    $$("#typeSeg .seg__opt").forEach(b => { const on = b.dataset.type === type; b.setAttribute("aria-checked", on); b.tabIndex = on ? 0 : -1; });
+    $$("#typeSeg .tabs__tab").forEach(b => { const on = b.dataset.type === type; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
     syncTypeFields();
   }
-  const curKind = () => $("#kindSeg [aria-checked=true]").dataset.kind;
-  const curType = () => curKind() === "hours" ? "hours" : $("#typeSeg [aria-checked=true]").dataset.type;
+  const curKind = () => $("#kindSeg [aria-selected=true]").dataset.kind;
+  const curType = () => curKind() === "hours" ? "hours" : $("#typeSeg [aria-selected=true]").dataset.type;
   function syncTypeFields() {
     const t = curType();
     $$("#entryForm [data-for]").forEach(f => { f.hidden = !f.dataset.for.split(" ").includes(t); });
@@ -1202,8 +1203,8 @@
     $$("#entryForm [aria-invalid]").forEach(x => x.removeAttribute("aria-invalid"));
     showDrawer($("#entryDrawer"), from);
   }
-  roving($("#kindSeg"), ".seg__opt", b => setKind(b.dataset.kind));
-  roving($("#typeSeg"), ".seg__opt", b => setType(b.dataset.type));
+  roving($("#kindSeg"), ".tabs__tab", b => setKind(b.dataset.kind));
+  roving($("#typeSeg"), ".tabs__tab", b => setType(b.dataset.type));
   entryForm.addEventListener("submit", e => {
     e.preventDefault();
     const err = msg => { const p = $("#entryError"); p.textContent = msg; p.hidden = false; };
@@ -1469,7 +1470,6 @@
       <td>${v(t.tracked)}</td><td>${v(t.regular)}</td><td>${v(t.ot)}</td><td>${v(t.off)}</td>
       <td><span class="tag tag--line tag--st-${st}">${AP_STATUS[st]}</span></td>
       <td class="c-act">${apCan(st) ? `<button class="btn btn--positive btn--icon" data-approve="${m.id}" aria-label="Approve ${esc(m.name)}" title="Approve">${icon("check")}</button>` : st === "approved" ? `<button class="btn btn--outlined btn--icon" data-reopen="${m.id}" aria-label="Reopen ${esc(m.name)}" title="Reopen">${icon("history")}</button>` : ""}</td></tr>`).join("");
-    $("#apGrid").classList.toggle("is-nocheck", !act.length);
     $("#apEmpty").hidden = list.length > 0; $("#apGridWrap").hidden = !list.length;
     if (!list.length) $("#apEmpty").innerHTML = `<strong>No members match</strong>Try another search, status or filter.`;
     const some = act.some(x => AP.sel.has(x.m.id));
@@ -1611,9 +1611,9 @@
   $("#rangeBtn").addEventListener("click", () => closeMenus(false));
   rangePicker = createDatePicker($("#rangeBtn"), { value: state.anchor, mode: () => state.period === "year" ? "year" : state.period === "month" ? "month" : state.period === "week" ? "week" : "day", label: () => rangeLabel(periodDays()), onChange: d => { state.anchor = d; renderList(); } });
   rangePicker.value = state.anchor; $("#rangeLabel").textContent = rangeLabel();
-  roving($("#scopeSeg"), ".seg__opt", b => {
+  roving($("#scopeSeg"), ".tabs__tab", b => {
     state.scope = b.dataset.scope; state.page = 1;
-    $$("#scopeSeg .seg__opt").forEach(x => { const on = x === b; x.setAttribute("aria-checked", on); x.tabIndex = on ? 0 : -1; });
+    $$("#scopeSeg .tabs__tab").forEach(x => { const on = x === b; x.setAttribute("aria-selected", on); x.tabIndex = on ? 0 : -1; });
     renderList(); renderFilters();
   });
   $("#exportBtn").addEventListener("click", () => toast("Export isn't part of this prototype."));

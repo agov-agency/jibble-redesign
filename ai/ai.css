@@ -95,23 +95,26 @@
 .ai__hero { margin-top: calc(-1 * (56px + var(--space-10))); }
 .ai__mark { display: block; width: 58px; height: 56px; }
 .ai__composer-slot { width: 100%; }
-/* Suggested questions: shared outlined buttons (.btn--outlined.btn--36) in a centred, wrapping row under the composer.
-   Positioned out of flow so the composer stays centred on the stage. */
 .ai__ask { position: relative; width: 100%; }
-.ai__suggest {
-  position: absolute; top: calc(100% + var(--space-6)); left: 0; right: 0;
-  display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin: 0; padding: 0; list-style: none;
-}
 
-/* Gradient background: layers and geometry from Figma "bg" (6591:94269), anchored to the stage's bottom and centre */
+/* Gradient background: Figma "bg" (6622:47548), drawn at its 1184×704 frame size and stretched to the stage's full width
+   and height (ai.js sets --ai-bg-sx / --ai-bg-sy), so the orange and purple corners always sit in the stage's corners */
 .ai-bg { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; contain: strict; } /* repaints stay inside the background */
+.ai-bg__art {
+  position: absolute; left: 50%; bottom: 0; width: 1184px; height: 704px;
+  translate: -50% 0; transform: scale(var(--ai-bg-sx, 1), var(--ai-bg-sy, 1)); transform-origin: 50% 100%;
+}
 .ai-bg img { position: absolute; display: block; max-width: none; }
-.ai-bg > div { position: absolute; display: flex; align-items: center; justify-content: center; }
-.ai-bg > div > div { position: relative; flex: none; }
+.ai-bg__art > div { position: absolute; display: flex; align-items: center; justify-content: center; }
+.ai-bg__art > div > div { position: relative; flex: none; }
 
-.ai-bg__blob { left: 50%; bottom: -245.47px; width: 662.026px; height: 403.468px; translate: -50% 0; } /* centred under the composer (Figma had it 38px right and tilted) */
-.ai-bg__blob > div { width: 637.632px; height: 365.682px; }
-.ai-bg__blob img { left: -31.37%; top: -54.69%; width: 162.74%; height: 209.38%; }
+/* Corner blobs: orange bottom-left, purple bottom-right */
+.ai-bg__left { left: -348.07px; bottom: -516.73px; width: 1086.751px; height: 906.674px; }
+.ai-bg__left > div { width: 863.126px; height: 561.376px; transform: rotate(-145.41deg) skewX(-7.49deg) scaleY(-.99); }
+.ai-bg__left img { left: -46.34%; top: -71.25%; width: 192.68%; height: 242.5%; }
+.ai-bg__right { right: -409.71px; bottom: -565.01px; width: 1182.027px; height: 972.375px; }
+.ai-bg__right > div { width: 978.859px; height: 561.376px; transform: rotate(-34.59deg) skewX(7.49deg) scaleY(.99); }
+.ai-bg__right img { left: -40.86%; top: -71.25%; width: 181.72%; height: 242.5%; }
 
 .ai-bg__pixels { left: 50%; bottom: -423.57px; width: 947.694px; height: 1221.985px; translate: -50% 0; mix-blend-mode: plus-lighter; }
 .ai-bg__pixels > div {
@@ -120,20 +123,16 @@
 }
 .ai-bg__pixels img { left: -28.91%; top: -22.42%; width: 157.82%; height: 144.84%; }
 
-.ai-bg__glow { left: 50%; bottom: -223px; width: 548px; height: 347px; translate: -50% 0; mix-blend-mode: multiply; }
-.ai-bg__glow > div { width: 548px; height: 347px; transform: scaleY(-1) rotate(180deg); }
-.ai-bg__glow img { left: -33.63%; top: -53.11%; width: 167.26%; height: 206.22%; }
+.ai-bg__glow { left: 50%; bottom: -140px; width: 620.455px; height: 393px; translate: -50% 0; mix-blend-mode: multiply; }
+.ai-bg__glow > div { width: 620.455px; height: 393px; transform: scaleY(-1) rotate(180deg); }
+.ai-bg__glow img { left: -29.7%; top: -46.9%; width: 159.4%; height: 193.8%; }
 
-/* Color breathing: the blobs, pixels and glow rise and brighten, then sink part way and dim (one 15s loop).
-   transform is free on these wrappers (pixels and glow position with the translate property). */
-.ai-bg__blob, .ai-bg__pixels, .ai-bg__glow { animation: ai-bg-rise 15s ease-in-out infinite both; }
-@keyframes ai-bg-rise {
-  0%, 100% { opacity: .6; transform: translateY(15%); } /* lowest point: still visible, never fully gone */
-  40%, 60% { opacity: 1; transform: translateY(0); }
+/* The 14 strips span 1365px edge to edge in Figma; the group is squeezed to the 1184px frame so they spread evenly from
+   the stage's left edge to its right edge (the frame itself is stretched to the stage, see .ai-bg__art) */
+.ai-bg__lines {
+  position: absolute; top: 0; bottom: 0; left: 50%; width: 1365px; display: block !important;
+  translate: -50% 0; transform: scaleX(calc(1184 / 1365));
 }
-
-/* The 14 strips keep their Figma spacing (1365px edge to edge), centred on the stage; they are not stretched to its width */
-.ai-bg__lines { position: absolute; inset: 0; display: block !important; }
 .ai-bg__strip {
   position: absolute; left: calc(50% + var(--x)); bottom: var(--b); width: 97.5px; height: 1010.594px; translate: -50% 0;
   /* A thin white edge, no gradient fill */
@@ -146,8 +145,8 @@
 .ai-bg__strip--r { --side: url(./assets/bg-lines-mask-right.svg); }
 .ai-bg__strip--mid { border-right: 1px solid #fff; } /* the centre line */
 
-.ai-bg__veil { left: -25.5px; right: -26.5px; top: -395px; height: 1007px; display: block !important; }
-.ai-bg__veil img { left: -23.81%; top: -29.79%; width: 147.62%; height: 159.58%; }
+.ai-bg__veil { left: -25.5px; right: -26.5px; top: -155px; height: 1007px; display: block !important; }
+.ai-bg__veil img { left: -24.27%; top: -29.79%; width: 148.54%; height: 159.58%; }
 
 /* ---------- Composer ---------- */
 .composer {
@@ -162,6 +161,19 @@
   font: inherit; font-size: var(--text-sm); line-height: var(--leading-sm); color: var(--ink); caret-color: var(--ink); outline: none;
 }
 .composer textarea::placeholder { color: var(--ink-muted); opacity: 1; }
+/* Empty state: example requests cycle in place of the placeholder (ai.js). The current one moves up and fades out,
+   the next moves in from below and fades in. The real placeholder stays for screen readers, only painted transparent. */
+.composer__hints { display: none; position: absolute; top: var(--space-4); left: var(--space-6); right: var(--space-6); pointer-events: none; }
+.content.ai[data-state="empty"] .composer:has(textarea:placeholder-shown) .composer__hints { display: block; }
+.content.ai[data-state="empty"] .composer textarea:placeholder-shown::placeholder { color: transparent; }
+.composer__hint {
+  position: absolute; left: 0; right: 0; top: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-size: var(--text-sm); line-height: var(--leading-sm); color: var(--ink-muted);
+}
+.composer__hint.is-in { animation: ai-hint-in var(--dur-page) var(--ease-out) var(--dur-fast) both; }
+.composer__hint.is-out { animation: ai-hint-out var(--dur-slow) var(--ease-in) forwards; }
+@keyframes ai-hint-in { from { opacity: 0; translate: 0 10px; } }
+@keyframes ai-hint-out { to { opacity: 0; translate: 0 -10px; } }
 .composer textarea:focus-visible { box-shadow: none; } /* the composer itself is the field: no global focus ring on the bare textarea */
 
 .composer__bar {
@@ -234,7 +246,7 @@
 @keyframes ai-msg-in { from { opacity: 0; translate: 0 var(--space-2); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .ai-bg__blob, .ai-bg__pixels, .ai-bg__glow { animation: none; }
+  .composer__hint.is-in { animation: none; } /* hints swap in place; ai.js drops the old one at once */
   .composer .composer__send { transition-duration: 0s !important; }
   .msg--wait .ai-ico { animation-duration: 3s; }
   .msg.is-new { animation: none; }

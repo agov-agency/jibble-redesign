@@ -2,6 +2,21 @@
 
 Started 2026-12-04. Goal: every page is assembled from `shared/` (tokens, motion, layouts, components), and the system can be viewed and edited in the browser at `/system/`.
 
+## Component naming
+
+Use Title Case for catalog headings and variant names. Use a singular name for a single control, such as Timer Button. Keep collective labels such as Tabs and Icons. Keep product copy in sentence case.
+
+Use lowercase CSS class names with hyphens. Write elements as `block__element` and modifiers as `block--variant`. Name variants by role or action, and use pixel values for size modifiers. Keep display labels separate from selectors and token names.
+
+| Component | Variant | Example classes |
+|---|---|---|
+| Button | Primary | `btn btn--primary` |
+| Button | Destructive Text | `btn btn--destructive-text` |
+| Round Button | Outlined | `round-btn round-btn--outlined round-btn--28` |
+| Timer Button | Clock In | `btn timer-btn--clock-in btn--48` |
+| Timer Button | Switch | `round-btn timer-btn--switch` |
+| Count Badge | Default | `count-badge` |
+
 ## Audit (CSS of `shared/`, `dashboard/`, `timesheets/`, `timeoff/`, 1,672 lines)
 
 | Area | Found | Verdict |
@@ -14,7 +29,7 @@ Started 2026-12-04. Goal: every page is assembled from `shared/` (tokens, motion
 | Z-index | 13 raw values (0–95) spread across files. | Named layers added (`--z-*`). |
 | Motion | 10 durations (.08s–.24s, `.15s` 47×), 3 near-identical custom curves + `ease`. 14 page-specific keyframes. Reduced motion handled ad hoc. | Tokens: 4 durations, 3 easings. Shared keyframes + reduced-motion in `shared/motion.css`. |
 | Layout | No layout primitives; each page builds its own flex/grid (`.bar`, `.grid`, `.stats`…). | `shared/layout.css`: stack, cluster, grid, sidebar, split, center. |
-| Components | Shared: btn, round-btn, icon-btn, link-btn, tabs, seg, filter, menu, dd, dp, box/check, field, field-search, tag, chip, avatar, pager, drawer, toast, tooltip, state. Page-local but generic: `.tag--approved/pending` (timeoff **and** dashboard), `.count-pill--warn`, `.kv`, `.legend`, `.card`/`.widget`, `.tbl`/`.etable`. | Promote the duplicated ones in step 3. |
+| Components | Shared: btn, round-btn, icon-btn, link-btn, tabs, seg, filter, menu, dd, dp, box/check, field, field-search, tag, chip, avatar, pager, drawer, toast, tooltip, state. Page-local but generic: `.tag--approved/pending` (timeoff **and** dashboard), `.count-badge--warn`, `.kv`, `.legend`, `.card`/`.widget`, `.tbl`/`.etable`. | Promote the duplicated ones in step 3. |
 | Icons | SVG `<symbol>` sprite is pasted into each page (33/54/52 symbols). | Move to one `shared/icons.svg` in step 3. |
 
 ## What changed now (steps 1–2, additive, no screen affected)

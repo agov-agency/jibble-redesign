@@ -6,10 +6,6 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const icon = (id, size = 16) => `<svg class="i${size === 16 ? " i-16" : ""}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
-const store = {
-  get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
-  set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
-};
 
 /* ================= Tokens ================= */
 const tokens = new Map();
@@ -64,152 +60,207 @@ const dis = (ctx) => (ctx.state.disabled ? " disabled" : "");
 
 const REQ = [["--pending", "Pending"], ["--approved", "Approved"], ["--rejected", "Rejected"], ["--cancelled", "Cancelled"]];
 const PERIOD = [["open", "Open"], ["progress", "In progress"], ["approved", "Approved"], ["reopened", "Reopened"]];
+const roundButton = {
+  sizes: [["28", "round-btn--28"], ["36", "round-btn--36"], ["40", ""]], size: "40",
+  cell: (c, _r, ctx) => `<button class="round-btn ${c.cls} ${ctx.cls}" type="button" aria-label="${c.a}"${dis(ctx)}>${icon(c.i, ctx.size === "40" ? 20 : 16)}</button>`,
+};
+
 const SPECS = {
   button: {
     title: "Button",
     states: ["Disabled"],
-    sizes: [["36", "btn--36"], ["40", ""], ["48", "btn--lg"]], size: "40",
+    sizes: [["36", "btn--36"], ["40", ""]], size: "40", split: true,
     cols: [
-      { cap: ".btn--ink", cls: "btn--ink", label: "Save" },
-      { cap: ".btn--outlined", cls: "btn--outlined", label: "Cancel" },
-      { cap: ".btn--positive", cls: "btn--positive", label: "Approve" },
-      { cap: ".btn--green", cls: "btn--green", label: "Clock in" },
-      { cap: ".btn--ghost", cls: "btn--ghost", label: "Clear filters" },
-      { cap: ".btn--danger-text", cls: "btn--danger-text", label: "Delete" },
-    ],
-    rows: ["", "left", "right"],
-    cell: (c, row, ctx) => `<button class="btn ${c.cls} ${ctx.cls}" type="button"${dis(ctx)}>${row === "left" ? icon("plus") : ""}${c.label}${row === "right" ? icon("chevron-down") : ""}</button>`,
-    note: "One primary (<code>.btn--ink</code>) per area. 40px default, 36px in toolbars and drawer footers, 48px only for Clock in. <code>.btn--positive</code> keeps white text at AA; plain green does not.",
-  },
-  "round-button": {
-    title: "Round button",
-    states: ["Disabled"],
-    sizes: [["36", "round-btn--36"], ["40", ""]], size: "40",
-    cols: [
-      { cap: "--go", cls: "round-btn--go", i: "play", a: "Clock in" },
-      { cap: "--stop", cls: "round-btn--stop", i: "stop", a: "Clock out" },
-      { cap: "--break", cls: "round-btn--break", i: "pause", a: "Break" },
-      { cap: "--ghost", cls: "round-btn--ghost", i: "play", a: "Start" },
-      { cap: "--outline", cls: "round-btn--outline", i: "chevron-left", a: "Previous" },
+      { cap: "Primary", cls: "btn--primary", label: "Save" },
+      { cap: "Outlined", cls: "btn--outlined", label: "Cancel" },
+      { cap: "Positive", cls: "btn--positive", label: "Approve" },
+      { cap: "Ghost", cls: "btn--ghost", label: "Clear filters" },
+      { cap: "Destructive Text", cls: "btn--destructive-text", label: "Delete" },
     ],
     rows: [""],
-    cell: (c, _r, ctx) => `<button class="round-btn ${c.cls} ${ctx.cls}" type="button" aria-label="${c.a}"${dis(ctx)}>${icon(c.i, ctx.size === "36" ? 16 : 20)}</button>`,
-    note: "Icon only, always with <code>aria-label</code>. Disabled: filled variants take the Disabled fill and Ink subtle icon; outlined ones a Surface 200 border and hover-key icon.",
+    cell: (c, _row, ctx) => `<button class="${["btn", c.cls, ctx.cls].filter(Boolean).join(" ")}" type="button"${dis(ctx)}>${c.label}</button>`,
+    note: "One primary (<code>.btn--primary</code>) per area. 40px default, 36px in toolbars and drawer footers. <code>.btn--positive</code> keeps white text at AA; plain green does not.",
+    sections: [{
+      ...roundButton,
+      title: "Round button",
+      states: ["Disabled"],
+      cols: [{ cls: "round-btn--outlined", i: "chevron-left", a: "Previous" }],
+      rows: [""],
+      description: "Icon only, always with <code>aria-label</code>. Use the outlined variant for secondary actions.",
+    }, {
+      title: "Icon button",
+      states: ["Disabled"],
+      choiceLabel: "icon",
+      choices: [["Close", "close"], ["Search", "search"], ["Calendar", "calendar"]],
+      cols: [{}],
+      rows: [""],
+      cell: (_c, _r, ctx) => {
+        const [name, label] = { close: ["x", "Close"], search: ["search", "Search"], calendar: ["calendar", "Calendar"] }[ctx.choice];
+        return `<button class="icon-btn" type="button" aria-label="${label}"${dis(ctx)}>${icon(name, 20)}</button>`;
+      },
+      note: "28px quiet action, muted until hover. Always with <code>aria-label</code>.",
+    }],
   },
-  "pulsing-button": {
-    title: "Pulsing button",
-    free: () => `<div class="ds-pulse-demo">
-      <button class="round-btn round-btn--go is-pulsing" type="button" aria-label="Clock in">${icon("play", 20)}</button>
-      <button class="btn btn--green btn--lg is-pulsing" type="button">${icon("play")} Clock in</button></div>`,
-    note: "<code>.is-pulsing</code> on a green <code>.round-btn--go</code> or <code>.btn--green</code>: a Green Tint halo breathes 3–9px around the button (1.6s, alternate) and follows its shape. Clock in only, one per view area. Still under reduced motion.",
-  },
-  "icon-button": {
-    title: "Icon button",
-    states: ["Disabled"],
-    cols: [{ cap: "close", i: "x" }, { cap: "search", i: "search" }, { cap: "calendar", i: "calendar" }],
-    rows: [""],
-    cell: (c, _r, ctx) => `<button class="icon-btn" type="button" aria-label="${c.cap}"${dis(ctx)}>${icon(c.i, 20)}</button>`,
-    note: "28px quiet action, muted until hover.",
+  "timer-buttons": {
+    title: "Timer Button",
+    sections: [
+      {
+        title: "Clock In",
+        free: () => `<div class="ds-pulse-demo">
+          <button class="round-btn round-btn--36 timer-btn--clock-in is-pulsing" type="button" aria-label="Clock in">${icon("play", 16)}</button>
+          <button class="btn timer-btn--clock-in btn--48 is-pulsing" type="button">${icon("play", 20)} Clock in</button></div>`,
+        note: "Use one Clock In button per view. The halo stays still with reduced motion.",
+      },
+      /* Round in the top bar; wide with a label in the dashboard's timer widget (icons as there). */
+      ...[
+        ["Break", "break", "pause-fill", "Start break"],
+        ["Switch", "switch", "switch-activity", "Switch"],
+        ["Clock Out", "clock-out", "stop", "Clock out"],
+      ].map(([title, variant, ic, label]) => ({
+        title,
+        free: () => `<div class="ds-pulse-demo">
+          <button class="round-btn round-btn--36 timer-btn--${variant}" type="button" aria-label="${label}">${icon(ic, 16)}</button>
+          <button class="btn timer-btn--${variant} btn--48" type="button">${icon(ic, 20)} ${label}</button></div>`,
+      })),
+      {
+        title: "Resume",
+        free: () => `<button class="timer-btn--resume timer-btn--36" type="button" aria-label="Resume Sales, Website">${icon("play")}<span class="timer-btn__chips"><span class="chip chip--activity" style="--chip: var(--ap-orange)"><span>Sales</span></span><span class="chip chip--project"><span>Website</span></span></span></button>`,
+      },
+    ],
   },
   checkbox: {
     title: "Checkbox",
-    cols: [
-      { cap: "Unchecked" }, { cap: "Checked", on: true }, { cap: "Indeterminate", ind: true },
-      { cap: "Disabled", d: true }, { cap: "Disabled checked", d: true, on: true },
-    ],
-    rows: ["label", "bare"],
-    cell: (c, row) => row === "bare"
-      ? `<label class="check check--bare"><input type="checkbox" aria-label="Select row"${c.on ? " checked" : ""}${c.d ? " disabled" : ""}${c.ind ? " data-ind" : ""}><span class="box">${icon("check")}</span></label>`
-      : `<label class="check"><input type="checkbox"${c.on ? " checked" : ""}${c.d ? " disabled" : ""}${c.ind ? " data-ind" : ""}><span class="box">${icon("check")}</span>Include breaks</label>`,
-    note: "<code>.check + .box</code>. Rows: with label, and <code>.check--bare</code> for table rows (label goes in <code>aria-label</code>).",
+    states: ["Disabled"],
+    cols: [{}],
+    rows: [""],
+    cell: (_c, _row, ctx) => `<label class="check"><input type="checkbox"${ctx.state.checked ? " checked" : ""}${dis(ctx)}><span class="box">${icon("check")}</span>Include breaks</label>`,
+    mount: (sec) => {
+      const input = sec.querySelector(".ds-comp__body input");
+      input.addEventListener("change", () => {
+        sec._ui.state.checked = input.checked;
+        input.toggleAttribute("checked", input.checked);
+        sec._code = snippetOf(sec);
+        renderCode(sec);
+      });
+    },
   },
   input: {
     title: "Input",
+    split: true,
     states: ["Disabled"],
     cols: [
-      { cap: "Empty", html: `<input type="text" placeholder="Add a note">` },
-      { cap: "Filled", html: `<input type="text" value="Website redesign">` },
+      { cap: "Text Field", html: `<input type="text" placeholder="Add a note">` },
       { cap: "Invalid", html: `<input type="text" value="25:00" aria-invalid="true">`, hint: `<p class="fs__hint is-error">Enter a time under 24:00.</p>` },
-      { cap: "Select", html: `<select><option>Vacation</option><option>Sick leave</option></select>` },
-      { cap: "Textarea", html: `<textarea placeholder="Reason"></textarea>` },
+      { cap: "Select", html: `<select data-no-search data-label="Select"><option value="">Select a type</option><option>Vacation</option><option>Sick leave</option></select>` },
+      { cap: "Text Area", html: `<textarea placeholder="Reason"></textarea>` },
+      { cap: "Search", search: true },
     ],
     rows: [""],
-    cell: (c, _r, ctx) => `<label class="field" style="width:100%"><span class="field__label">${c.cap}${c.cap === "Empty" ? ' <span class="field__aside">Optional</span>' : ""}</span>${c.html.replace(/^<(input|select|textarea)/, `<$1${dis(ctx)}`)}${c.hint || ""}</label>`,
+    /* Select is the shared dropdown (shared/dropdown.js) enhancing a <select>, never the native picker. A div wrapper, since a label would forward clicks to the hidden select. */
+    cell: (c, _r, ctx) => { if (c.search) return `<label class="field-search" style="width:100%">${icon("search")}<input type="search" placeholder="Search members" aria-label="Search members"${dis(ctx)}></label>`; const tag = c.cap === "Select" ? "div" : "label"; return `<${tag} class="field" style="width:100%"><span class="field__label">${c.cap}${c.cap === "Text Field" ? ' <span class="field__aside">Optional</span>' : ""}</span>${c.html.replace(/^<(input|select|textarea)/, `<$1${dis(ctx)}`)}${c.hint || ""}</${tag}>`; },
+    mount: (sec) => $$("select", sec).forEach((sel) => window.enhanceDropdownSelect?.(sel)),
     note: "<code>.field</code> wraps label, control and hint. Focus: Primary 100 border and orange caret, no ring. Error: <code>aria-invalid</code> + <code>.fs__hint.is-error</code>. Disabled: Disabled fill, Ink subtle text and label.",
   },
-  search: {
-    title: "Search",
-    cols: [{ cap: ".field-search" }],
-    rows: [""],
-    cell: () => `<label class="field-search" style="width:100%">${icon("search")}<input type="search" placeholder="Search members" aria-label="Search members"></label>`,
-  },
   "filter-button": {
-    title: "Filter button",
-    cols: [
-      { cap: "Default", html: `<button class="filter__btn" type="button" aria-expanded="false">Weekly ${icon("chevron-down")}</button>` },
-      { cap: "Open", html: `<button class="filter__btn" type="button" aria-expanded="true">Weekly ${icon("chevron-down")}</button>` },
-      { cap: "Selected", html: `<button class="filter__btn is-active" type="button" aria-expanded="false">Statuses <span class="filter__count">2</span>${icon("chevron-down")}</button>` },
-      { cap: "Add filter", html: `<button class="filter__btn filter__btn--add" type="button">${icon("plus")}Add filter</button>` },
-    ],
-    rows: [""],
-    cell: (c) => c.html,
-    note: "Toolbar filters. The menu behaviour comes from <code>shared/dropdown.js</code>.",
-  },
-  segmented: {
-    title: "Segmented control",
-    free: () => `<div class="l-stack" style="--gap: var(--space-4)"><div class="seg" role="radiogroup" aria-label="Range" data-demo="seg"><button class="seg__opt" role="radio" aria-checked="false">Day</button><button class="seg__opt" role="radio" aria-checked="true">Week</button><button class="seg__opt" role="radio" aria-checked="false">Month</button></div>
-      <div class="seg seg--full" role="radiogroup" aria-label="Type" data-demo="seg" style="max-width: 360px"><button class="seg__opt" role="radio" aria-checked="true">Paid</button><button class="seg__opt" role="radio" aria-checked="false">Unpaid</button></div></div>`,
-    note: "<code>.seg</code> switches a view inside a card or panel; <code>.seg--full</code> fills the width in forms.",
+    title: "Filter",
+    free: () => `<div class="filter" data-demo-filter></div>`,
+    code: `<div class="filter">\n  <button class="filter__btn" type="button" aria-haspopup="true" aria-expanded="false">\n    <span>Groups</span>\n    <span class="filter__count" hidden></span>\n    {chevron-down}\n  </button>\n  <div class="menu" role="group" hidden>...</div>\n</div>`,
+    mount: (sec) => {
+      const wrap = sec.querySelector("[data-demo-filter]");
+      if (!wrap || !window.JibbleOrgFilter) return;
+      const set = (sec._filterSet ||= new Set());
+      let open = null;
+      const close = (refocus) => {
+        if (!open) return;
+        open.menu.hidden = true; open.btn.setAttribute("aria-expanded", "false");
+        if (refocus) open.btn.focus();
+        open = null;
+      };
+      const toggle = (btn, menu) => {
+        const was = open && open.menu === menu;
+        close(false);
+        if (was) return;
+        menu.hidden = false; btn.setAttribute("aria-expanded", "true");
+        open = { btn, menu };
+        menu.querySelector("input, button")?.focus();
+      };
+      window.JibbleOrgFilter.mount(wrap, { kind: "groups", set, onChange: () => {}, toggle });
+      /* Outside click and Escape close it, like the page filters. */
+      sec._offDemo?.();
+      const onDown = (e) => { if (open && !wrap.contains(e.target)) close(false); };
+      const onKey = (e) => { if (open && e.key === "Escape") { e.stopPropagation(); close(true); } };
+      document.addEventListener("pointerdown", onDown);
+      document.addEventListener("keydown", onKey);
+      sec._offDemo = () => { document.removeEventListener("pointerdown", onDown); document.removeEventListener("keydown", onKey); };
+    },
+    note: "Toolbar filter with a multi-select menu: search, checkbox list and Clear selection. A count chip shows from the first selection; hover it to clear. Built by <code>shared/org-filter.js</code>.",
   },
   tabs: {
     title: "Tabs",
-    free: () => `<div class="tabs" role="tablist" data-demo="tabs"><button class="tabs__tab" role="tab" aria-selected="true">Timesheets</button><button class="tabs__tab" role="tab" aria-selected="false">Approvals</button><button class="tabs__tab" role="tab" aria-selected="false">Settings</button></div>`,
-    note: "Page-level views in the top bar.",
-  },
-  "link-button": {
-    title: "Link button",
-    cols: [{ cap: "Plain", a: false }, { cap: "With arrow", a: true }],
-    rows: [""],
-    cell: (c) => `<a class="link-btn" href="#">Go to timesheets${c.a ? " " + icon("arrow-right") : ""}</a>`,
+    note: "Switch between views of the same data: pages in the top bar, scope, status or period on the dashboard. One tab is always selected (<code>aria-selected</code>); the white pill slides to it.",
+    free: () => `<div class="tabs" role="tablist" aria-label="Views" data-demo="tabs"><button class="tabs__tab" role="tab" aria-selected="true">Tab 1</button><button class="tabs__tab" role="tab" aria-selected="false">Tab 2</button><button class="tabs__tab" role="tab" aria-selected="false">Tab 3</button></div>`,
   },
   pagination: {
     title: "Pagination",
     free: () => `<nav class="pager" aria-label="Pagination" style="padding-top:0"><div class="pager__pages"><button class="pg" disabled aria-label="Previous page">${icon("chevron-left")}</button><button class="pg" aria-current="page">1</button><button class="pg">2</button><button class="pg">3</button><span class="pg pg--gap">…</span><button class="pg">9</button><button class="pg" aria-label="Next page">${icon("chevron-right")}</button></div></nav>`,
+    mount: (sec) => {
+      const wrap = sec.querySelector(".pager__pages");
+      const LAST = 9;
+      let cur = 1;
+      const draw = () => {
+        const shown = [...new Set([1, cur - 1, cur, cur + 1, cur <= 2 ? 3 : 0, LAST].filter((n) => n >= 1 && n <= LAST))].sort((a, b) => a - b);
+        const parts = [];
+        shown.forEach((n, i) => {
+          if (i && n - shown[i - 1] > 1) parts.push(`<span class="pg pg--gap">…</span>`);
+          parts.push(`<button class="pg" data-page="${n}"${n === cur ? ' aria-current="page"' : ""}>${n}</button>`);
+        });
+        wrap.innerHTML = `<button class="pg" data-page="${cur - 1}" aria-label="Previous page"${cur === 1 ? " disabled" : ""}>${icon("chevron-left")}</button>${parts.join("")}<button class="pg" data-page="${cur + 1}" aria-label="Next page"${cur === LAST ? " disabled" : ""}>${icon("chevron-right")}</button>`;
+      };
+      wrap.onclick = (e) => {
+        const b = e.target.closest(".pg[data-page]");
+        if (!b || b.disabled) return;
+        cur = Math.min(LAST, Math.max(1, +b.dataset.page));
+        draw();
+      };
+      draw();
+    },
   },
   avatar: {
     title: "Avatar",
     sizes: [["32", "avatar--32"], ["40", "avatar--40"], ["72", "avatar--72"]], size: "40",
-    cols: ["AK", "MO", "JL", "SR", "TP", "DV", "OB", "NH"].map((t, i) => ({ cap: `data-c="${i}"`, t, c: i })),
+    cols: [{ cap: "", t: "AK", c: 0 }],
     rows: [""],
     cell: (c, _r, ctx) => `<span class="avatar ${ctx.cls}" data-c="${c.c}">${c.t}</span>`,
     note: "Color comes from <code>shared/avatar-colors.js</code>, one of eight activity hues.",
   },
   tag: {
     title: "Tag",
+    split: true,
     cols: [
-      { cap: "--ongoing", t: "Working" }, { cap: "--break", t: "On break" }, { cap: "--deleted", t: "Deleted" },
-      { cap: "--rest", t: "Rest day" }, { cap: "--vacation", t: "Vacation" },
+      { cap: "Working", cls: "tag--ongoing", t: "Working" }, { cap: "On Break", cls: "tag--break", t: "On break" }, { cap: "Deleted", cls: "tag--deleted", t: "Deleted" },
+      { cap: "Rest Day", cls: "tag--rest", t: "Rest day" }, { cap: "Vacation", cls: "tag--vacation", t: "Vacation" },
     ],
     rows: ["live", "request", "period"],
-    cell: (c, row, _ctx, i) => row === "live" ? `<span class="tag tag${c.cap}">${c.t}</span>`
+    cell: (c, row, _ctx, i) => row === "live" ? `<span class="tag ${c.cls}">${c.t}</span>`
       : row === "request" ? (REQ[i] ? `<span class="tag tag${REQ[i][0]}">${REQ[i][1]}</span>` : "")
       : (PERIOD[i] ? `<span class="tag tag--st-${PERIOD[i][0]}">${PERIOD[i][1]}</span>` : ""),
     note: "Row 1: time-tracking states (a dot means live). Row 2: request statuses <code>--pending</code>, <code>--approved</code>, <code>--rejected</code>, <code>--cancelled</code>. Row 3: timesheet period approval statuses <code>.tag--st-open</code>, <code>--st-progress</code>, <code>--st-approved</code>, <code>--st-reopened</code>. All in <code>shell.css</code>, so every page has them.",
   },
   chip: {
     title: "Chip",
+    split: true,
     cols: [
-      { cap: "--ap-blue", t: "Design" }, { cap: "--ap-violet", t: "Research" }, { cap: "--ap-green", t: "Support" },
-      { cap: "--ap-orange", t: "Sales" }, { cap: ".chip--project", t: "Website", p: true },
+      { cap: "Activity · Blue", token: "--ap-blue", t: "Design" }, { cap: "Activity · Violet", token: "--ap-violet", t: "Research" }, { cap: "Activity · Green", token: "--ap-green", t: "Support" },
+      { cap: "Activity · Orange", token: "--ap-orange", t: "Sales" }, { cap: "Project", t: "Website", p: true },
     ],
     rows: [""],
-    cell: (c) => c.p ? `<span class="chip chip--project"><span>${c.t}</span></span>` : `<span class="chip chip--activity" style="--chip: var(${c.cap})"><span>${c.t}</span></span>`,
+    cell: (c) => c.p ? `<span class="chip chip--project"><span>${c.t}</span></span>` : `<span class="chip chip--activity" style="--chip: var(${c.token})"><span>${c.t}</span></span>`,
     note: "Activities take <code>--chip: var(--ap-*)</code>; projects are grey.",
   },
-  "count-pill": {
-    title: "Count pill",
-    free: () => `<div class="l-cluster" style="--gap: var(--space-4)"><span class="count-pill count-pill--warn">2</span><span class="count-pill">3</span><span class="count-pill">12</span><span class="count-pill">128</span><span class="filter__count">2</span></div>`,
-    note: "<code>.count-pill</code> beside titles, <code>--warn</code> when something needs action; <code>.filter__count</code> inside filter buttons.",
+  "count-badge": {
+    title: "Count Badge",
+    free: () => `<div class="l-cluster" style="--gap: var(--space-4)"><span class="count-badge count-badge--warn">2</span><span class="count-badge">3</span><span class="count-badge">12</span><span class="count-badge">128</span><span class="filter__count">2</span></div>`,
+    note: "<code>.count-badge</code> beside titles, <code>--warn</code> when something needs action; <code>.filter__count</code> inside filter buttons.",
   },
   icons: {
     title: "Icons",
@@ -218,20 +269,51 @@ const SPECS = {
   },
   toast: {
     title: "Toast",
-    free: () => `<div class="toast ds-static" role="status">Time entry deleted <button type="button">Undo</button></div>`,
-    note: "Bottom-center, ink. One action at most.",
+    free: () => `<button class="btn btn--outlined btn--36" type="button" data-demo-toast>Delete time entry</button>`,
+    code: `<div class="toast" role="status">\n  Time entry deleted\n  <button type="button">Undo</button>\n</div>`,
+    mount: (sec) => {
+      sec.querySelector("[data-demo-toast]").onclick = () => {
+        toast.innerHTML = `Time entry deleted <button type="button">Undo</button>`;
+        toast.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => (toast.hidden = true), 4000);
+      };
+    },
+    note: "Appears bottom-center in ink after an action, with at most one action. Click the button to see it.",
   },
   tooltip: {
     title: "Tooltip",
-    free: () => `<div class="tooltip ds-static">Last out: 18:04, Thu</div>`,
+    free: () => `<button class="icon-btn" type="button" aria-label="Last out" data-demo-tip="Last out: 18:04, Thu">${icon("info", 20)}</button>`,
+    code: `<button class="icon-btn" type="button" title="Last out: 18:04, Thu">\n  {info}\n</button>`,
+    mount: (sec) => {
+      const btn = sec.querySelector("[data-demo-tip]");
+      let tip = null, timer = 0;
+      const hide = () => { clearTimeout(timer); tip?.remove(); tip = null; };
+      const show = () => {
+        hide();
+        tip = document.createElement("div");
+        tip.className = "tooltip"; tip.setAttribute("role", "tooltip");
+        tip.textContent = btn.dataset.demoTip;
+        document.body.append(tip);
+        const r = btn.getBoundingClientRect(), w = tip.offsetWidth, m = 8;
+        tip.style.left = `${Math.round(Math.min(Math.max(m, r.left + r.width / 2 - w / 2), innerWidth - w - m))}px`;
+        tip.style.top = `${Math.round(r.bottom + 6)}px`;
+      };
+      btn.onmouseenter = () => { clearTimeout(timer); timer = setTimeout(show, 400); };
+      btn.onmouseleave = hide;
+      btn.onfocus = () => { if (btn.matches(":focus-visible")) show(); };
+      btn.onblur = hide;
+      btn.onpointerdown = hide;
+    },
+    note: "Icon-only buttons show their title in a tooltip after a short hover, or at once on keyboard focus (<code>shared/topbar.js</code>). Keep the text short.",
   },
   "empty-state": {
-    title: "Empty state",
+    title: "Empty State",
     free: () => `<p class="grid-empty" style="border-bottom:0"><strong>No time entries</strong>Try another period or clear the filters.</p>`,
     note: "<code>.grid-empty</code> inside tables; <code>.state</code> for a full-page empty view.",
   },
   "form-error": {
-    title: "Form error",
+    title: "Form Error",
     free: () => `<p class="form-error" style="max-width: 420px">Couldn't save. The period overlaps an approved request.</p>`,
   },
   drawer: {
@@ -245,7 +327,7 @@ const SPECS = {
     note: "Opened by a filter button or dropdown field (<code>shared/dropdown.js</code>).",
   },
   sidebar: {
-    title: "App sidebar",
+    title: "Sidebar",
     bare: true,
     note: "Live: click an item to move the current tab, use the collapse button to switch to the 64px rail. Gray rail (<code>--surface-200</code>) on the white page. <code>.nav</code>, <code>.nav__sub</code> and <code>.sidebar__foot</code> are <code>.l-stack</code> with <code>--gap: var(--space-0-5)</code>; items are at least 38px tall. <code>.nav__label</code> section titles are static; in the collapsed rail the label after the first becomes a divider centred between the lists, fading in once the collapse ends. Current item: a white tab (<code>.nav__pill</code>) that runs to the rail edge with inverted corners, filled icon (<code>#i-name-fill</code>) in <code>--ink</code>, no hover, default cursor. Others: <code>--ink-750</code>, hover 50% white inset by the item gap. The tab glides between items with <code>--ease-spring</code> over <code>--dur-page</code>, a light vertical stretch, and the icon fill fading on the same curve (<code>shared/nav-pill.js</code>, <code>window.jbNavPill.mount(nav).select(item)</code>). On app pages it glides across page loads, and the collapsed state is shared across pages (<code>jb-sidebar-collapsed</code>).",
     free: () => {
@@ -254,10 +336,9 @@ const SPECS = {
         <div class="sidebar__head"><a class="logo" href="#/components/sidebar" aria-label="Jibble home"><img class="logo__mark" src="../shared/assets/jibble-mark.svg" alt="" width="20" height="20"><img class="logo__word" src="../shared/assets/jibble-wordmark.svg" alt="Jibble" width="60.3054" height="18"></a>
           <button class="icon-btn sidebar__collapse" type="button" data-sidebar-collapse aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar">${icon("collapse", 20)}</button></div>
         <nav class="nav l-stack" aria-label="Example navigation" data-nav-demo>
-          <p class="nav__label"><span>Main</span></p>
-          ${item("nav-dashboard", "Dashboard", true)}${item("nav-clock", "Timesheets")}${item("nav-live-location", "Live locations")}${item("nav-timeoff", "Time off")}${item("nav-reports", "Reports")}
-          <p class="nav__label"><span>Settings</span></p>
-          <div class="nav__sub l-stack">${item("nav-people", "People")}${item("nav-calendar", "Work schedules")}${item("org", "Organization")}</div>
+          ${item("nav-dashboard", "Dashboard", true)}${item("nav-clock", "Timesheets")}${item("nav-live-location", "Live locations")}${item("nav-timeoff", "Time off")}${item("hours-overtime", "Overtime bank")}${item("nav-reports", "Reports")}${item("invoice", "Invoices")}${item("monitor", "Productivity")}${item("spark", "Jibble AI")}
+          <button type="button" class="nav__label nav__toggle" aria-expanded="true" aria-controls="dsNavSettings"><span>Settings</span><svg class="i nav__chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="nav__sub l-stack" id="dsNavSettings">${item("nav-people", "People")}${item("nav-timetrack", "Time tracking")}${item("nav-calendar", "Work schedules")}${item("nav-timeoff", "Time off &amp; holidays")}${item("nav-map", "Locations")}${item("nav-activities", "Activities &amp; Projects")}${item("org", "Organization")}${item("nav-integrations", "Integrations")}</div>
         </nav>
         <div class="sidebar__foot l-stack">${item("download", "Get the app")}</div>
       </aside></div></div></div>`;
@@ -268,6 +349,13 @@ const SPECS = {
       const pill = nav && window.jbNavPill ? window.jbNavPill.mount(nav) : null;
       if (!pill) return;
       app.addEventListener("click", (e) => {
+        const tg = e.target.closest(".nav__toggle");
+        if (tg) {
+          const closed = tg.getAttribute("aria-expanded") === "true";
+          tg.setAttribute("aria-expanded", String(!closed));
+          document.getElementById(tg.getAttribute("aria-controls"))?.classList.toggle("is-closed", closed);
+          return;
+        }
         const a = e.target.closest(".nav__item");
         if (a) { e.preventDefault(); if (nav.contains(a)) pill.select(a); return; }
         if (e.target.closest(".logo")) { e.preventDefault(); return; }
@@ -281,10 +369,6 @@ const SPECS = {
       });
       requestAnimationFrame(() => requestAnimationFrame(() => app.classList.add("is-ready")));
     },
-  },
-  "read-only-field": {
-    title: "Read-only field",
-    free: () => `<div class="pair" style="max-width: 420px"><div class="ro-field"><span class="ro-field__label">Balance</span>12 days</div><div class="ro-field"><span class="ro-field__label">Used</span>8 days</div></div>`,
   },
 };
 
@@ -347,20 +431,30 @@ const layoutSpec = (title, cls, desc, inner, extra = "") => ({ title, bare: true
 const blk = (n, mod = "") => Array.from({ length: n }, () => `<div class="ds-blk ${mod}"></div>`).join("");
 
 /* ================= Pages ================= */
+/* Every component is its own page (#/components/<id>); the groups only order the sidebar. */
+const COMPONENT_GROUPS = [
+  { title: "Controls & Forms", items: ["button", "timer-buttons", "checkbox", "input", "filter-button"] },
+  { title: "Navigation", items: ["sidebar", "tabs", "pagination"] },
+  { title: "Data Display", items: ["avatar", "tag", "chip", "count-badge", "icons"] },
+  { title: "Overlays", items: ["drawer", "menu", "tooltip"] },
+  { title: "Feedback", items: ["toast", "empty-state", "form-error"] },
+];
+const COMPONENTS = COMPONENT_GROUPS.flatMap((g) => g.items.map((id) => ({ id, group: g.title })));
+
 const PAGES = [
-  { id: "primitives", title: "Primitives", lead: "Basic controls, indicators and surfaces every screen is assembled from.", groups: [
-    { title: "Controls & forms", desc: "Actions, input controls and form composition.", items: ["button", "round-button", "pulsing-button", "icon-button", "checkbox", "input", "search", "filter-button", "segmented"] },
-    { title: "Navigation", items: ["tabs", "link-button", "pagination"] },
-    { title: "Data display", items: ["avatar", "tag", "chip", "count-pill", "icons"] },
-    { title: "Feedback", items: ["toast", "tooltip", "empty-state", "form-error"] },
+  { id: "foundations", title: "Foundations", lead: "Tokens read live from shared/tokens.css. Click any token to copy its var().", groups: [
+    { title: "Colors", desc: "Use the token, never the hex. Status tints pair with their -text step for AA contrast.", items: colorSections() },
+    { title: "Space and shape", items: [FOUNDATION.spacing, FOUNDATION.radius, FOUNDATION.elevation, FOUNDATION.layers] },
   ] },
-  { id: "components", title: "Components", lead: "Composed patterns built from primitives. The full set (date picker, clock panel, time entry row) moves here in step 3.", groups: [
-    { title: "Navigation", items: ["sidebar"] },
-    { title: "Overlays", items: ["drawer", "menu"] },
-    { title: "Forms", items: ["read-only-field"] },
+  { id: "motion", hidden: true, title: "Motion", lead: "Durations, easing and the enter/exit patterns in shared/motion.css.", groups: [
+    { title: "Tokens", items: [FOUNDATION.durations, FOUNDATION.easing] },
+    { title: "Patterns", items: [FOUNDATION.patterns] },
   ] },
-  { id: "layouts", title: "Layouts", lead: "Pages arrange blocks with these primitives instead of writing their own flex or grid. Set spacing with --gap: var(--space-*).", groups: [
-    { title: "Primitives", items: [
+  { id: "typography", title: "Typography", lead: "PolySans in the product (Inter as fallback in this prototype). 12px minimum.", groups: [
+    { title: "Type", items: [FOUNDATION.scale, FOUNDATION.weights] },
+  ] },
+  { id: "layouts", hidden: true, title: "Layouts", lead: "Pages arrange blocks with these classes instead of writing their own flex or grid. Set spacing with --gap: var(--space-*).", groups: [
+    { title: "Layout classes", items: [
       layoutSpec("Stack", "l-stack", "<code>.l-stack</code>: vertical flow with even gaps.", blk(3), 'style="--gap: var(--space-2)"'),
       layoutSpec("Cluster", "l-cluster", "<code>.l-cluster</code>: wrapping row for toolbars, filters, button rows. <code>--between</code>, <code>--end</code>.", blk(5, "ds-blk--w")),
       layoutSpec("Grid", "l-grid", "<code>.l-grid</code>: responsive columns, never narrower than <code>--min</code>.", blk(5, "ds-blk--tall"), 'style="--min: 140px; --gap: var(--space-3)"'),
@@ -368,53 +462,161 @@ const PAGES = [
       { ...layoutSpec("Split", "l-split", "<code>.l-split</code> inside <code>.l-container</code>: two equal columns that stack under 480px.", blk(2, "ds-blk--tall")), free: () => `<div class="ds-free l-container"><div class="l-split">${blk(2, "ds-blk--tall")}</div></div>` },
     ] },
   ] },
-  { id: "foundations", title: "Foundations", lead: "Tokens read live from shared/tokens.css. Click any token to copy its var().", groups: [
-    { title: "Colors", desc: "Use the token, never the hex. Status tints pair with their -text step for AA contrast.", items: colorSections() },
-    { title: "Space and shape", items: [FOUNDATION.spacing, FOUNDATION.radius, FOUNDATION.elevation, FOUNDATION.layers] },
-  ] },
-  { id: "motion", title: "Motion", lead: "Durations, easing and the enter/exit patterns in shared/motion.css.", groups: [
-    { title: "Tokens", items: [FOUNDATION.durations, FOUNDATION.easing] },
-    { title: "Patterns", items: [FOUNDATION.patterns] },
-  ] },
-  { id: "typography", title: "Typography", lead: "PolySans in the product (Inter as fallback in this prototype). 12px minimum.", groups: [
-    { title: "Type", items: [FOUNDATION.scale, FOUNDATION.weights] },
-  ] },
 ];
 
 /* ================= Rendering ================= */
+const app = $(".ds-app");
 const main = $("#main");
 const toc = $("#toc");
+/* Previous / next across the sidebar order: pages, then components */
+const SEQUENCE = [...PAGES.filter((p) => !p.hidden).map((p) => `#/${p.id}`),...COMPONENTS.map((c) => `#/components/${c.id}`)];
+function pageNav(href) {
+  const i = SEQUENCE.indexOf(href);
+  const btn = (target, dir, label) => target
+    ? `<a class="round-btn round-btn--outlined round-btn--36" href="${target}" aria-label="${label}"><svg class="i" aria-hidden="true"><use href="#i-arrow-${dir}"/></svg></a>`
+    : `<span class="round-btn round-btn--outlined round-btn--36 is-disabled" aria-hidden="true"><svg class="i" aria-hidden="true"><use href="#i-arrow-${dir}"/></svg></span>`;
+  return `<nav class="ds-page-nav" aria-label="Page navigation">${btn(SEQUENCE[i - 1], "left", "Previous page")}${btn(SEQUENCE[i + 1], "right", "Next page")}</nav>`;
+}
 const pagesNav = $("#pages");
-pagesNav.innerHTML = PAGES.map((p, i) => `<a class="ds-page-link" href="#/${p.id}" data-page="${p.id}"><span class="ds-page-link__n">${String(i + 1).padStart(2, "0")}</span>${p.title}</a>`).join("");
+const pageLink = (href, key, label) => `<a class="ds-page-link" href="${href}" data-page="${key}">${esc(label)}</a>`;
+pagesNav.innerHTML = PAGES.filter((p) => !p.hidden).map((p) => pageLink(`#/${p.id}`, p.id, p.title)).join("")
+  + `<div class="ds-pages__divider" aria-hidden="true"></div>`
+  + COMPONENT_GROUPS.map((g) => `<p class="ds-pages__group">${esc(g.title)}</p>` + g.items.map((id) => pageLink(`#/components/${id}`, `components/${id}`, SPECS[id].title)).join("")).join("");
 
-function sectionHead(spec, id, ui) {
+function sectionControls(spec, ui) {
   const states = (spec.states || []).map((s) => `<label class="check"><input type="checkbox" data-state="${slug(s)}"${ui.state[slug(s)] ? " checked" : ""}><span class="box">${icon("check")}</span>${s}</label>`).join("");
-  const sizes = spec.sizes ? `<div class="seg ds-comp__sizes" role="radiogroup" aria-label="${esc(spec.title)} size">${spec.sizes.map(([l]) => `<button class="seg__opt" type="button" role="radio" data-size="${l}" aria-checked="${l === ui.size}">${l}</button>`).join("")}</div>` : "";
+  const sizes = spec.sizes ? `<div class="tabs ds-comp__sizes" role="tablist" aria-label="${esc(spec.title)} size">${spec.sizes.map(([l]) => `<button class="tabs__tab" type="button" role="tab" data-size="${l}" aria-selected="${l === ui.size}">${l}</button>`).join("")}</div>` : "";
+  const choices = spec.choices ? `<div class="tabs ds-comp__sizes" role="tablist" aria-label="${esc(spec.title)} ${esc(spec.choiceLabel || "option")}">${spec.choices.map(([l, v]) => `<button class="tabs__tab" type="button" role="tab" data-choice="${v}" aria-selected="${v === ui.choice}">${l}</button>`).join("")}</div>` : "";
   const play = spec.play ? `<button class="btn btn--outlined btn--36 ds-comp__sizes" type="button" data-play-all>${icon("play")}Play all</button>` : "";
-  return `<header class="ds-comp__head"><h3 class="ds-h3" id="${id}">${esc(spec.title)}</h3>${states ? `<div class="ds-comp__states">${states}</div>` : ""}${sizes}${play}</header>`;
+  if (!states && !sizes && !play && !choices) return "";
+  return `<header class="ds-comp__controls">${states ? `<div class="ds-comp__states">${states}</div>` : ""}${choices}${sizes}${play}</header>`;
 }
 
 function body(spec, ui) {
   if (spec.free) return spec.bare ? spec.free(ui) : `<div class="ds-free">${spec.free(ui)}</div>`;
-  const ctx = { size: ui.size, cls: spec.sizes ? spec.sizes.find(([l]) => l === ui.size)?.[1] || "" : "", state: ui.state };
-  const caps = spec.cols.map((c) => `<button class="ds-matrix__cap" type="button" data-copy="${esc(c.cap)}">${esc(c.cap)}</button>`).join("");
-  const rows = spec.rows.map((r) => spec.cols.map((c, i) => `<div class="ds-matrix__cell">${spec.cell(c, r, ctx, i)}</div>`).join("")).join("");
+  const ctx = { size: ui.size, cls: spec.sizes ? spec.sizes.find(([l]) => l === ui.size)?.[1] || "" : "", state: ui.state, choice: ui.choice };
+  const caps = spec.colOffset != null ? "" : spec.cols.map((c) => (c.cap ? `<button class="ds-matrix__cap" type="button" data-copy="${esc(c.cap)}">${esc(c.cap)}</button>` : "")).join("");
+  const rows = spec.rows.map((r) => spec.cols.map((c, i) => `<div class="ds-matrix__cell">${spec.cell(c, r, ctx, i + (spec.colOffset || 0))}</div>`).join("")).join("");
   return `<div class="ds-matrix-wrap"><div class="ds-matrix" style="--cols: ${spec.cols.length}">${caps}${rows}</div></div>`;
+}
+
+/* Code sample: rendered markup, one element per line, indented; an element holding only text stays on one line */
+const VOID_TAGS = new Set(["input", "br", "img", "hr", "meta", "link"]);
+function formatNode(node, depth) {
+  const pad = "  ".repeat(depth);
+  if (node.nodeType === 3) { const t = node.textContent.trim(); return t ? [pad + t] : []; }
+  if (node.nodeType !== 1) return [];
+  const tag = node.tagName.toLowerCase();
+  const attrs = [...node.attributes].map((a) => (a.value.trim() === "" ? a.name : `${a.name}="${a.value.replace(/\s+/g, " ").trim()}"`)).join(" ");
+  const open = `<${tag}${attrs ? " " + attrs : ""}`;
+  if (VOID_TAGS.has(tag)) return [`${pad}${open} />`];
+  const kids = [...node.childNodes].filter((n) => n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim()));
+  if (kids.every((n) => n.nodeType === 3)) return [`${pad}${open}>${kids.map((n) => n.textContent.trim()).join(" ")}</${tag}>`];
+  return [`${pad}${open}>`, ...kids.flatMap((n) => formatNode(n, depth + 1)), `${pad}</${tag}>`];
+}
+
+function snippetOf(sec) {
+  const body = sec.querySelector(".ds-comp__body");
+  const cells = body.querySelectorAll(".ds-matrix__cell > *");
+  const nodes = cells.length ? [...cells] : [...body.children];
+  return nodes.map((n) => {
+    const c = n.cloneNode(true);
+    c.querySelectorAll("svg").forEach((svg) => {
+      const name = svg.querySelector("use")?.getAttribute("href")?.replace("#i-", "");
+      svg.replaceWith(document.createTextNode(name ? `{${name}}` : ""));
+    });
+    c.querySelectorAll("[aria-hidden]").forEach((el) => el.removeAttribute("aria-hidden"));
+    return formatNode(c, 0).join("\n");
+  }).join("\n\n");
+}
+
+function renderCode(sec) {
+  const toggle = sec.querySelector(".ds-comp__code-btn");
+  const lines = sec._code.split("\n");
+  const previewLines = 3;
+  toggle.hidden = lines.length <= previewLines;
+  const pre = sec.querySelector(".ds-comp__code");
+  pre.style.maxHeight = `${sec._codeOpen ? lines.length : Math.min(lines.length, previewLines)}lh`;
+  toggle.setAttribute("aria-expanded", String(!!sec._codeOpen));
+  toggle.querySelector("span").textContent = sec._codeOpen ? "Show less" : "Show more";
+  pre.querySelector("code").textContent = sec._code;
+  const nums = sec.querySelector(".ds-comp__nums");
+  nums.hidden = lines.length === 1;
+  nums.textContent = lines.map((_, i) => i + 1).join("\n");
 }
 
 function renderSection(sec) {
   const spec = sec._spec;
   sec.querySelector(".ds-comp__body").innerHTML = body(spec, sec._ui);
-  $$("input[data-ind]", sec).forEach((i) => (i.indeterminate = true));
+  sec._code = spec.code || snippetOf(sec);
+  renderCode(sec);
   $$(".ds-demo", sec).forEach(replay);
   if (spec.mount) spec.mount(sec);
 }
 
+function markCurrent(key) {
+  $$(".ds-page-link").forEach((a) => (a.dataset.page === key ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+  $(".ds-page-link[aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
+function makeSection(spec, sid, heading = spec.title) {
+  const ui = { size: spec.size || spec.sizes?.[0]?.[0], state: {}, choice: spec.choices?.[0]?.[1] };
+  const sec = document.createElement("section");
+  sec.className = "ds-comp";
+  sec._spec = spec; sec._ui = ui;
+  sec.innerHTML = `${heading == null ? "" : `<h3 class="ds-h3" id="${sid}">${esc(heading)}</h3>`}${spec.description ? `<p class="ds-comp__note">${spec.description}</p>` : ""}<div class="ds-comp__card">${sectionControls({ ...spec, title: heading }, ui)}<div class="ds-comp__stage"><div class="ds-comp__body"></div></div><div class="ds-comp__footer"><div class="ds-comp__code-wrap"><pre class="ds-comp__code" id="${sid}-code"><span class="ds-comp__nums" aria-hidden="true"></span><code></code></pre><button class="round-btn round-btn--outlined round-btn--28 ds-comp__copy" type="button" aria-label="Copy code"><svg class="i i-16" aria-hidden="true"><use href="#i-copy"/></svg></button></div><button type="button" class="ds-comp__code-btn" aria-controls="${sid}-code"><span>Show more</span>${icon("chevron-down")}</button></div></div>${spec.note ? `<p class="ds-comp__note">${spec.note}</p>` : ""}`;
+  return sec;
+}
+
+/* Show variants first, then any additional sections. */
+function renderComponent(id) {
+  const c = COMPONENTS.find((x) => x.id === id) || COMPONENTS[0];
+  const spec = SPECS[c.id];
+  markCurrent(`components/${c.id}`);
+  document.title = `Jibble - Design system - ${spec.title}`;
+  app.classList.toggle("is-single", !spec.split && !spec.sections);
+  main.innerHTML = `<header class="ds-page-head"><div class="ds-page-head__row"><h1 class="ds-h1">${esc(spec.title)}</h1>${pageNav(`#/components/${c.id}`)}</div></header>`;
+  const tocLinks = [];
+  if (spec.split) {
+    /* One section per variant, each with its own sizes and states */
+    const lead = spec.note ? `<p class="ds-lead">${spec.note}</p>` : "";
+    main.querySelector(".ds-page-head").insertAdjacentHTML("beforeend", lead);
+    spec.cols.forEach((col, idx) => {
+      const sub = { ...spec, cols: [col], split: false, note: undefined, colOffset: idx };
+      const sid = `${c.id}-${slug(col.cap)}`;
+      const sec = makeSection(sub, sid, col.cap);
+      main.append(sec);
+      renderSection(sec);
+      tocLinks.push(`<a href="#" data-target="${sid}">${esc(col.cap)}</a>`);
+    });
+  }
+  if (spec.sections) {
+    for (const part of spec.sections) {
+      const sid = `${c.id}-${slug(part.title)}`;
+      const sec = makeSection(part, sid);
+      main.append(sec);
+      renderSection(sec);
+      tocLinks.push(`<a href="#" data-target="${sid}">${esc(part.title)}</a>`);
+    }
+  }
+  if (!spec.split && !spec.sections) {
+    const sec = makeSection(spec, c.id, null); /* a lone section needs no heading: the page title says it */
+    main.append(sec);
+    renderSection(sec);
+  }
+  /* Right-hand navigation for pages with several sections */
+  toc.innerHTML = tocLinks.join("");
+  toc.classList.toggle("ds-toc--sections", tocLinks.length > 0);
+  observeToc();
+}
+
 function renderPage(id) {
   const page = PAGES.find((p) => p.id === id) || PAGES[0];
-  $$(".ds-page-link").forEach((a) => (a.dataset.page === page.id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+  markCurrent(page.id);
+  toc.classList.remove("ds-toc--sections");
   document.title = `Jibble - Design system - ${page.title}`;
-  main.innerHTML = `<header class="ds-page-head"><h1 class="ds-h1">${page.title}</h1><p class="ds-lead">${page.lead}</p></header>`;
+  app.classList.remove("is-single");
+  main.innerHTML = `<header class="ds-page-head"><div class="ds-page-head__row"><h1 class="ds-h1">${page.title}</h1>${pageNav(`#/${page.id}`)}</div><p class="ds-lead">${page.lead}</p></header>`;
   let tocHtml = "";
   for (const g of page.groups) {
     const gid = slug(g.title);
@@ -425,11 +627,7 @@ function renderPage(id) {
     for (const item of g.items) {
       const spec = typeof item === "string" ? SPECS[item] : item;
       const sid = typeof item === "string" ? item : `${gid}-${slug(spec.title)}`;
-      const ui = { size: spec.size || spec.sizes?.[0]?.[0], state: {} };
-      const sec = document.createElement("section");
-      sec.className = "ds-comp";
-      sec._spec = spec; sec._ui = ui;
-      sec.innerHTML = `${sectionHead(spec, sid, ui)}<div class="ds-comp__body"></div>${spec.note ? `<p class="ds-comp__note">${spec.note}</p>` : ""}`;
+      const sec = makeSection(spec, sid);
       group.append(sec);
       renderSection(sec);
       tocHtml += `<a href="#/${page.id}/${sid}" data-target="${sid}">${esc(spec.title)}</a>`;
@@ -439,6 +637,14 @@ function renderPage(id) {
   toc.innerHTML = tocHtml;
   observeToc();
 }
+
+/* Right-hand navigation on component pages */
+toc.addEventListener("click", (e) => {
+  const link = e.target.closest("a[data-target]");
+  if (!link) return;
+  e.preventDefault();
+  document.getElementById(link.dataset.target)?.closest(".ds-comp")?.scrollIntoView({ behavior: "smooth", block: "start" });
+});
 
 /* Section controls: states, sizes */
 main.addEventListener("change", (e) => {
@@ -450,14 +656,46 @@ main.addEventListener("click", (e) => {
   const sizeBtn = e.target.closest("[data-size]");
   if (sec && sizeBtn) {
     sec._ui.size = sizeBtn.dataset.size;
-    $$("[data-size]", sec).forEach((b) => b.setAttribute("aria-checked", String(b === sizeBtn)));
+    $$("[data-size]", sec).forEach((b) => b.setAttribute("aria-selected", String(b === sizeBtn)));
     renderSection(sec);
+    return;
+  }
+  const choiceBtn = e.target.closest("[data-choice]");
+  if (sec && choiceBtn) {
+    sec._ui.choice = choiceBtn.dataset.choice;
+    $$("[data-choice]", sec).forEach((b) => b.setAttribute("aria-selected", String(b === choiceBtn)));
+    renderSection(sec);
+    return;
+  }
+  if (sec && e.target.closest(".ds-comp__code-btn")) {
+    sec._codeOpen = !sec._codeOpen;
+    renderCode(sec);
+    return;
+  }
+  const copyCode = e.target.closest(".ds-comp__copy");
+  if (copyCode) {
+    const text = sec._code;
+    navigator.clipboard?.writeText(text).catch(() => {});
+    const use = copyCode.querySelector("use");
+    copyCode.classList.add("is-copied");
+    use.setAttribute("href", "#i-check");
+    copyCode.setAttribute("aria-label", "Code copied");
+    clearTimeout(copyCode._reset);
+    copyCode._reset = setTimeout(() => {
+      copyCode.classList.remove("is-copied");
+      use.setAttribute("href", "#i-copy");
+      copyCode.setAttribute("aria-label", "Copy code");
+    }, 1600);
+    toast.textContent = "Copied code";
+    toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (toast.hidden = true), 1400);
     return;
   }
   const demo = e.target.closest('[data-demo] button');
   if (demo) {
     const g = demo.closest("[data-demo]");
-    const attr = g.dataset.demo === "tabs" ? "aria-selected" : "aria-checked";
+    const attr = "aria-selected";
     $$("button", g).forEach((b) => b.setAttribute(attr, String(b === demo)));
   }
   if (e.target.closest("a.link-btn[href='#']")) e.preventDefault();
@@ -519,9 +757,19 @@ function observeToc() {
   links.forEach((a) => { const t = document.getElementById(a.dataset.target); if (t) io.observe(t.closest(".ds-comp")?.querySelector("h3") || t); });
 }
 
-/* Routing: #/page or #/page/section */
+/* Routing: #/page, #/page/section or #/components/<id>. Old #/primitives/<id> links land on the component. */
 function route() {
-  const [, pageId = "primitives", sectionId] = location.hash.split("/");
+  const [, pageId = "foundations", sectionId] = location.hash.split("/");
+  if (pageId === "primitives" || pageId === "components") {
+    const aliases = { "round-button": "button", "count-pill": "count-badge", "pulsing-button": "timer-buttons" };
+    const target = aliases[sectionId] ?? sectionId;
+    const id = COMPONENTS.some((c) => c.id === target) ? target : COMPONENTS[0].id;
+    if (location.hash !== `#/components/${id}`) history.replaceState(null, "", `#/components/${id}`);
+    const key = `components/${id}`;
+    if (main.dataset.page !== key) { main.dataset.page = key; renderComponent(id); window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
+    if (sectionId === "round-button") document.getElementById("button-round-button")?.scrollIntoView();
+    return;
+  }
   if (main.dataset.page !== pageId) {
     main.dataset.page = pageId;
     renderPage(pageId);
@@ -530,22 +778,5 @@ function route() {
   if (sectionId) document.getElementById(sectionId)?.closest(".ds-comp")?.scrollIntoView();
 }
 window.addEventListener("hashchange", route);
-if (!location.hash.startsWith("#/")) history.replaceState(null, "", "#/primitives");
+if (!location.hash.startsWith("#/")) history.replaceState(null, "", "#/foundations");
 route();
-
-/* Token editor: live values feed back into the foundation views */
-import { initTokenEditor } from "./token-editor.js";
-initTokenEditor({ openButton: $("#editTokens"), toast: (msg) => { toast.textContent = msg; toast.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (toast.hidden = true), 2200); } });
-let rerenderTimer;
-document.addEventListener("ds:tokens-changed", (e) => {
-  for (const [n, v] of e.detail.effective) tokens.set(n, v);
-  if (!["foundations", "motion", "typography"].includes(main.dataset.page)) return;
-  clearTimeout(rerenderTimer);
-  rerenderTimer = setTimeout(() => { const y = scrollY; renderPage(main.dataset.page); scrollTo(0, y); }, 250);
-});
-
-/* Preview background */
-const previewSel = $("#previewSel");
-const applyPreview = (v) => { document.body.dataset.preview = v; previewSel.value = v; store.set("ds-preview", v); };
-previewSel.addEventListener("change", () => applyPreview(previewSel.value));
-applyPreview(store.get("ds-preview") || "plain");

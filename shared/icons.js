@@ -1,6 +1,6 @@
 /* Shared icon sprite: one source for every page. Loaded as the first element in <body>;
    icons are used as <svg class="i"><use href="#i-name"/></svg>. 20x20 grid, 1.5 stroke (set by svg.i in tokens.css).
-   Add new icons here, never inline in a page. Browse them at /system/#/primitives/icons. */
+   Add new icons here, never inline in a page. Browse them at /system/#/components/icons. */
 (function () {
   var sprite = '<svg id="ds-icons" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' +
     '<symbol id="i-arrow-left" viewBox="0 0 20 20"><path d="M16 10H4M8.5 5.5 4 10l4.5 4.5"/></symbol>' +
@@ -90,6 +90,7 @@
     '<symbol id="i-umbrella" viewBox="0 0 20 20"><path d="M3 10a7 7 0 0 1 14 0zM10 10v5.5a1.5 1.5 0 0 1-3 0M10 3v.5"/></symbol>' +
     '<symbol id="i-widgets" viewBox="0 0 20 20"><rect x="3.5" y="3.5" width="5" height="5" rx="1"/><rect x="11.5" y="3.5" width="5" height="5" rx="1"/><rect x="3.5" y="11.5" width="5" height="5" rx="1"/><path d="M14 11.5v5M11.5 14h5"/></symbol>' +
     '<symbol id="i-wifi-off" viewBox="0 0 20 20"><path d="M3 3l14 14M10 15.5h.01M7.5 12.8a3.6 3.6 0 0 1 4.6-.2M4.8 10.1a7.4 7.4 0 0 1 3.2-1.8M12.2 8.4a7.4 7.4 0 0 1 3 1.7M2.3 7.3a11 11 0 0 1 3.2-2M9 4.5a11 11 0 0 1 8.7 2.8"/></symbol>' +
+    '<symbol id="i-copy" viewBox="0 0 20 20"><rect x="7.5" y="7.5" width="9" height="9" rx="2"/><path d="M12.5 7.5V5.5a2 2 0 0 0-2-2h-5a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h2"/></symbol>' +
     '<symbol id="i-x" viewBox="0 0 16 16" stroke-width="1" stroke-linecap="butt"><path d="M3 3l10 10M3 13 13 3"/></symbol>' +
     '<symbol id="i-x-circle" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="m7.75 7.75 4.5 4.5M12.25 7.75l-4.5 4.5"/></symbol>' +
     /* Sidebar nav icons redrawn from Figma (UI Concept, sidebar / main) on its 16px grid, shown at 20px: stroke-width 1.2 in the 16-unit box renders as 1.5px. -fill twins for the current item. */

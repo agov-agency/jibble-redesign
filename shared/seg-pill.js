@@ -1,14 +1,14 @@
-/* Segmented control and top bar tabs: animated selection. Every .seg and .tabs gets one .seg__pill
+/* Tabs: animated selection. Every .tabs gets one .seg__pill
    (the white selected tab), which slides to the selected option whenever its state changes:
-   .seg__opt[aria-checked="true"] in a .seg, .tabs__tab[aria-selected="true"] in a .tabs. Page scripts
-   keep setting aria-checked / aria-selected as before; this script only watches. Works for controls
+   .tabs__tab[aria-selected="true"] in a .tabs. Page scripts
+   keep setting aria-selected as before; this script only watches. Works for controls
    rendered later (clock panel, /system/ demos) and for hidden ones (placed once they get a size).
    Reduced motion: the pill jumps without sliding. */
 (function () {
   // Not in spa-router's PERSIST list: it runs again on each SPA page, whose observers the router tears down.
   var reduce = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
-  var GROUP = ".seg, .tabs";
-  var SELECTED = '.seg__opt[aria-checked="true"], .tabs__tab[aria-selected="true"]';
+  var GROUP = ".tabs";
+  var SELECTED = '.tabs__tab[aria-selected="true"]';
 
   function place(seg, animate) {
     var pill = seg._segPill;
@@ -44,7 +44,7 @@
   scan(document.body);
 
   /* Scope switch (Organization / Managed by me / Personal). Page scripts need no code: they keep setting
-     aria-checked and rendering. Only user picks animate (pointerdown / keydown inside .scope-switch,
+     aria-selected and rendering. Only user picks animate (pointerdown / keydown inside .scope-switch,
      which also snapshots the content before the page re-renders), not programmatic resets.
      Rows (tbody > tr, ul > li, calendar .ev) inside a [data-scope-content] region move as one flow,
      every part on one duration and curve (1.5 × --dur-slow, --ease-emphasized):
@@ -243,10 +243,10 @@
     records.forEach(function (r) {
       if (r.type === "childList") { Array.prototype.forEach.call(r.addedNodes, scan); return; }
       var seg = r.target.closest && r.target.closest(GROUP);
-      if (seg && (r.target.classList.contains("seg__opt") || r.target.classList.contains("tabs__tab"))) moved.add(seg);
-      if (scopeSnap && r.target.getAttribute("aria-checked") === "true" && r.target.closest(".scope-switch")) scoped = true;
+      if (seg && r.target.classList.contains("tabs__tab")) moved.add(seg);
+      if (scopeSnap && r.target.getAttribute("aria-selected") === "true" && r.target.closest(".scope-switch")) scoped = true;
     });
     if (scoped) { var snap = scopeSnap; scopeSnap = null; if (performance.now() - snap.at < 1000) swapScope(snap); }
     moved.forEach(function (seg) { mount(seg); place(seg, true); });
-  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-checked", "aria-selected"] });
+  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-selected"] });
 })();

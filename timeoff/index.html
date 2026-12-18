@@ -67,7 +67,7 @@
       <div class="topbar__left">
         <div class="tabs" role="tablist" aria-label="Time off" id="viewTabs">
           <a role="tab" class="tabs__tab" href="#/calendar" id="tabCalendar" data-view="calendar" aria-controls="viewCalendar" aria-selected="true">Calendar</a>
-          <a role="tab" class="tabs__tab" href="#/requests" id="tabRequests" data-view="requests" aria-controls="viewRequests" aria-selected="false" tabindex="-1">Requests <span class="count-pill" id="pendingCount" hidden></span></a>
+          <a role="tab" class="tabs__tab" href="#/requests" id="tabRequests" data-view="requests" aria-controls="viewRequests" aria-selected="false" tabindex="-1">Requests <span class="count-badge" id="pendingCount" hidden></span></a>
           <button type="button" role="tab" class="tabs__tab" id="tabBalances" data-proto="off" aria-selected="false" tabindex="-1">Balances</button>
         </div>
       </div>
@@ -77,18 +77,18 @@
     <main class="content" id="content">
       <h1 class="sr-only">Time off</h1>
       <div class="scope-row l-cluster l-cluster--between">
-        <div class="seg scope-switch" role="radiogroup" aria-label="Members shown" id="scopeSeg">
-          <button role="radio" class="seg__opt" aria-checked="true" data-scope="org">Organization</button>
-          <button role="radio" class="seg__opt" aria-checked="false" data-scope="managed" tabindex="-1">Managed by me</button>
-          <button role="radio" class="seg__opt" aria-checked="false" data-scope="personal" tabindex="-1">Personal</button>
+        <div class="tabs scope-switch" role="tablist" aria-label="Members shown" id="scopeSeg">
+          <button role="tab" class="tabs__tab" aria-selected="true" data-scope="org">Organization</button>
+          <button role="tab" class="tabs__tab" aria-selected="false" data-scope="managed" tabindex="-1">Managed by me</button>
+          <button role="tab" class="tabs__tab" aria-selected="false" data-scope="personal" tabindex="-1">Personal</button>
         </div>
         <div class="filter" id="rangeFilter" hidden><button type="button" class="filter__btn" id="rangeBtn"><span>Any dates</span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button></div>
         <div class="stepper" id="yearBar" hidden>
-          <button class="round-btn round-btn--outline round-btn--36" id="yearPrev" aria-label="Previous year"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+          <button class="round-btn round-btn--outlined round-btn--36" id="yearPrev" aria-label="Previous year"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
           <div class="filter"><button type="button" class="filter__btn" id="yearBtn"><span id="yearLabel" aria-live="polite">2026</span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button></div>
-          <button class="round-btn round-btn--outline round-btn--36" id="yearNext" aria-label="Next year"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+          <button class="round-btn round-btn--outlined round-btn--36" id="yearNext" aria-label="Next year"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
         </div>
-        <button class="btn btn--ink btn--36 scope-row__add" id="balAdd" data-add hidden><svg class="i i-16" aria-hidden="true"><use href="#i-plus"/></svg>Add time off</button>
+        <button class="btn btn--primary btn--36 scope-row__add" id="balAdd" data-add hidden><svg class="i i-16" aria-hidden="true"><use href="#i-plus"/></svg>Add time off</button>
       </div>
 
       <!-- ============ Calendar ============ -->
@@ -96,9 +96,9 @@
         <div class="bar">
           <div class="bar__group">
             <div class="stepper">
-              <button class="round-btn round-btn--outline round-btn--36" id="monPrev" aria-label="Previous month"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+              <button class="round-btn round-btn--outlined round-btn--36" id="monPrev" aria-label="Previous month"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
               <div class="filter"><button type="button" class="filter__btn" id="monBtn"><span id="monLabel" aria-live="polite">November 2026</span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button></div>
-              <button class="round-btn round-btn--outline round-btn--36" id="monNext" aria-label="Next month"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+              <button class="round-btn round-btn--outlined round-btn--36" id="monNext" aria-label="Next month"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
             </div>
             <div class="reveal is-hidden" id="monTodayWrap" inert><div><button class="btn btn--outlined btn--36" id="monToday">This month</button></div></div>
           </div>
@@ -107,7 +107,7 @@
               <button class="filter__btn" id="legendBtn" aria-haspopup="true" aria-expanded="false" aria-controls="legendMenu"><span>Policies</span><span class="filter__count" id="legendCount" hidden></span><svg class="i i-16" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
               <div class="menu menu--legend is-right" id="legendMenu" role="group" aria-label="Show policies" hidden></div>
             </div>
-            <button class="btn btn--ink btn--36" data-add><svg class="i i-16" aria-hidden="true"><use href="#i-plus"/></svg>Add time off</button>
+            <button class="btn btn--primary btn--36" data-add><svg class="i i-16" aria-hidden="true"><use href="#i-plus"/></svg>Add time off</button>
           </div>
         </div>
         <div class="cal" id="cal" data-scope-content role="grid" aria-labelledby="monLabel"></div>
@@ -143,7 +143,7 @@
           <button class="btn btn--ghost btn--36" id="reqClear" hidden>Clear filters</button>
   <div class="bar__group bar__group--end">
               <button class="btn btn--outlined btn--36" id="exportBtn"><svg class="i i-16" aria-hidden="true"><use href="#i-download"/></svg>Export XLSX</button>
-              <button class="btn btn--ink btn--36" data-add><svg class="i i-16" aria-hidden="true"><use href="#i-plus"/></svg>Add time off</button>
+              <button class="btn btn--primary btn--36" data-add><svg class="i i-16" aria-hidden="true"><use href="#i-plus"/></svg>Add time off</button>
             </div>
         </div>
         <div class="tbl-wrap" role="region" aria-label="Time off requests" data-scope-content tabindex="0">
@@ -212,9 +212,9 @@
     </div>
     <div class="half-row l-cluster" id="halfRow">
       <label class="check"><input type="checkbox" id="fHalf"><span class="box"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>Half day</label>
-      <div class="seg" role="radiogroup" aria-label="Which half" id="halfSeg" hidden>
-        <button type="button" role="radio" class="seg__opt" data-half="am" aria-checked="true">Morning</button>
-        <button type="button" role="radio" class="seg__opt" data-half="pm" aria-checked="false" tabindex="-1">Afternoon</button>
+      <div class="tabs" role="tablist" aria-label="Which half" id="halfSeg" hidden>
+        <button type="button" role="tab" class="tabs__tab" data-half="am" aria-selected="true">Morning</button>
+        <button type="button" role="tab" class="tabs__tab" data-half="pm" aria-selected="false" tabindex="-1">Afternoon</button>
       </div>
     </div>
     <div class="summary" id="fSummary" aria-live="polite" hidden></div>
@@ -223,7 +223,7 @@
   </form>
   <footer class="drawer__foot">
     <button class="btn btn--outlined" data-close>Cancel</button>
-    <button class="btn btn--ink" form="addForm" type="submit" id="addSave">Add time off</button>
+    <button class="btn btn--primary" form="addForm" type="submit" id="addSave">Add time off</button>
   </footer>
 </aside>
 
@@ -246,9 +246,9 @@
   <form class="drawer__body" id="amdForm" novalidate>
     <div class="det-bal" id="amdSummary"></div>
     <div class="field"><span class="field__label">Adjust by</span>
-      <div class="seg seg--full" id="amdDir" role="radiogroup" aria-label="Direction">
-        <button type="button" class="seg__opt" role="radio" aria-checked="true" data-dir="1">Add days</button>
-        <button type="button" class="seg__opt" role="radio" aria-checked="false" tabindex="-1" data-dir="-1">Deduct days</button>
+      <div class="tabs tabs--full" id="amdDir" role="tablist" aria-label="Direction">
+        <button type="button" class="tabs__tab" role="tab" aria-selected="true" data-dir="1">Add days</button>
+        <button type="button" class="tabs__tab" role="tab" aria-selected="false" tabindex="-1" data-dir="-1">Deduct days</button>
       </div>
     </div>
     <label class="field"><span class="field__label">Days</span><input type="number" id="amdDays" min="0.5" max="365" step="0.5" value="1" required></label>
@@ -258,7 +258,7 @@
   </form>
   <footer class="drawer__foot">
     <button class="btn btn--outlined" data-close>Cancel</button>
-    <button class="btn btn--ink" form="amdForm" type="submit">Save adjustment</button>
+    <button class="btn btn--primary" form="amdForm" type="submit">Save adjustment</button>
   </footer>
 </aside>
 
@@ -270,7 +270,7 @@
   </header>
   <div class="drawer__body" id="dayBody"></div>
   <footer class="drawer__foot">
-    <button class="btn btn--ink btn--36" id="dayAdd"><svg class="i i-16" aria-hidden="true"><use href="#i-plus"/></svg>Add time off on this day</button>
+    <button class="btn btn--primary btn--36" id="dayAdd"><svg class="i i-16" aria-hidden="true"><use href="#i-plus"/></svg>Add time off on this day</button>
   </footer>
 </aside>
 

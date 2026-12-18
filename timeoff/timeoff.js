@@ -86,11 +86,11 @@
       pick(n); n.focus();
     });
     function pick(b) {
-      $$(sel, group).forEach(x => { const on = x === b; x.setAttribute("aria-checked", on); x.tabIndex = on ? 0 : -1; });
+      $$(sel, group).forEach(x => { const on = x === b; x.setAttribute("aria-selected", on); x.tabIndex = on ? 0 : -1; });
       onPick(b);
     }
   }
-  const setRadio = (group, sel, match) => $$(sel, group).forEach(x => { const on = match(x); x.setAttribute("aria-checked", on); x.tabIndex = on ? 0 : -1; });
+  const setRadio = (group, sel, match) => $$(sel, group).forEach(x => { const on = match(x); x.setAttribute("aria-selected", on); x.tabIndex = on ? 0 : -1; });
 
   // ---------- Routing ----------
   // Balances is not part of this prototype: its tab shows a toast, and #/balances falls back to Calendar. Its code below stays dormant.
@@ -123,7 +123,7 @@
     if (cal) $("#viewCalendar > .bar > .bar__group").prepend($("#scopeSeg")); else $(".scope-row").prepend($("#scopeSeg"));
     $(".scope-row").hidden = cal;
     $('#scopeSeg [data-scope="personal"]').hidden = state.view === "balances";
-    setRadio($("#scopeSeg"), ".seg__opt:not([hidden])", x => x.dataset.scope === effScope());
+    $$(".tabs__tab:not([hidden])", $("#scopeSeg")).forEach(x => { const on = x.dataset.scope === effScope(); x.setAttribute("aria-selected", on); x.tabIndex = on ? 0 : -1; });
     document.title = `Jibble - Time off · ${state.view[0].toUpperCase() + state.view.slice(1)}`;
     closeMenus(false);
     render();
@@ -374,7 +374,7 @@
         <td><span class="tag tag--line tag--${r.status}">${STATUS_LABEL[r.status]}</span></td>
         <td>${esc(S.fmtDate(r.created))}${r.decidedAt && r.status !== "pending" ? `<span class="sub">${STATUS_LABEL[r.status]} ${esc(S.fmtDate(r.decidedAt, false))}</span>` : ""}</td>
         <td class="c-acts">${r.status === "pending" ? `<span class="acts-row">
-          <button type="button" class="btn btn--outlined btn--danger btn--icon" data-act="reject" aria-label="Reject ${esc(m.name)}’s ${esc(p.name)}" title="Reject">${icon("x", "i i-16")}</button>
+          <button type="button" class="btn btn--outlined btn--destructive-outlined btn--icon" data-act="reject" aria-label="Reject ${esc(m.name)}’s ${esc(p.name)}" title="Reject">${icon("x", "i i-16")}</button>
           <button type="button" class="btn btn--positive btn--icon" data-act="approve" aria-label="Approve ${esc(m.name)}’s ${esc(p.name)}" title="Approve">${icon("check")}</button></span>`
           : `<button type="button" class="round-btn round-btn--36 row-open" data-act="open" aria-label="Open ${esc(m.name)}’s ${esc(p.name)}" title="Open request">${icon("chevron-right")}</button>`}</td>
       </tr>`;
@@ -528,23 +528,23 @@
   function openAmend(pid) {
     amd = { m: S.memberById(state.balM), p: S.policyById(pid), y: String(state.year) };
     $("#amdDays").value = 1; $("#amdNote").value = ""; $("#amdError").hidden = true;
-    setRadio($("#amdDir"), ".seg__opt", x => x.dataset.dir === "1");
+    setRadio($("#amdDir"), ".tabs__tab", x => x.dataset.dir === "1");
     renderAmend();
     showDrawer($("#amdDrawer"), "#amdDays");
   }
-  roving($("#amdDir"), ".seg__opt", () => {});
+  roving($("#amdDir"), ".tabs__tab", () => {});
   $("#amdForm").addEventListener("submit", e => {
     e.preventDefault();
     const v = parseFloat($("#amdDays").value);
     if (!(v > 0) || v > 365 || (v * 2) % 1) { $("#amdError").textContent = "Enter a number of days from 0.5 to 365, in half days."; $("#amdError").hidden = false; $("#amdDays").focus(); return; }
-    const dir = +$("#amdDir [aria-checked='true']").dataset.dir, d = v * dir;
+    const dir = +$("#amdDir [aria-selected='true']").dataset.dir, d = v * dir;
     S.amend(amd.m.id, amd.p.id, amd.y, d, $("#amdNote").value.trim());
     hideDrawer();
     toast(`${num(v)} ${unit(v).toLowerCase()} ${d > 0 ? "added to" : "deducted from"} ${amd.m.name}’s ${amd.p.name}.`);
   });
 
   // ---------- Scope ----------
-  roving($("#scopeSeg"), ".seg__opt:not([hidden])", b => {
+  roving($("#scopeSeg"), ".tabs__tab:not([hidden])", b => {
     state.scope = b.dataset.scope; prefs.set("scope", state.scope);
     if (state.member && !inScope().has(state.member)) state.member = null;
     render();
@@ -593,7 +593,7 @@
     if (!single) F.half.checked = false;
     F.half.closest(".check").title = single ? "" : "Half days are for single-day time off";
     $("#halfSeg").hidden = !F.half.checked;
-    setRadio($("#halfSeg"), ".seg__opt", x => x.dataset.half === halfWhich);
+    setRadio($("#halfSeg"), ".tabs__tab", x => x.dataset.half === halfWhich);
     if (F.from.value) F.to.min = F.from.value; else F.to.removeAttribute("min");
     // Balance hint next to the policy label
     const p = d.policy && S.policyById(d.policy), y = (d.from || TODAY).slice(0, 4);
@@ -614,7 +614,7 @@
     sum.innerHTML = `<strong>${esc(S.fmtDays(v.days))} of ${esc(p.name)}</strong><span class="sub">${esc(S.fmtRange(d.from, d.to || d.from))}${exTxt ? ` · not counting ${esc(exTxt)}` : ""}${esc(after)}</span>`;
   }
   ["change", "input"].forEach(t => $("#addForm").addEventListener(t, e => { if (e.target !== F.note) { e.target.removeAttribute("aria-invalid"); e.target._sync?.(); $("#addError").hidden = true; syncAdd(); } }));
-  roving($("#halfSeg"), ".seg__opt", b => { halfWhich = b.dataset.half; syncAdd(); });
+  roving($("#halfSeg"), ".tabs__tab", b => { halfWhich = b.dataset.half; syncAdd(); });
   $("#addForm").addEventListener("submit", e => {
     e.preventDefault();
     const d = draft(), v = S.validate(d, editId);

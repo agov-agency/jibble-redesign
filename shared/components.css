@@ -2,11 +2,21 @@
    drawers and form fields. Moved out of timesheets.css so Timesheets and Time off stay identical. */
 .topbar__left { display: flex; align-items: center; min-width: 0; }
 .tabs a.tabs__tab { color: var(--ink-650); text-decoration: none; }
-.round-btn--outline { border: 1px solid var(--border-control); background: var(--surface); color: var(--ink-750); text-decoration: none; }
-.round-btn--outline:hover { border-color: var(--hover-support); color: var(--ink); }
-.round-btn--outline.round-btn--danger { color: var(--red-text); } /* negative action (Reject), same as .btn--danger */
-.round-btn--outline.round-btn--danger:hover { border-color: var(--red); color: var(--red-text); }
+.round-btn--outlined { border: 1px solid var(--border-control); background: var(--surface); color: var(--ink-750); text-decoration: none; }
+.round-btn--outlined:hover { border-color: var(--hover-support); color: var(--ink); }
+.round-btn--outlined.round-btn--destructive-outlined { color: var(--red-text); } /* negative action (Reject), same as .btn--destructive-outlined */
+.round-btn--outlined.round-btn--destructive-outlined:hover { border-color: var(--red); color: var(--red-text); }
+.round-btn--28 { width: 28px; height: 28px; }
 .round-btn--36 { width: 36px; height: 36px; }
+/* Clock-in halo for both the round and labeled buttons. */
+.is-pulsing:not(:disabled) { box-shadow: 0 0 0 6px var(--green-tint); }
+@media (prefers-reduced-motion: no-preference) {
+  .is-pulsing:not(:disabled) { animation: pulse-halo 1.6s ease-in-out infinite alternate; }
+}
+@keyframes pulse-halo {
+  from { box-shadow: 0 0 0 3px var(--green-tint); }
+  to { box-shadow: 0 0 0 9px var(--green-tint); }
+}
 /* Go-to arrow (widget heads): borderless round button; on hover or keyboard focus the arrow tilts 45° up-right. */
 .round-btn--arrow { color: var(--ink-750); text-decoration: none; }
 .round-btn--arrow .i { width: 20px; height: 20px; }
@@ -31,10 +41,6 @@
 .btn--positive { background: var(--green-text); color: var(--surface); }
 .btn--positive:hover { background: color-mix(in srgb, var(--green-text) 85%, #000); }
 
-/* Add filter: ghost button (no border, no fill until hover) */
-.filter__btn--add { border-color: transparent; background: none; color: var(--ink-650); }
-.filter__btn--add .i { color: currentColor; }
-.filter__btn--add:hover, .filter__btn--add[aria-expanded="true"] { border-color: transparent; background: var(--surface-150); color: var(--ink); }
 
 /* Reveal: a shortcut button (Today, Current period) that slides in beside the stepper instead of popping in. Same motion as the date picker footer. */
 .reveal { display: grid; grid-template-columns: 1fr; opacity: 1; }
@@ -193,8 +199,8 @@
 .tooltip { position: fixed; z-index: var(--z-tooltip); pointer-events: none; max-width: 280px; padding: var(--space-1-5) var(--space-2-5); border-radius: var(--radius-md); background: var(--ink); color: var(--surface); font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); line-height: 16px; box-shadow: var(--shadow-pop); }
 .tooltip[hidden] { display: none; }
 
-.count-pill { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 var(--space-1-5); border-radius: var(--radius-md); background: var(--surface-200); font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); color: var(--ink-750); }
-.count-pill--warn { background: var(--yellow-tint); color: var(--yellow-text); }
+.count-badge { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 var(--space-1-5); border-radius: var(--radius-md); background: var(--surface-200); font-size: var(--text-xs); letter-spacing: var(--tracking-body-2); color: var(--ink-750); }
+.count-badge--warn { background: var(--yellow-tint); color: var(--yellow-text); }
 .panel-note { margin: var(--space-3) 0 0; font-size: var(--text-xs); line-height: 16px; font-weight: var(--weight-light); color: var(--ink-muted); }
 
 /* Checkbox without a visible label (table rows); the input carries aria-label. */
@@ -205,9 +211,9 @@
 .check input:disabled + .box { border-color: var(--border-control); cursor: default; }
 
 /* Destructive text button (drawer footers). */
-.btn--danger-text { padding-inline: var(--space-2); background: none; color: var(--red-text); }
-.btn--danger-text:hover { background: var(--red-tint); }
-.btn--danger-text[hidden] { display: none; }
+.btn--destructive-text { padding-inline: var(--space-2); background: none; color: var(--red-text); }
+.btn--destructive-text:hover { background: var(--red-tint); }
+.btn--destructive-text[hidden] { display: none; }
 
 /* Ghost text button (Figma Buttons › Ghost, text): no border or fill; like ghost icons, hover and press show through colour only. */
 .btn--ghost { padding-inline: var(--space-2); background: none; color: var(--ink); }
@@ -234,10 +240,10 @@
    One rule set for every button family, after their hover rules so disabled always wins.
    Filled: Disabled fill + Ink subtle text. Outlined: Surface 200 border + hover-key content. Text-only: hover-key content. */
 .btn:disabled, .round-btn:disabled, .icon-btn:disabled, .filter__btn:disabled { cursor: default; transform: none; filter: none; }
-.btn--ink:disabled, .btn--green:disabled, .btn--positive:disabled,
-.round-btn--go:disabled, .round-btn--stop:disabled, .round-btn--break:disabled, .round-btn--member:disabled { background: var(--disabled); color: var(--ink-subtle); }
-.btn--outlined:disabled, .round-btn--ghost:disabled, .round-btn--outline:disabled, .filter__btn:disabled { background: var(--surface); border-color: var(--surface-200); color: var(--hover-key); }
-.btn--danger-text:disabled, .btn--ghost:disabled, .icon-btn:disabled, .filter__btn--add:disabled { background: none; border-color: transparent; color: var(--hover-key); }
+.btn--primary:disabled, .timer-btn--switch:disabled, .btn--positive:disabled,
+.timer-btn--clock-in:disabled, .timer-btn--clock-out:disabled, .timer-btn--break:disabled, .round-btn--member:disabled { background: var(--disabled); color: var(--ink-subtle); }
+.btn--outlined:disabled, .round-btn--outlined:disabled, .filter__btn:disabled { background: var(--surface); border-color: var(--surface-200); color: var(--hover-key); }
+.btn--destructive-text:disabled, .btn--ghost:disabled, .icon-btn:disabled { background: none; border-color: transparent; color: var(--hover-key); }
 
 /* ---------- Time off request detail (drawer in Time off and Dashboard, shared/time-off-detail.js) ---------- */
 /* Policy dot, used in chips, legend, table and drawer */
@@ -252,10 +258,10 @@
 .btn--approve { background: var(--green); color: var(--surface); }
 .btn--approve:hover { background: var(--green-hover); }
 /* Solid destructive button: the confirm in a delete dialog. */
-.btn--red { background: var(--red); color: var(--surface); }
-.btn--red:hover { background: var(--red-hover); }
-.btn--danger { color: var(--red-text); }
-.btn--danger:hover { border-color: var(--red); }
+.btn--destructive { background: var(--red); color: var(--surface); }
+.btn--destructive:hover { background: var(--red-hover); }
+.btn--destructive-outlined { color: var(--red-text); }
+.btn--destructive-outlined:hover { border-color: var(--red); }
 .det-head { display: flex; align-items: center; gap: var(--space-3); padding-bottom: var(--space-1); }
 .det-head .mem__name { font-size: var(--text-md); line-height: 20px; }
 .kv-list { margin: 0; display: grid; grid-template-columns: 120px 1fr; gap: var(--space-3) var(--space-4); }
@@ -352,8 +358,9 @@
 
 /* ---------- Icon row actions (Timesheets › Approvals, Overtime bank › Payouts, Time off › Requests) ----------
    36px square, label in aria-label and title. Positive (Approve, Mark as paid) = .btn--positive.btn--icon with a check;
-   undo-type (Reopen, Mark as due) = .btn--outlined.btn--icon with the history icon; negative (Reject) = .btn--outlined.btn--danger.btn--icon with an x. */
+   undo-type (Reopen, Mark as due) = .btn--outlined.btn--icon with the history icon; negative (Reject) = .btn--outlined.btn--destructive-outlined.btn--icon with an x. */
 .btn.btn--icon { flex: none; width: 36px; height: 36px; min-height: 0; aspect-ratio: 1; padding: 0; justify-content: center; } /* .btn.btn-- so no later .btn height (40px) can stretch it into an oval */
+.btn.btn--icon.btn--40 { width: 40px; height: 40px; }
 
 /* ---------- Row icon actions (Timesheets › Time entries, Time off › Balances, Overtime bank › Balances) ----------
    <span class="row-acts"> around .round-btn.round-btn--36 buttons: hidden until the row is hovered or focused (always shown on touch);

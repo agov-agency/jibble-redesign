@@ -72,10 +72,10 @@
 
     <main class="content l-stack" id="content">
       <div class="topbar-row">
-      <div class="seg scope-switch" role="radiogroup" aria-label="Members shown" id="scopeTabs">
-        <button role="radio" class="seg__opt" aria-checked="true" data-scope="org">Organization</button>
-        <button role="radio" class="seg__opt" aria-checked="false" data-scope="managed" tabindex="-1">Managed by me</button>
-        <button role="radio" class="seg__opt" aria-checked="false" data-scope="personal" tabindex="-1">Personal</button>
+      <div class="tabs scope-switch" role="tablist" aria-label="Members shown" id="scopeTabs">
+        <button role="tab" class="tabs__tab" aria-selected="true" data-scope="org">Organization</button>
+        <button role="tab" class="tabs__tab" aria-selected="false" data-scope="managed" tabindex="-1">Managed by me</button>
+        <button role="tab" class="tabs__tab" aria-selected="false" data-scope="personal" tabindex="-1">Personal</button>
       </div>
 
       <div class="toolbar" role="toolbar" aria-label="Dashboard filters">
@@ -131,10 +131,10 @@
             <input type="search" id="memberSearch" placeholder="Search members" autocomplete="off">
             <button type="button" class="field-search__clear" id="memberSearchClear" aria-label="Clear search" title="Clear search" hidden><svg class="i i-16" aria-hidden="true"><use href="#i-x-circle"/></svg></button>
           </label>
-          <div class="seg seg--full rail__seg" role="radiogroup" aria-label="Member status" id="countTabs">
-            <button role="radio" class="seg__opt" data-status="in" aria-checked="true">In<span class="seg__count" data-tone="green" id="nIn">0</span></button>
-            <button role="radio" class="seg__opt" data-status="break" aria-checked="false" tabindex="-1">Break<span class="seg__count" data-tone="yellow" id="nBreak">0</span></button>
-            <button role="radio" class="seg__opt" data-status="out" aria-checked="false" tabindex="-1">Out<span class="seg__count" id="nOut">0</span></button>
+          <div class="tabs tabs--full rail__seg" role="tablist" aria-label="Member status" id="countTabs">
+            <button role="tab" class="tabs__tab" data-status="in" aria-selected="true">In<span class="count-badge" data-tone="green" id="nIn">0</span></button>
+            <button role="tab" class="tabs__tab" data-status="break" aria-selected="false" tabindex="-1">Break<span class="count-badge" data-tone="yellow" id="nBreak">0</span></button>
+            <button role="tab" class="tabs__tab" data-status="out" aria-selected="false" tabindex="-1">Out<span class="count-badge" id="nOut">0</span></button>
           </div>
           <ul class="members" id="memberList" data-scope-content="rows" tabindex="0" aria-label="Members"></ul>
         </aside>
@@ -143,10 +143,10 @@
         <div class="clock__period">
         <h2 class="title-1 clock__period-title" id="hoursTitle">Tracked hours</h2>
         <span class="toolbar__range" id="rangeLabel">16 – 22 Nov</span>
-        <div class="seg" role="radiogroup" aria-label="Period" id="periodSeg">
-          <button role="radio" class="seg__opt" aria-checked="false" data-period="day">Day</button>
-          <button role="radio" class="seg__opt" aria-checked="true" data-period="week">Week</button>
-          <button role="radio" class="seg__opt" aria-checked="false" data-period="month">Month</button>
+        <div class="tabs" role="tablist" aria-label="Period" id="periodSeg">
+          <button role="tab" class="tabs__tab" aria-selected="false" data-period="day">Day</button>
+          <button role="tab" class="tabs__tab" aria-selected="true" data-period="week">Week</button>
+          <button role="tab" class="tabs__tab" aria-selected="false" data-period="month">Month</button>
         </div>
         </div>
 
@@ -178,7 +178,7 @@
 
       <div class="configure">
         <div class="configure__anchor">
-          <button class="btn btn--ink" id="configureBtn" aria-haspopup="true" aria-expanded="false" aria-controls="configureMenu">
+          <button class="btn btn--primary" id="configureBtn" aria-haspopup="true" aria-expanded="false" aria-controls="configureMenu">
             <svg class="i i-16" aria-hidden="true"><use href="#i-widgets"/></svg> Configure widgets
           </button>
           <div class="menu menu--configure is-up" id="configureMenu" hidden>

@@ -49,7 +49,7 @@
     document.body.dataset.clock = st;
     $("#clockCtl").dataset.clock = st;
     const top = $("#topClockBtn");
-    top.className = "round-btn " + (st === "in" ? "round-btn--stop" : "round-btn--go is-pulsing");
+    top.className = "round-btn " + (st === "in" ? "timer-btn--clock-out" : "timer-btn--clock-in is-pulsing");
     top.innerHTML = icon(st === "in" ? "stop" : "play");
     top.setAttribute("aria-label", st === "in" ? "Clock out" : "Clock in");
     top.title = top.getAttribute("aria-label");
@@ -58,7 +58,7 @@
     { const cur = st === "in" ? lastWork() : null; renderRunNow(cur && ACTIVITIES.find(x => x.id === cur.act), cur && PROJECTS.find(x => x.id === cur.project && x.id !== "none")); }
     const rb = $("#runBreak");
     rb.innerHTML = icon(st === "break" ? "play" : "pause-fill");
-    rb.className = "round-btn " + (st === "break" ? "round-btn--go" : "round-btn--break");
+    rb.className = "round-btn " + (st === "break" ? "timer-btn--clock-in" : "timer-btn--break");
     rb.setAttribute("aria-label", st === "break" ? "Clock in" : "Start break");
     rb.title = rb.getAttribute("aria-label");
     const prev = lastWork(), resume = resumeContent(ACTIVITIES.find(x => x.id === prev?.act), PROJECTS.find(x => x.id === prev?.project));
@@ -66,7 +66,7 @@
     tr.hidden = st !== "out"; tr.innerHTML = resume.html; tr.title = resume.label; tr.setAttribute("aria-label", resume.label);
     /* On a break the top bar's Switch gives way to Resume (last activity and project, clocks in at once). */
     const sw = $("#runSwitch"), swLabel = st === "break" ? resume.label : "Switch";
-    sw.className = st === "break" ? "resume resume-top" : "round-btn round-btn--go";
+    sw.className = st === "break" ? "timer-btn--resume timer-btn--36" : "round-btn timer-btn--switch";
     sw.innerHTML = st === "break" ? resume.html : icon("switch-activity");
     sw.setAttribute("aria-label", swLabel); sw.title = swLabel;
     { const A = ACTIVITIES.find(o => o.id === state.activity); $("#activityLabel").textContent = A?.name ?? "No activity"; $("#activityBtn").style.setProperty("--chip", A?.color ?? "var(--ap-none)"); }

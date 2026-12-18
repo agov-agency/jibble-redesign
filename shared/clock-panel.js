@@ -19,9 +19,9 @@ function createClockPanel(activities, projects, locations, onSave) {
         <span class="clock-member__chips"><span class="clock-member__chip" title="Clocking from">GMT−5</span><span class="clock-member__chip" title="Split time">12:00</span></span>
       </span>
     </div>
-    <div class="seg seg--full" role="radiogroup" aria-label="Entry kind" id="clockKind">
-      <button type="button" role="radio" class="seg__opt" data-kind="time" aria-checked="true">Time entry</button>
-      <button type="button" role="radio" class="seg__opt" data-kind="hours" aria-checked="false" tabindex="-1">Hour entry</button>
+    <div class="tabs tabs--full" role="tablist" aria-label="Entry kind" id="clockKind">
+      <button type="button" role="tab" class="tabs__tab" data-kind="time" aria-selected="true">Time entry</button>
+      <button type="button" role="tab" class="tabs__tab" data-kind="hours" aria-selected="false" tabindex="-1">Hour entry</button>
     </div>
     <div class="clock-dialog__row">
     <div class="dp-wrap">
@@ -52,7 +52,7 @@ function createClockPanel(activities, projects, locations, onSave) {
     </div>
     <div class="clock-dialog__actions">
       <button type="button" class="btn btn--outlined" id="clockCancel">Cancel</button>
-      <button type="submit" class="btn btn--ink">Confirm</button>
+      <button type="submit" class="btn btn--primary">Confirm</button>
     </div>
   </form>`;
   document.body.append(dialog);
@@ -93,10 +93,10 @@ function createClockPanel(activities, projects, locations, onSave) {
   field("clockCancel").onclick = field("clockClose").onclick = closePanel;
   /* Time entry / Hour entry tabs, as in the Add manual time entry drawer. Hour entry swaps the time for a h:mm duration. */
   let kind = "time", action = "in";
-  const kindBtns = [...field("clockKind").querySelectorAll(".seg__opt")];
+  const kindBtns = [...field("clockKind").querySelectorAll(".tabs__tab")];
   const setKind = k => {
     kind = k;
-    kindBtns.forEach(b => { const on = b.dataset.kind === k; b.setAttribute("aria-checked", String(on)); b.tabIndex = on ? 0 : -1; });
+    kindBtns.forEach(b => { const on = b.dataset.kind === k; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; });
     field("clockTimeWrap").hidden = k === "hours";
     field("clockDurWrap").hidden = k !== "hours";
     field("clockWorkFields").hidden = k === "time" && action === "out";
@@ -323,7 +323,7 @@ function resumeContent(activity, project) {
   /* Always both chips: an unset activity or project reads "No activity" / "No project" (user decision 2026-12-11). */
   const a = activity || { id: "none", name: "No activity", color: "var(--ap-none)" }, p = project || { id: "none", name: "No project" };
   return {
-    html: `${play}<span class="resume__chips">${clockChips(a, p).join("")}</span>`,
+    html: `${play}<span class="timer-btn__chips">${clockChips(a, p).join("")}</span>`,
     label: `Resume ${a.name}, ${p.name}`,
   };
 }

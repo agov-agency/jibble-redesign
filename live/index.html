@@ -91,10 +91,10 @@
           <button type="button" class="field-search__clear" id="memberSearchClear" aria-label="Clear search" title="Clear search" hidden><svg class="i i-16" aria-hidden="true"><use href="#i-x-circle"/></svg></button>
         </label>
 
-        <div class="seg seg--full board__seg" role="radiogroup" aria-label="Member status" id="statusTabs">
-          <button role="radio" class="seg__opt" data-status="in" aria-checked="true">In<span class="seg__count" data-tone="green" id="nIn">0</span></button>
-          <button role="radio" class="seg__opt" data-status="break" aria-checked="false" tabindex="-1">Break<span class="seg__count" data-tone="yellow" id="nBreak">0</span></button>
-          <button role="radio" class="seg__opt" data-status="out" aria-checked="false" tabindex="-1">Out<span class="seg__count" id="nOut">0</span></button>
+        <div class="tabs tabs--full board__seg" role="tablist" aria-label="Member status" id="statusTabs">
+          <button role="tab" class="tabs__tab" data-status="in" aria-selected="true">In<span class="count-badge" data-tone="green" id="nIn">0</span></button>
+          <button role="tab" class="tabs__tab" data-status="break" aria-selected="false" tabindex="-1">Break<span class="count-badge" data-tone="yellow" id="nBreak">0</span></button>
+          <button role="tab" class="tabs__tab" data-status="out" aria-selected="false" tabindex="-1">Out<span class="count-badge" id="nOut">0</span></button>
         </div>
 
         <ul class="members board__list" id="memberList" aria-label="Members"></ul>

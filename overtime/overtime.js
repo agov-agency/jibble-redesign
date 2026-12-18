@@ -211,7 +211,7 @@
     });
     function pickR(b) { setRadio(group, sel, x => x === b); onPick(b); }
   }
-  const setRadio = (group, sel, match) => $$(sel, group).forEach(x => { const on = match(x); x.setAttribute("aria-checked", on); x.tabIndex = on ? 0 : -1; });
+  const setRadio = (group, sel, match) => $$(sel, group).forEach(x => { const on = match(x); x.setAttribute("aria-selected", on); x.tabIndex = on ? 0 : -1; });
 
   // ---------- Sortable headers ----------
   function th(label, key, sort, { num = false, tipText = "" } = {}) {
@@ -473,7 +473,7 @@
     const u = unitOf();
     $("#tUnitField").hidden = db.rule.unit !== "both"; /* hide the switch when only one unit is allowed (Figma note) */
     $("#tHoursRow").hidden = u !== "hours"; $("#tDaysRow").hidden = u !== "days"; $("#tHalfRow").hidden = u !== "days";
-    setRadio($("#tUnit"), ".seg__opt", x => x.dataset.unit === tUnit);
+    setRadio($("#tUnit"), ".tabs__tab", x => x.dataset.unit === tUnit);
     const d = toilDraft();
     if (u === "days") { T.half.disabled = !d.single; if (!d.single) T.half.checked = false; if (T.from.value) T.to.min = T.from.value; }
     const mid = T.m.value, b = mid ? balance(mid) : null;
@@ -511,9 +511,9 @@
     tUnit = db.rule.unit === "days" ? "days" : "hours";
     $("#toilError").hidden = true;
     syncToil();
-    drawers.show($("#toilDrawer"), mid ? "#tUnit [aria-checked='true'], #tHours" : "#tMember + .dd .dd__btn");
+    drawers.show($("#toilDrawer"), mid ? "#tUnit [aria-selected='true'], #tHours" : "#tMember + .dd .dd__btn");
   }
-  roving($("#tUnit"), ".seg__opt", b => { tUnit = b.dataset.unit; syncToil(); });
+  roving($("#tUnit"), ".tabs__tab", b => { tUnit = b.dataset.unit; syncToil(); });
   $("#tSummary").addEventListener("click", e => { if (e.target.closest(".ot-use__toggle")) { tOpen = !tOpen; syncToil(); $("#tSummary .ot-use__toggle").focus(); } });
   ["input", "change"].forEach(t => $("#toilForm").addEventListener(t, e => { if (e.target !== T.note) { e.target._sync?.(); $("#toilError").hidden = true; syncToil(); } }));
   $("#toilForm").addEventListener("submit", e => {
@@ -539,12 +539,12 @@
     $("#ruleRatios").innerHTML = r.types.map(t => `<label class="ot-ratio"><span>${esc(t.name)}</span><span class="ot-ratio__in"><input type="number" min="0.25" max="5" step="0.25" value="${t.ratio}" data-type="${t.id}" aria-label="${esc(t.name)}: hours banked per overtime hour"></span></label>`).join("");
     $("#rulePost").value = r.post; $("#ruleReset").value = r.reset; $("#ruleDay").value = r.dayHours;
     $("#rulePost")._sync?.(); $("#ruleReset")._sync?.();
-    setRadio($("#ruleUnit"), ".seg__opt", x => x.dataset.unit === r.unit);
+    setRadio($("#ruleUnit"), ".tabs__tab", x => x.dataset.unit === r.unit);
     $("#ruleError").hidden = true;
     drawers.show($("#ruleDrawer"), "#ruleRatios input");
   }
   enhanceDropdownSelect($("#rulePost")); enhanceDropdownSelect($("#ruleReset"));
-  roving($("#ruleUnit"), ".seg__opt", () => {});
+  roving($("#ruleUnit"), ".tabs__tab", () => {});
   $("#ruleBtn")?.addEventListener("click", openRule); /* Edit bank rule button removed for now (user request); drawer kept */
   $("#ruleForm").addEventListener("submit", e => {
     e.preventDefault();
@@ -555,7 +555,7 @@
     if (!(dh >= 1 && dh <= 24)) { err.textContent = "A day off is from 1 to 24 hours."; err.hidden = false; $("#ruleDay").focus(); return; }
     const before = structuredClone(db.rule);
     inputs.forEach(i => { typeById(i.dataset.type).ratio = +i.value; });
-    Object.assign(db.rule, { post: $("#rulePost").value, reset: $("#ruleReset").value, dayHours: dh, unit: $("#ruleUnit [aria-checked='true']").dataset.unit });
+    Object.assign(db.rule, { post: $("#rulePost").value, reset: $("#ruleReset").value, dayHours: dh, unit: $("#ruleUnit [aria-selected='true']").dataset.unit });
     save(); drawers.hide();
     toast("Bank rule saved. New ratios apply from the next posting.", "Undo", () => { db.rule = before; save(); });
   });

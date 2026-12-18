@@ -130,7 +130,7 @@
       drawer.classList.toggle("drawer--pop", !!anchorBox);
       if (!anchorBox) { drawer.style.left = drawer.style.top = ""; }
       detId = id; rejecting = false; render();
-      if (S.requests.some(x => x.id === id)) { D.show(drawer, $("#detFoot").hidden ? ".det-edit" : "#detFoot .btn--approve, #detFoot .btn--ink, #detFoot .btn", returnTo || els[0]); place(); }
+      if (S.requests.some(x => x.id === id)) { D.show(drawer, $("#detFoot").hidden ? ".det-edit" : "#detFoot .btn--approve, #detFoot .btn--primary, #detFoot .btn", returnTo || els[0]); place(); }
     }
     addEventListener("resize", () => { if (anchorBox && D.current() === drawer) D.hide(); });
     function render() {
@@ -162,12 +162,12 @@
       let foot;
       const pop = !!anchorBox, inHead = pop && (r.status === "pending" || r.status === "approved");
       headEdit.hidden = !inHead;
-      if (rejecting) foot = B("back", "Back", "btn--outlined") + B("reject-confirm", "Reject request", "btn--ink");
-      else if (inHead && r.status === "pending") foot = `<span class="spacer"></span>` + B("reject", `${icon("x", "i i-16")}Reject`, "btn--outlined btn--danger") + B("approve", `${icon("check", "i i-16")}Approve`, "btn--approve");
+      if (rejecting) foot = B("back", "Back", "btn--outlined") + B("reject-confirm", "Reject request", "btn--primary");
+      else if (inHead && r.status === "pending") foot = `<span class="spacer"></span>` + B("reject", `${icon("x", "i i-16")}Reject`, "btn--outlined btn--destructive-outlined") + B("approve", `${icon("check", "i i-16")}Approve`, "btn--approve");
       else if (inHead) foot = "";
-      else if (r.status === "pending") foot = B("edit", `${icon("pencil", "i i-16")}Edit`, "btn--outlined") + `<span class="spacer"></span>` + B("reject", `${icon("x", "i i-16")}Reject`, "btn--outlined btn--danger") + B("approve", `${icon("check", "i i-16")}Approve`, "btn--approve");
-      else if (r.status === "approved") foot = B("cancel", r.to < S.TODAY ? "Remove" : "Cancel time off", "btn--outlined btn--danger") + `<span class="spacer"></span>` + B("edit", `${icon("pencil", "i i-16")}Edit`, "btn--ink");
-      else foot = B("delete", `${icon("trash", "i i-16")}Delete`, "btn--outlined btn--danger") + `<span class="spacer"></span>` + B("reopen", "Move back to pending", "btn--outlined");
+      else if (r.status === "pending") foot = B("edit", `${icon("pencil", "i i-16")}Edit`, "btn--outlined") + `<span class="spacer"></span>` + B("reject", `${icon("x", "i i-16")}Reject`, "btn--outlined btn--destructive-outlined") + B("approve", `${icon("check", "i i-16")}Approve`, "btn--approve");
+      else if (r.status === "approved") foot = B("cancel", r.to < S.TODAY ? "Remove" : "Cancel time off", "btn--outlined btn--destructive-outlined") + `<span class="spacer"></span>` + B("edit", `${icon("pencil", "i i-16")}Edit`, "btn--primary");
+      else foot = B("delete", `${icon("trash", "i i-16")}Delete`, "btn--outlined btn--destructive-outlined") + `<span class="spacer"></span>` + B("reopen", "Move back to pending", "btn--outlined");
       $("#detFoot").innerHTML = foot; $("#detFoot").hidden = !foot;
       place(); /* the popover grows or shrinks with its content (e.g. the reject reason) */
     }
